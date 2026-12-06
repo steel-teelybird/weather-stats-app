@@ -146,11 +146,11 @@ def weather_stats():
         SELECT
             FORMAT_TIMESTAMP('%Y-%m-%d %H:%M UTC', f.time) AS forecast_time,
             f.hours AS forecast_hour,
-            ROUND(f.temperature_2m_mean - 273.15, 2) AS temp_mean_c,
-            ROUND(f.temperature_2m_p10 - 273.15, 2) AS temp_p10_c,
-            ROUND(f.temperature_2m_p90 - 273.15, 2) AS temp_p90_c,
-            ROUND(f.wind_speed_10m_mean, 2) AS wind_speed_mps,
-            ROUND(f.total_precipitation_1hr_mean * 1000, 2) AS precip_1hr_mm
+            ROUND((f.temperature_2m_mean - 273.15) * 9 / 5 + 32, 2) AS temp_mean_f,
+            ROUND((f.temperature_2m_p10 - 273.15) * 9 / 5 + 32, 2) AS temp_p10_f,
+            ROUND((f.temperature_2m_p90 - 273.15) * 9 / 5 + 32, 2) AS temp_p90_f,
+            ROUND(f.wind_speed_10m_mean * 2.23694, 2) AS wind_speed_mph,
+            ROUND(f.total_precipitation_1hr_mean * 39.3701, 3) AS precip_1hr_in
         FROM nearest_grid, UNNEST(forecast) AS f
         WHERE f.hours <= @hours
         ORDER BY f.time ASC
@@ -175,12 +175,12 @@ def weather_stats():
     if not data:
         return jsonify({"error": "Query succeeded but returned 0 rows."}), 404
 
-    temps = [r["temp_mean_c"] for r in data]
+    temps = [r["temp_mean_f"] for r in data]
     summary = {
-        "max_temp_c": max(temps),
-        "min_temp_c": min(temps),
-        "total_precip_mm": round(sum(r["precip_1hr_mm"] for r in data), 2),
-        "peak_wind_mps": max(r["wind_speed_mps"] for r in data),
+        "max_temp_f": max(temps),
+        "min_temp_f": min(temps),
+        "total_precip_in": round(sum(r["precip_1hr_in"] for r in data), 2),
+        "peak_wind_mph": max(r["wind_speed_mph"] for r in data),
     }
 
     return jsonify({"summary": summary, "series": data})

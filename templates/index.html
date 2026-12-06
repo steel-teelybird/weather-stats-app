@@ -21,7 +21,7 @@
                 <a href="{{ url_for('logout') }}">Logout</a>
             </div>
     </div>
-    
+
     <h1>WeatherNext 3 Forecast Statistics</h1>
 
     <div class="controls">
@@ -48,10 +48,10 @@
             const res = await fetch(`/api/weather-stats?lat=${lat}&lon=${lon}`);
             const { summary, series } = await res.json();
 
-            document.getElementById("maxTemp").textContent = `${summary.max_temp_c} °C`;
-            document.getElementById("minTemp").textContent = `${summary.min_temp_c} °C`;
-            document.getElementById("totalPrecip").textContent = `${summary.total_precip_mm} mm`;
-            document.getElementById("peakWind").textContent = `${summary.peak_wind_mps} m/s`;
+            document.getElementById("maxTemp").textContent = `${summary.max_temp_f} °F`;
+            document.getElementById("minTemp").textContent = `${summary.min_temp_f} °F`;
+            document.getElementById("totalPrecip").textContent = `${summary.total_precip_in} in`;
+            document.getElementById("peakWind").textContent = `${summary.peak_wind_mph} mph`;
 
             const labels = series.map(d => d.forecast_time);
             if (chartInstance) chartInstance.destroy();
@@ -62,24 +62,24 @@
                     labels,
                     datasets: [
                         {
-                            label: "90th Percentile (°C)",
-                            data: series.map(d => d.temp_p90_c),
+                            label: "90th Percentile (°F)",
+                            data: series.map(d => d.temp_p90_f),
                             borderColor: "rgba(255, 99, 132, 0.4)",
                             borderDash: [4, 4],
                             fill: false,
                             pointRadius: 0
                         },
                         {
-                            label: "Mean Temp (°C)",
-                            data: series.map(d => d.temp_mean_c),
+                            label: "Mean Temp (°F)",
+                            data: series.map(d => d.temp_mean_f),
                             borderColor: "rgb(54, 162, 235)",
                             borderWidth: 2,
                             fill: false,
                             pointRadius: 0
                         },
                         {
-                            label: "10th Percentile (°C)",
-                            data: series.map(d => d.temp_p10_c),
+                            label: "10th Percentile (°F)",
+                            data: series.map(d => d.temp_p10_f),
                             borderColor: "rgba(75, 192, 192, 0.4)",
                             borderDash: [4, 4],
                             fill: "-2",
