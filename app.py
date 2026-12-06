@@ -1,5 +1,4 @@
 import os
-import sqlite3
 from datetime import datetime, timezone, timedelta
 from functools import wraps
 from flask import (
@@ -7,46 +6,33 @@ from flask import (
     redirect, url_for, session, flash
 )
 from werkzeug.security import generate_password_hash, check_password_hash
-from google.cloud import bigquery
+from google.cloud import bigquery, firestore
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-change-this-secret-key")
 
 bq_client = bigquery.Client()
+db = firestore.Client()
+users_ref = db.collection("users")
 
 TABLE_ID = os.environ.get(
     "WEATHERNEXT_TABLE",
     "YOUR_PROJECT_ID.YOUR_DATASET_ID.weathernext_3_0_0_0p1deg"
 )
-DB_PATH = os.environ.get("SQLITE_DB_PATH", "users.db")
-# Optional master reset code (set via env var on Cloud Run if you forget your password)
 ADMIN_RESET_CODE = os.environ.get("RESET_CODE", "")
 
 
-def get_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+def seed_default_user():
+    """Create scott / test123 in Firestore if not already present."""
+    scott_doc = users_ref.document("scott")
+    if not scott_doc.get().exists:
+        scott_doc.set({
+            "username": "scott",
+            "password_hash": generate_password_hash("test123"),
+        })
 
 
-def init_db():
-    with get_db() as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT UNIQUE NOT NULL,
-                password_hash TEXT NOT NULL
-            )
-        """)
-        # Seed default user scott / test123 if not already present
-        conn.execute(
-            "INSERT OR IGNORE INTO users (username, password_hash) VALUES (?, ?)",
-            ("scott", generate_password_hash("test123")),
-        )
-        conn.commit()
-
-
-init_db()
+seed_default_user()
 
 
 def login_required(f):
@@ -66,14 +52,12 @@ def login():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
 
-        with get_db() as conn:
-            user = conn.execute(
-                "SELECT * FROM users WHERE username = ?", (username,)
-            ).fetchone()
-
-        if user and check_password_hash(user["password_hash"], password):
-            session["user"] = user["username"]
-            return redirect(url_for("index"))
+        doc = users_ref.document(username).get()
+        if doc.exists:
+            user = doc.to_dict()
+            if check_password_hash(user["password_hash"], password):
+                session["user"] = user["username"]
+                return redirect(url_for("index"))
 
         flash("Invalid username or password.", "error")
 
@@ -103,27 +87,22 @@ def reset_password():
             flash("New passwords do not match.", "error")
             return render_template("reset_password.html")
 
-        with get_db() as conn:
-            user = conn.execute(
-                "SELECT * FROM users WHERE username = ?", (username,)
-            ).fetchone()
+        doc_ref = users_ref.document(username)
+        doc = doc_ref.get()
 
-            if not user:
-                flash("User not found.", "error")
-                return render_template("reset_password.html")
+        if not doc.exists:
+            flash("User not found.", "error")
+            return render_template("reset_password.html")
 
-            valid_current = check_password_hash(user["password_hash"], current_or_code)
-            valid_code = bool(ADMIN_RESET_CODE) and current_or_code == ADMIN_RESET_CODE
+        user = doc.to_dict()
+        valid_current = check_password_hash(user["password_hash"], current_or_code)
+        valid_code = bool(ADMIN_RESET_CODE) and current_or_code == ADMIN_RESET_CODE
 
-            if not (valid_current or valid_code):
-                flash("Current password (or reset code) is incorrect.", "error")
-                return render_template("reset_password.html")
+        if not (valid_current or valid_code):
+            flash("Current password (or reset code) is incorrect.", "error")
+            return render_template("reset_password.html")
 
-            conn.execute(
-                "UPDATE users SET password_hash = ? WHERE username = ?",
-                (generate_password_hash(new_password), username),
-            )
-            conn.commit()
+        doc_ref.update({"password_hash": generate_password_hash(new_password)})
 
         flash("Password updated. Please sign in with your new password.", "success")
         session.clear()
