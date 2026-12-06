@@ -1,8 +1,7 @@
 import os
 from flask import Flask, render_template, request, jsonify
 from google.cloud import bigquery
-from datetime import datetime, timezone, timedelta
-
+from datetime import datetime, timedelta, timezone
 
 app = Flask(__name__)
 bq_client = bigquery.Client()
@@ -17,14 +16,14 @@ TABLE_ID = os.environ.get(
 def index():
     return render_template("index.html")
 
-
 @app.route("/api/weather-stats")
 def weather_stats():
-    lat = float(request.args.get("lat", 34.9854))
+    lat = float(request.args.get("lat", 34.9854))   # Default: Monroe, NC
     lon = float(request.args.get("lon", -80.5495))
-    hours = int(request.args.get("hours", 120))
+    hours = int(request.args.get("hours", 120))     # Default: 5-day horizon    # Default: 5-day horizon
 
-    # Round to midnight UTC yesterday so the parameter stays identical all day
+
+# Inside @app.route("/api/weather-stats"):
     cutoff_time = (datetime.now(timezone.utc) - timedelta(days=1)).replace(
         hour=0, minute=0, second=0, microsecond=0
     )
@@ -44,7 +43,17 @@ def weather_stats():
             ORDER BY ST_DISTANCE(t.geography, ST_GEOGPOINT(@lon, @lat)) ASC
             LIMIT 1
         )
-        ...
+        SELECT
+            FORMAT_TIMESTAMP('%Y-%m-%d %H:%M UTC', f.time) AS forecast_time,
+            f.hours AS forecast_hour,
+            ROUND(f.temperature_2m_mean - 273.15, 2) AS temp_mean_c,
+            ROUND(f.temperature_2m_p10 - 273.15, 2) AS temp_p10_c,
+            ROUND(f.temperature_2m_p90 - 273.15, 2) AS temp_p90_c,
+            ROUND(f.wind_speed_10m_mean, 2) AS wind_speed_mps,
+            ROUND(f.total_precipitation_1hr_mean * 1000, 2) AS precip_1hr_mm
+        FROM nearest_grid, UNNEST(forecast) AS f
+        WHERE f.hours <= @hours
+        ORDER BY f.time ASC
     """
 
     job_config = bigquery.QueryJobConfig(
