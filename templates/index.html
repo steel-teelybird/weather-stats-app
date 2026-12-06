@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>WeatherNext 3 Stats Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+        .controls { display: flex; gap: 1rem; margin-bottom: 1.5rem; align-items: end; }
+        .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+        .card { background: #f4f6f8; padding: 1rem; border-radius: 8px; text-align: center; }
+        .card h3 { margin: 0 0 0.5rem; font-size: 0.9rem; color: #555; }
+        .card p { margin: 0; font-size: 1.5rem; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>WeatherNext 3 Forecast Statistics</h1>
+
+    <div class="controls">
+        <label>Latitude <input type="number" id="lat" step="0.01" value="34.99"></label>
+        <label>Longitude <input type="number" id="lon" step="0.01" value="-80.55"></label>
+        <button onclick="loadStats()">Fetch Forecast</button>
+    </div>
+
+    <div class="cards">
+        <div class="card"><h3>Max Temp (Mean)</h3><p id="maxTemp">--</p></div>
+        <div class="card"><h3>Min Temp (Mean)</h3><p id="minTemp">--</p></div>
+        <div class="card"><h3>Total Precip</h3><p id="totalPrecip">--</p></div>
+        <div class="card"><h3>Peak Wind</h3><p id="peakWind">--</p></div>
+    </div>
+
+    <canvas id="tempChart" height="100"></canvas>
+
+    <script>
+        let chartInstance = null;
+
+        async function loadStats() {
+            const lat = document.getElementById("lat").value;
+            const lon = document.getElementById("lon").value;
+            const res = await fetch(`/api/weather-stats?lat=${lat}&lon=${lon}`);
+            const { summary, series } = await res.json();
+
+            document.getElementById("maxTemp").textContent = `${summary.max_temp_c} °C`;
+            document.getElementById("minTemp").textContent = `${summary.min_temp_c} °C`;
+            document.getElementById("totalPrecip").textContent = `${summary.total_precip_mm} mm`;
+            document.getElementById("peakWind").textContent = `${summary.peak_wind_mps} m/s`;
+
+            const labels = series.map(d => d.forecast_time);
+            if (chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(document.getElementById("tempChart"), {
+                type: "line",
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: "90th Percentile (°C)",
+                            data: series.map(d => d.temp_p90_c),
+                            borderColor: "rgba(255, 99, 132, 0.4)",
+                            borderDash: [4, 4],
+                            fill: false,
+                            pointRadius: 0
+                        },
+                        {
+                            label: "Mean Temp (°C)",
+                            data: series.map(d => d.temp_mean_c),
+                            borderColor: "rgb(54, 162, 235)",
+                            borderWidth: 2,
+                            fill: false,
+                            pointRadius: 0
+                        },
+                        {
+                            label: "10th Percentile (°C)",
+                            data: series.map(d => d.temp_p10_c),
+                            borderColor: "rgba(75, 192, 192, 0.4)",
+                            borderDash: [4, 4],
+                            fill: "-2",
+                            backgroundColor: "rgba(54, 162, 235, 0.1)",
+                            pointRadius: 0
+                        }
+                    ]
+                }
+            });
+        }
+
+        loadStats();
+    </script>
+</body>
+</html>
