@@ -11,6 +11,16 @@
         .card { background: #f4f6f8; padding: 1rem; border-radius: 8px; text-align: center; }
         .card h3 { margin: 0 0 0.5rem; font-size: 0.9rem; color: #555; }
         .card p { margin: 0; font-size: 1.5rem; font-weight: bold; }
+        .search-wrap { position: relative; margin-bottom: 1rem; max-width: 400px; }
+        .search-wrap input { width: 100%; padding: 0.5rem; box-sizing: border-box; font-size: 1rem; }
+        #cityResults {
+            position: absolute; top: 100%; left: 0; right: 0;
+            background: #fff; border: 1px solid #ccc; border-top: none;
+            list-style: none; margin: 0; padding: 0; z-index: 10;
+            max-height: 220px; overflow-y: auto; display: none;
+        }
+        #cityResults li { padding: 0.5rem 0.75rem; cursor: pointer; font-size: 0.95rem; }
+        #cityResults li:hover { background: #f0f4f8; }
     </style>
 </head>
 <body>
@@ -23,6 +33,11 @@
     </div>
 
     <h1>WeatherNext 3 Forecast Statistics</h1>
+
+    <div class="search-wrap">
+        <input type="text" id="citySearch" placeholder="Search city (e.g., Monroe, Denver, Tokyo)..." autocomplete="off">
+        <ul id="cityResults"></ul>
+    </div>
 
     <div class="controls">
         <label>Latitude <input type="number" id="lat" step="0.01" value="34.99"></label>
@@ -41,6 +56,59 @@
 
     <script>
         let chartInstance = null;
+
+        let searchTimer = null;
+        const cityInput = document.getElementById("citySearch");
+        const cityResults = document.getElementById("cityResults");
+
+        cityInput.addEventListener("input", () => {
+            clearTimeout(searchTimer);
+            const query = cityInput.value.trim();
+
+            if (query.length < 2) {
+                cityResults.style.display = "none";
+                return;
+            }
+
+            searchTimer = setTimeout(async () => {
+                try {
+                    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=5&language=en&format=json`;
+                    const res = await fetch(url);
+                    const data = await res.json();
+
+                    cityResults.innerHTML = "";
+                    if (!data.results || data.results.length === 0) {
+                        cityResults.style.display = "none";
+                        return;
+                    }
+
+                    data.results.forEach(place => {
+                        const li = document.createElement("li");
+                        const parts = [place.name, place.admin1, place.country].filter(Boolean);
+                        li.textContent = parts.join(", ");
+                        li.onclick = () => {
+                            document.getElementById("lat").value = place.latitude.toFixed(4);
+                            document.getElementById("lon").value = place.longitude.toFixed(4);
+                            cityInput.value = parts.join(", ");
+                            cityResults.style.display = "none";
+                            loadStats();
+                        };
+                        cityResults.appendChild(li);
+                    });
+
+                    cityResults.style.display = "block";
+                } catch (err) {
+                    console.error("City lookup failed:", err);
+                }
+            }, 300);
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest(".search-wrap")) {
+                cityResults.style.display = "none";
+            }
+        });
 
         async function loadStats() {
             const lat = document.getElementById("lat").value;
