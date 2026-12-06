@@ -23,15 +23,16 @@ def weather_stats():
 
     query = f"""
         WITH latest_init AS (
-            SELECT MAX(init_time) AS max_init
-            FROM `{TABLE_ID}`
-            WHERE init_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 24 HOUR)
+        SELECT MAX(init_time) AS max_init
+        FROM `{TABLE_ID}`
+        WHERE init_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 24 HOUR)
         ),
         nearest_grid AS (
             SELECT t.geography, t.forecast
             FROM `{TABLE_ID}` AS t
             JOIN latest_init ON t.init_time = latest_init.max_init
-            WHERE ST_DWITHIN(t.geography, ST_GEOGPOINT(@lon, @lat), 15000)
+            WHERE t.init_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 24 HOUR)
+            AND ST_DWITHIN(t.geography, ST_GEOGPOINT(@lon, @lat), 50000)
             ORDER BY ST_DISTANCE(t.geography, ST_GEOGPOINT(@lon, @lat)) ASC
             LIMIT 1
         )
