@@ -96,6 +96,86 @@
             50% { transform: translateY(-10px); opacity: 1; }
         }
         .loading-text { font-size: 1rem; font-weight: 600; color: #333; }
+        /* Base typography & pure contrast */
+        body {
+            background-color: #ffffff;
+            color: #000000;
+            font-size: 18px;
+            line-height: 1.5;
+        }
+
+        /* Top navigation bar: remove grey-on-grey */
+        header, nav {
+            background-color: #ffffff !important;
+            border-bottom: 3px solid #000000;
+        }
+        nav a {
+            color: #000000 !important;
+            font-weight: 700;
+            text-decoration: underline;
+            text-underline-offset: 4px;
+        }
+
+        /* Inputs & dropdowns: bold black borders instead of faint grey */
+        input[type="text"],
+        input[type="search"],
+        select {
+            border: 2px solid #000000 !important;
+            background-color: #ffffff !important;
+            color: #000000 !important;
+            font-size: 18px;
+            font-weight: 600;
+            padding: 0.6rem 0.75rem;
+        }
+
+        /* Strong focus indicator for low vision & keyboard users */
+        input:focus, select:focus, button:focus, a:focus {
+            outline: 4px solid #ffbf00 !important;
+            outline-offset: 2px;
+        }
+
+        /* Table rows: replace faint grey striping with crisp borders & yellow hover */
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 18px;
+        }
+        thead th {
+            border-bottom: 3px solid #000000 !important;
+            color: #000000;
+            font-size: 19px;
+            padding: 0.9rem 0.6rem;
+        }
+        tbody tr {
+            background-color: #ffffff !important;
+            border-bottom: 2px solid #000000 !important;
+        }
+        tbody tr:hover {
+            background-color: #fef9c3 !important; /* High-visibility pale yellow */
+        }
+        tbody td {
+            padding: 1rem 0.6rem;
+            color: #000000;
+        }
+
+        /* High-contrast button styling */
+        button, .btn {
+            border: 2px solid #000000 !important;
+            font-size: 17px !important;
+            font-weight: 700 !important;
+            padding: 0.5rem 0.85rem !important;
+            border-radius: 6px;
+        }
+
+        /* High-contrast action colors (apply these classes to your buttons) */
+        .btn-search, .btn-primary { background: #003399 !important; color: #ffffff !important; }
+        .btn-download, .btn-read  { background: #0b5328 !important; color: #ffffff !important; }
+        .btn-delete               { background: #991b1b !important; color: #ffffff !important; }
+        .btn-buy                  { background: #4c1d95 !important; color: #ffffff !important; }
+        .btn-edit                 { background: #ffd60a !important; color: #000000 !important; }
+        .btn-add                  { background: #bae6fd !important; color: #000000 !important; }
+        .btn-own                  { background: #fed7aa !important; color: #000000 !important; }
+
     </style>
 </head>
 <body>
