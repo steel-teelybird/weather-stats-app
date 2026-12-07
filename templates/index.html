@@ -264,7 +264,11 @@
                 <div class="current-value" id="curTempMean">--</div>
             </div>
             <div class="current-item">
-                <div class="current-symbol">🌡️</div>
+                <div class="current-symbol">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
+                    </svg>
+                </div>
                 <div class="current-label">Min / Max (10th–90th)</div>
                 <div class="current-value" id="curTempRange">--</div>
             </div>
@@ -449,8 +453,8 @@
 
                     document.getElementById("curConditionIcon").textContent = condIcon;
                     document.getElementById("curTempMean").textContent = `${currentSlot.temp_mean_f.toFixed(1)} °F`;
-                    document.getElementById("curTempRange").textContent =
-                        `🔽 ${currentSlot.temp_p10_f.toFixed(0)}° / 🔼 ${currentSlot.temp_p90_f.toFixed(0)}°F`;
+                    document.getElementById("curTempRange").innerHTML =
+                        `<span style="color:#2563eb;">▼</span> ${currentSlot.temp_p10_f.toFixed(0)}° / <span style="color:#dc2626;">▲</span> ${currentSlot.temp_p90_f.toFixed(0)}°F`;
 
                     document.getElementById("curPrecipIcon").textContent =
                         currentSlot.precip_prob_pct >= 40 ? "☔" : "💧";
@@ -468,6 +472,7 @@
                 document.getElementById("minTemp").textContent = `${summary.min_temp_f} °F`;
                 document.getElementById("totalPrecip").textContent = `${summary.total_precip_in} in`;
                 document.getElementById("peakWind").textContent = `${summary.peak_wind_mph} mph`;
+
 
                 const labels = series.map(d => chartTimeFmt.format(new Date(d.forecast_time)));
 
@@ -538,7 +543,6 @@
                         <td class="num">${d.temp_p90_f.toFixed(1)}</td>
                         <td class="num">${d.precip_1hr_in.toFixed(3)}</td>
                         <td class="num">${d.wind_speed_mph.toFixed(1)}</td>
-                        <td class="num">${d.wind_dir_deg.toFixed(0)}° ${d.wind_dir_cardinal}</td>
                     </tr>
                 `).join("");
 
