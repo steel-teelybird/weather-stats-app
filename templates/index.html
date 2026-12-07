@@ -756,57 +756,8 @@
             </table>
         </div>
     </div>
-
-    <p class="map-hint">Click anywhere on the map to pick a location and fetch its forecast.</p>
-    <div id="map"></div>
-
-    <div class="strip-panel" id="stripPanel">
-        <div class="strip-header">
-            <h2>Next 6 Hours Forecast</h2>
-            <span class="strip-window" id="stripWindow">--</span>
-        </div>
-        <div class="strip-grid" id="sixHourStrip">
-            <div class="strip-tile">Loading...</div>
-        </div>
-    </div>
-
-    <div class="summary-header">
-        <h2>5-Day Forecast Summary</h2>
-        <span class="summary-window" id="summaryWindow">--</span>
-    </div>    
-
-    <div class="cards">
-        <div class="card"><h3>Max Temp (Mean)</h3><p id="maxTemp">--</p></div>
-        <div class="card"><h3>Min Temp (Mean)</h3><p id="minTemp">--</p></div>
-        <div class="card"><h3>Total Precip</h3><p id="totalPrecip">--</p></div>
-        <div class="card"><h3>Peak Wind</h3><p id="peakWind">--</p></div>
-    </div>
-
-    <div class="chart-container">
-        <canvas id="tempChart"></canvas>
-    </div>
-
-    <h2>Hourly Forecast Data</h2>
-    <div class="table-container">
-        <table>
-            <thead>
-                <tr>
-                    <th id="timeHeader">Forecast Time (UTC)</th>
-                    <th class="num">Mean Temp (°F)</th>
-                    <th class="num">10th Pct (°F)</th>
-                    <th class="num">90th Pct (°F)</th>
-                    <th class="num">Precip (in)</th>
-                    <th class="num">Precip 90th (in)</th>
-                    <th class="num">Wind (mph)</th>
-                    <th class="num">Wind 90th (mph)</th>
-                </tr>
-            </thead>
-            <tbody id="weatherTableBody">
-                <tr><td colspan="8">Loading forecast...</td></tr>
-            </tbody>
-        </table>
-    </div>
-
+   
+    
     <script>
         let chartInstance = null;
         let map = null;
