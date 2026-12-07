@@ -605,6 +605,48 @@
                 padding: 0.5rem 0.55rem !important;
             }
         }
+        /* Tabs */
+        .tabs-nav {
+            display: flex;
+            gap: 0.5rem;
+            border-bottom: 2px solid #d1d5db;
+            margin-bottom: 1.25rem;
+        }
+        .tab-btn {
+            padding: 0.65rem 1.25rem;
+            background: #f4f6f8;
+            border: 1px solid #d1d5db;
+            border-bottom: none;
+            border-radius: 8px 8px 0 0;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #444;
+            cursor: pointer;
+            margin-bottom: -2px;
+        }
+        .tab-btn:hover { background: #e2e8f0; }
+        .tab-btn.active {
+            background: #fff;
+            color: #1a73e8;
+            border-color: #d1d5db;
+            border-bottom: 2px solid #fff;
+        }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* 5-Day Daily Strip (5 columns on desktop, responsive on smaller screens) */
+        .daily-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.75rem;
+        }
+        @media (max-width: 900px) {
+            .daily-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+        @media (max-width: 640px) {
+            .daily-grid { grid-template-columns: repeat(2, 1fr); gap: 0.55rem; }
+            .tab-btn { flex: 1; padding: 0.6rem 0.5rem; font-size: 0.9rem; }
+        }
     </style>
 </head>
 <body>
@@ -638,6 +680,81 @@
         </div>
         <button id="fetchBtn" class="btn-primary" onclick="loadStats()">Fetch Forecast</button>
         <button id="favBtn" class="btn-fav" onclick="addCurrentFavorite()">★ Add Favorite</button>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="tabs-nav" role="tablist">
+        <button class="tab-btn active" id="btn-tab-current" onclick="switchTab('current')">
+            Current &amp; 6-Hour
+        </button>
+        <button class="tab-btn" id="btn-tab-five-day" onclick="switchTab('five-day')">
+            5-Day Summary
+        </button>
+    </div>
+
+    <!-- TAB 1: Current (Map + Live Weather) & Next 6 Hours -->
+    <div id="tab-current" class="tab-panel active">
+        <p class="map-hint">Click anywhere on the map to pick a location and fetch its forecast.</p>
+        <div id="map"></div>
+
+        <div class="strip-panel" id="stripPanel">
+            <div class="strip-header">
+                <h2>Next 6 Hours Forecast</h2>
+                <span class="strip-window" id="stripWindow">--</span>
+            </div>
+            <div class="strip-grid" id="sixHourStrip">
+                <div class="strip-tile">Loading...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: 5-Day Daily Strip, Summary Cards, Chart, and Hourly Table -->
+    <div id="tab-five-day" class="tab-panel">
+        <div class="strip-panel" id="fiveDayPanel">
+            <div class="strip-header">
+                <h2>5-Day Daily Forecast</h2>
+                <span class="strip-window" id="fiveDayWindow">--</span>
+            </div>
+            <div class="daily-grid" id="fiveDayStrip">
+                <div class="strip-tile">Loading...</div>
+            </div>
+        </div>
+
+        <div class="summary-header">
+            <h2>5-Day Forecast Summary</h2>
+            <span class="summary-window" id="summaryWindow">--</span>
+        </div>
+        <div class="cards">
+            <div class="card"><h3>Max Temp (Mean)</h3><p id="maxTemp">--</p></div>
+            <div class="card"><h3>Min Temp (Mean)</h3><p id="minTemp">--</p></div>
+            <div class="card"><h3>Total Precip</h3><p id="totalPrecip">--</p></div>
+            <div class="card"><h3>Peak Wind</h3><p id="peakWind">--</p></div>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="tempChart"></canvas>
+        </div>
+
+        <h2>Hourly Forecast Data</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th id="timeHeader">Forecast Time (UTC)</th>
+                        <th class="num">Mean Temp (°F)</th>
+                        <th class="num">10th Pct (°F)</th>
+                        <th class="num">90th Pct (°F)</th>
+                        <th class="num">Precip (in)</th>
+                        <th class="num">Precip 90th (in)</th>
+                        <th class="num">Wind (mph)</th>
+                        <th class="num">Wind 90th (mph)</th>
+                    </tr>
+                </thead>
+                <tbody id="weatherTableBody">
+                    <tr><td colspan="8">Loading forecast...</td></tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <p class="map-hint">Click anywhere on the map to pick a location and fetch its forecast.</p>
@@ -823,6 +940,21 @@
             }
         }
 
+        function switchTab(tabName) {
+            document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+            document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+
+            document.getElementById(`tab-${tabName}`).classList.add("active");
+            document.getElementById(`btn-tab-${tabName}`).classList.add("active");
+
+            if (tabName === "current" && map) {
+                setTimeout(() => map.resize(), 50);
+            }
+            if (tabName === "five-day" && chartInstance) {
+                setTimeout(() => chartInstance.resize(), 50);
+            }
+        }
+
         async function loadStats() {
             const overlay = document.getElementById("loadingOverlay");
             const fetchBtn = document.getElementById("fetchBtn");
@@ -923,6 +1055,89 @@
                             </div>
                         `;
                     }).join("");
+                }
+
+                // Build the 5-day daily forecast strip grouped by local calendar day
+                const dayKeyFmt = new Intl.DateTimeFormat("en-CA", {
+                    timeZone: cityTz,
+                    year: "numeric",
+                    month: "2-digit",
+                    day: "2-digit"
+                });
+                const dayLabelFmt = new Intl.DateTimeFormat("en-US", {
+                    timeZone: cityTz,
+                    weekday: "short",
+                    month: "short",
+                    day: "numeric"
+                });
+
+                const daysMap = new Map();
+                series.forEach(slot => {
+                    const dt = new Date(slot.forecast_time);
+                    const key = dayKeyFmt.format(dt); // YYYY-MM-DD in city's local timezone
+                    if (!daysMap.has(key)) {
+                        daysMap.set(key, { label: dayLabelFmt.format(dt), slots: [] });
+                    }
+                    daysMap.get(key).slots.push(slot);
+                });
+
+                const dailySummaries = Array.from(daysMap.values()).slice(0, 5).map(day => {
+                    const slots = day.slots;
+                    const highMean = Math.max(...slots.map(s => s.temp_mean_f));
+                    const lowMean = Math.min(...slots.map(s => s.temp_mean_f));
+                    const lowP10 = Math.min(...slots.map(s => s.temp_p10_f));
+                    const highP90 = Math.max(...slots.map(s => s.temp_p90_f));
+                    const avgTemp = slots.reduce((sum, s) => sum + s.temp_mean_f, 0) / slots.length;
+
+                    const maxPrecipProb = Math.max(...slots.map(s => s.precip_prob_pct || 0));
+                    const totalPrecip = slots.reduce((sum, s) => sum + (s.precip_1hr_in || 0), 0);
+
+                    // Use the peak-wind hour for daily peak wind speed and direction
+                    const peakWindSlot = slots.reduce(
+                        (max, s) => (s.wind_speed_mph > max.wind_speed_mph ? s : max),
+                        slots[0]
+                    );
+
+                    return {
+                        label: day.label,
+                        highMean,
+                        lowMean,
+                        lowP10,
+                        highP90,
+                        maxPrecipProb,
+                        totalPrecip,
+                        peakWindMph: peakWindSlot.wind_speed_mph,
+                        windDirDeg: peakWindSlot.wind_dir_deg,
+                        windDirCardinal: peakWindSlot.wind_dir_cardinal,
+                        // Representative object for getWeatherSvg()
+                        iconSlot: {
+                            precip_prob_pct: maxPrecipProb,
+                            temp_mean_f: avgTemp,
+                            wind_speed_mph: peakWindSlot.wind_speed_mph
+                        }
+                    };
+                });
+
+                const fiveDayEl = document.getElementById("fiveDayStrip");
+                if (dailySummaries.length > 0 && fiveDayEl) {
+                    document.getElementById("fiveDayWindow").textContent =
+                        `${dailySummaries[0].label} – ${dailySummaries[dailySummaries.length - 1].label}`;
+
+                    const dropSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`;
+
+                    fiveDayEl.innerHTML = dailySummaries.map(d => `
+                        <div class="strip-tile">
+                            <div class="strip-time">${d.label}</div>
+                            <div class="strip-icon">${getWeatherSvg(d.iconSlot)}</div>
+                            <div class="strip-temp">${d.highMean.toFixed(0)}° / ${d.lowMean.toFixed(0)}°F</div>
+                            <div class="strip-range">
+                                <span style="color:#2563eb;">▼</span>${d.lowP10.toFixed(0)}°
+                                <span style="color:#dc2626;">▲</span>${d.highP90.toFixed(0)}°
+                            </div>
+                            <div class="strip-meta">${dropSvg} ${d.maxPrecipProb}% (${d.totalPrecip.toFixed(2)}")</div>
+                            <div class="strip-meta">${getWindArrowSvg(d.windDirDeg)} ${d.peakWindMph.toFixed(0)} mph ${d.windDirCardinal}</div>
+                        </div>
+                    `).join("");
                 }
 
                 
