@@ -245,6 +245,40 @@
         }
         .summary-header h2 { margin: 0; font-size: 1.1rem; }
         .summary-window { font-size: 0.9rem; color: #444; font-weight: 600; }
+        .maplibregl-popup-content {
+            padding: 6px 10px !important;
+            border-radius: 8px !important;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+            border: 1px solid #d1d5db;
+        }
+        .map-wx-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: system-ui, sans-serif;
+            font-size: 0.82rem;
+            color: #111;
+            white-space: nowrap;
+        }
+        .map-wx-temp {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+        .map-wx-meta {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            color: #334155;
+        }
+        .map-wx-tag {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #0369a1;
+            background: #e0f2fe;
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
     </style>
 </head>
 <body>
@@ -326,6 +360,7 @@
         let chartInstance = null;
         let map = null;
         let marker = null;
+        let mapPopup = null;
 
         // Initialize OpenFreeMap (Positron) centered on Monroe, NC
         const initialLat = parseFloat(document.getElementById("lat").value);
@@ -345,6 +380,15 @@
                 .setLngLat([initialLon, initialLat])
                 .addTo(map);
 
+            mapPopup = new maplibregl.Popup({
+                closeButton: false,
+                closeOnClick: false,
+                offset: 36
+            })
+                .setLngLat([initialLon, initialLat])
+                .setHTML(`<div class="map-wx-badge">Loading live weather...</div>`)
+                .addTo(map);
+
             map.on("click", (e) => {
                 const lat = e.lngLat.lat.toFixed(4);
                 const lon = e.lngLat.lng.toFixed(4);
@@ -362,6 +406,7 @@
         function updateMapPin(lat, lon, shouldFly = true) {
             if (!map || !marker) return;
             marker.setLngLat([lon, lat]);
+            if (mapPopup) mapPopup.setLngLat([lon, lat]);
             if (shouldFly) {
                 map.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 9) });
             }
@@ -393,6 +438,54 @@
             return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${deg}deg);"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>`;
         }
 
+        function getWmoSvg(code) {
+            // 0: Clear
+            if (code === 0) {
+                return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+            }
+            // 1-3, 45-48: Cloudy / Fog
+            if (code <= 48) {
+                return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>`;
+            }
+            // 71-77, 85-86: Snow
+            if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
+                return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 17.58A5 5 0 0 0 18 8h-1.26A8 8 0 1 0 4 16.25"/><line x1="8" y1="16" x2="8.01" y2="16"/><line x1="12" y1="18" x2="12.01" y2="18"/><line x1="16" y1="16" x2="16.01" y2="16"/></svg>`;
+            }
+            // 95-99: Thunderstorm
+            if (code >= 95) {
+                return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/></svg>`;
+            }
+            // 51-67, 80-82: Drizzle / Rain
+            return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/><line x1="8" y1="19" x2="8" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="16" y1="19" x2="16" y2="21"/></svg>`;
+        }
+
+        async function loadCurrentMapWeather(lat, lon) {
+            if (!mapPopup) return;
+            try {
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch`;
+                const res = await fetch(url);
+                const data = await res.json();
+                const c = data.current;
+                if (!c) return;
+
+                const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+                const cardinal = dirs[Math.round(c.wind_direction_10m / 45) % 8];
+                const dropSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`;
+
+                mapPopup.setLngLat([lon, lat]).setHTML(`
+                    <div class="map-wx-badge">
+                        <span class="map-wx-tag">Now</span>
+                        ${getWmoSvg(c.weather_code)}
+                        <span class="map-wx-temp">${c.temperature_2m.toFixed(0)}°F</span>
+                        <span class="map-wx-meta">${dropSvg} ${c.precipitation.toFixed(2)} in</span>
+                        <span class="map-wx-meta">${getWindArrowSvg(c.wind_direction_10m)} ${c.wind_speed_10m.toFixed(0)} mph ${cardinal}</span>
+                    </div>
+                `);
+            } catch (err) {
+                console.error("Live map weather failed:", err);
+            }
+        }
+
         async function loadStats() {
             const lat = document.getElementById("lat").value;
             const lon = document.getElementById("lon").value;
@@ -403,6 +496,7 @@
             const parsedLon = parseFloat(lon);
             if (!isNaN(parsedLat) && !isNaN(parsedLon)) {
                 updateMapPin(parsedLat, parsedLon, true);
+                loadCurrentMapWeather(parsedLat, parsedLon);
             }
 
             if (overlay) overlay.classList.add("active");
