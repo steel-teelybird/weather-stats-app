@@ -300,6 +300,101 @@
         .map-wx-badge svg {
             flex-shrink: 0;
         }
+        .favorites-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.65rem 0.85rem;
+            margin-bottom: 1rem;
+            background: #f4f6f8;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+        }
+        .favorites-label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #444;
+            margin-right: 0.25rem;
+        }
+        .fav-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 999px;
+            padding: 0.25rem 0.65rem;
+            font-size: 0.85rem;
+            cursor: pointer;
+            color: #111;
+        }
+        .fav-chip:hover { background: #e0f2fe; border-color: #1a73e8; }
+        .fav-chip.active { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+        .fav-remove {
+            background: none;
+            border: none;
+            color: inherit;
+            font-size: 1rem;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0 0 0 0.15rem;
+            opacity: 0.7;
+        }
+        .fav-remove:hover { opacity: 1; }
+        .fav-empty { font-size: 0.85rem; color: #666; }
+
+        .search-row {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            align-items: stretch;
+            width: 100%;
+        }
+        .search-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 0;
+        }
+        .search-wrap input {
+            width: 100%;
+            height: 100%;
+            padding: 0.65rem 0.85rem;
+            box-sizing: border-box;
+            font-size: 1rem;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        #cityResults {
+            position: absolute; top: 100%; left: 0; right: 0;
+            background: #fff; border: 1px solid #ccc; border-top: none;
+            list-style: none; margin: 0; padding: 0; z-index: 20;
+            max-height: 220px; overflow-y: auto; display: none;
+        }
+        #cityResults li { padding: 0.5rem 0.75rem; cursor: pointer; font-size: 0.95rem; }
+        #cityResults li:hover { background: #f0f4f8; }
+
+        .btn-primary, .btn-fav {
+            padding: 0.65rem 1.1rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-primary { background: #1a73e8; color: #fff; }
+        .btn-primary:hover { background: #1557b0; }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-fav { background: #f4f6f8; color: #222; border: 1px solid #cbd5e1; }
+        .btn-fav:hover { background: #e2e8f0; }
+        .btn-fav:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        @media (max-width: 640px) {
+            .search-row { flex-wrap: wrap; }
+            .search-wrap { flex: 1 1 100%; }
+            .btn-primary, .btn-fav { flex: 1; }
+        }
     </style>
 </head>
 <body>
@@ -318,15 +413,18 @@
 
     <h1>WeatherNext 3 Forecast Statistics</h1>
 
-    <div class="search-wrap">
-        <input type="text" id="citySearch" placeholder="Search city (e.g., Monroe, Denver, Tokyo)..." autocomplete="off">
-        <ul id="cityResults"></ul>
+    <div class="favorites-bar" id="favoritesBar">
+        <span class="favorites-label" id="favCountLabel">Favorites (0/10):</span>
+        <span class="fav-empty">No saved cities yet.</span>
     </div>
 
-    <div class="controls">
-        <label>Latitude <input type="number" id="lat" step="0.0001" value="34.9854"></label>
-        <label>Longitude <input type="number" id="lon" step="0.0001" value="-80.5495"></label>
-        <button id="fetchBtn" onclick="loadStats()">Fetch Forecast</button>
+    <div class="search-row">
+        <div class="search-wrap">
+            <input type="text" id="citySearch" value="Monroe, NC" placeholder="Search city (e.g., Monroe, Denver, Tokyo)..." autocomplete="off">
+            <ul id="cityResults"></ul>
+        </div>
+        <button id="fetchBtn" class="btn-primary" onclick="loadStats()">Fetch Forecast</button>
+        <button id="favBtn" class="btn-fav" onclick="addCurrentFavorite()">★ Add Favorite</button>
     </div>
 
     <p class="map-hint">Click anywhere on the map to pick a location and fetch its forecast.</p>
@@ -383,22 +481,23 @@
         let marker = null;
         let mapPopup = null;
 
-        // Initialize OpenFreeMap (Positron) centered on Monroe, NC
-        const initialLat = parseFloat(document.getElementById("lat").value);
-        const initialLon = parseFloat(document.getElementById("lon").value);
+        let currentLat = 34.9854;
+        let currentLon = -80.5495;
+        let currentCityName = "Monroe, NC";
+        let favorites = [];
 
         if (typeof maplibregl !== "undefined") {
             map = new maplibregl.Map({
                 container: "map",
                 style: "https://tiles.openfreemap.org/styles/positron",
-                center: [initialLon, initialLat],
+                center: [currentLon, currentLat],
                 zoom: 9
             });
 
             map.addControl(new maplibregl.NavigationControl(), "top-right");
 
             marker = new maplibregl.Marker({ color: "#1a73e8" })
-                .setLngLat([initialLon, initialLat])
+                .setLngLat([currentLon, currentLat])
                 .addTo(map);
 
             mapPopup = new maplibregl.Popup({
@@ -408,17 +507,17 @@
                 offset: 36,
                 maxWidth: "none"
             })
-                .setLngLat([initialLon, initialLat])
+                .setLngLat([currentLon, currentLat])
                 .setHTML(`<div class="map-wx-badge">Loading live weather...</div>`)
                 .addTo(map);
 
             map.on("click", (e) => {
-                const lat = e.lngLat.lat.toFixed(4);
-                const lon = e.lngLat.lng.toFixed(4);
-                document.getElementById("lat").value = lat;
-                document.getElementById("lon").value = lon;
-                document.getElementById("citySearch").value = "";
-                updateMapPin(parseFloat(lat), parseFloat(lon), false);
+                currentLat = parseFloat(e.lngLat.lat.toFixed(4));
+                currentLon = parseFloat(e.lngLat.lng.toFixed(4));
+                currentCityName = `Pinned (${currentLat}, ${currentLon})`;
+                document.getElementById("citySearch").value = currentCityName;
+                updateMapPin(currentLat, currentLon, false);
+                renderFavorites();
                 loadStats();
             });
         } else {
@@ -510,23 +609,18 @@
         }
 
         async function loadStats() {
-            const lat = document.getElementById("lat").value;
-            const lon = document.getElementById("lon").value;
             const overlay = document.getElementById("loadingOverlay");
             const fetchBtn = document.getElementById("fetchBtn");
 
-            const parsedLat = parseFloat(lat);
-            const parsedLon = parseFloat(lon);
-            if (!isNaN(parsedLat) && !isNaN(parsedLon)) {
-                updateMapPin(parsedLat, parsedLon, true);
-                loadCurrentMapWeather(parsedLat, parsedLon);
-            }
+            updateMapPin(currentLat, currentLon, true);
+            loadCurrentMapWeather(currentLat, currentLon);
 
             if (overlay) overlay.classList.add("active");
             if (fetchBtn) fetchBtn.disabled = true;
 
             try {
-                const res = await fetch(`/api/weather-stats?lat=${lat}&lon=${lon}`);
+                const res = await fetch(`/api/weather-stats?lat=${currentLat}&lon=${currentLon}`);
+                // ... keep the rest of your existing loadStats() code unchanged ...
                 const payload = await res.json();
 
                 if (!res.ok) {
@@ -747,10 +841,12 @@
                         const parts = [place.name, place.admin1, place.country].filter(Boolean);
                         li.textContent = parts.join(", ");
                         li.onclick = () => {
-                            document.getElementById("lat").value = place.latitude.toFixed(4);
-                            document.getElementById("lon").value = place.longitude.toFixed(4);
-                            cityInput.value = parts.join(", ");
+                            currentLat = parseFloat(place.latitude.toFixed(4));
+                            currentLon = parseFloat(place.longitude.toFixed(4));
+                            currentCityName = parts.join(", ");
+                            cityInput.value = currentCityName;
                             cityResults.style.display = "none";
+                            renderFavorites();
                             loadStats();
                         };
                         cityResults.appendChild(li);
@@ -769,6 +865,126 @@
             }
         });
 
+        async function loadFavorites() {
+            try {
+                const res = await fetch("/api/favorites");
+                if (!res.ok) return;
+                const data = await res.json();
+                favorites = data.favorites || [];
+                renderFavorites();
+            } catch (err) {
+                console.error("Failed to load favorites:", err);
+            }
+        }
+
+        function renderFavorites() {
+            const bar = document.getElementById("favoritesBar");
+            const favBtn = document.getElementById("favBtn");
+            const isAlreadySaved = favorites.some(
+                f => f.name.toLowerCase() === currentCityName.toLowerCase()
+            );
+
+            if (favBtn) {
+                if (isAlreadySaved) {
+                    favBtn.textContent = "★ Saved";
+                    favBtn.disabled = true;
+                } else if (favorites.length >= 10) {
+                    favBtn.textContent = "★ Full (10/10)";
+                    favBtn.disabled = true;
+                } else {
+                    favBtn.textContent = "★ Add Favorite";
+                    favBtn.disabled = false;
+                }
+            }
+
+            bar.innerHTML = `<span class="favorites-label">Favorites (${favorites.length}/10):</span>`;
+
+            if (favorites.length === 0) {
+                const empty = document.createElement("span");
+                empty.className = "fav-empty";
+                empty.textContent = "Search or click a city, then click ★ Add Favorite.";
+                bar.appendChild(empty);
+                return;
+            }
+
+            favorites.forEach(fav => {
+                const chip = document.createElement("div");
+                chip.className = "fav-chip" + (
+                    fav.name.toLowerCase() === currentCityName.toLowerCase() ? " active" : ""
+                );
+
+                const label = document.createElement("span");
+                label.textContent = fav.name;
+                label.onclick = () => {
+                    currentLat = fav.lat;
+                    currentLon = fav.lon;
+                    currentCityName = fav.name;
+                    document.getElementById("citySearch").value = fav.name;
+                    renderFavorites();
+                    loadStats();
+                };
+
+                const removeBtn = document.createElement("button");
+                removeBtn.className = "fav-remove";
+                removeBtn.title = `Remove ${fav.name}`;
+                removeBtn.textContent = "×";
+                removeBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    removeFavorite(fav.name);
+                };
+
+                chip.appendChild(label);
+                chip.appendChild(removeBtn);
+                bar.appendChild(chip);
+            });
+        }
+
+        async function addCurrentFavorite() {
+            let name = currentCityName.trim();
+            if (!name || name.startsWith("Pinned (")) {
+                const customName = prompt("Enter a name for this favorite location:", name);
+                if (!customName || !customName.trim()) return;
+                name = customName.trim();
+                currentCityName = name;
+                document.getElementById("citySearch").value = name;
+            }
+
+            try {
+                const res = await fetch("/api/favorites", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name, lat: currentLat, lon: currentLon })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    alert(data.error || "Could not save favorite.");
+                    return;
+                }
+                favorites = data.favorites;
+                renderFavorites();
+            } catch (err) {
+                alert(`Failed to save favorite: ${err.message}`);
+            }
+        }
+
+        async function removeFavorite(name) {
+            try {
+                const res = await fetch("/api/favorites", {
+                    method: "DELETE",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    favorites = data.favorites;
+                    renderFavorites();
+                }
+            } catch (err) {
+                alert(`Failed to remove favorite: ${err.message}`);
+            }
+        }
+
+        loadFavorites();
         loadStats();
     </script>
 </body>

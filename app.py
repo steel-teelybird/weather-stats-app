@@ -123,6 +123,48 @@ def reset_password():
 
     return render_template("reset_password.html")
 
+MAX_FAVORITES = 10
+
+
+@app.route("/api/favorites", methods=["GET", "POST", "DELETE"])
+@login_required
+def manage_favorites():
+    doc_ref = users_ref.document(session["user"])
+    doc = doc_ref.get()
+    favorites = doc.to_dict().get("favorites", []) if doc.exists else []
+
+    if request.method == "GET":
+        return jsonify({"favorites": favorites})
+
+    body = request.get_json(silent=True) or {}
+
+    if request.method == "POST":
+        name = (body.get("name") or "").strip()
+        try:
+            lat = round(float(body.get("lat")), 4)
+            lon = round(float(body.get("lon")), 4)
+        except (TypeError, ValueError):
+            return jsonify({"error": "Valid latitude and longitude are required."}), 400
+
+        if not name:
+            return jsonify({"error": "City name is required."}), 400
+
+        if any(f["name"].lower() == name.lower() for f in favorites):
+            return jsonify({"error": f"{name} is already in your favorites."}), 400
+
+        if len(favorites) >= MAX_FAVORITES:
+            return jsonify({"error": f"Maximum of {MAX_FAVORITES} favorite cities reached."}), 400
+
+        favorites.append({"name": name, "lat": lat, "lon": lon})
+        doc_ref.set({"favorites": favorites}, merge=True)
+        return jsonify({"favorites": favorites})
+
+    if request.method == "DELETE":
+        name = (body.get("name") or "").strip()
+        favorites = [f for f in favorites if f["name"].lower() != name.lower()]
+        doc_ref.set({"favorites": favorites}, merge=True)
+        return jsonify({"favorites": favorites})
+
 
 @app.route("/")
 @login_required
