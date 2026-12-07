@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <title>WeatherNext 3 Stats Dashboard</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link href="https://unpkg.com/maplibre-gl/dist/maplibre-gl.css" rel="stylesheet" />
-    <script src="https://unpkg.com/maplibre-gl/dist/maplibre-gl.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <style>
         body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #222; }
         .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; font-size: 0.9rem; }
@@ -162,23 +162,45 @@
         let chartInstance = null;
 
         // Initialize OpenFreeMap (Positron) centered on Monroe, NC
+        let chartInstance = null;
+        let map = null;
+        let marker = null;
+
+        // Initialize OpenFreeMap (Positron) centered on Monroe, NC
         const initialLat = parseFloat(document.getElementById("lat").value);
         const initialLon = parseFloat(document.getElementById("lon").value);
 
-        const map = new maplibregl.Map({
-            container: "map",
-            style: "https://tiles.openfreemap.org/styles/positron",
-            center: [initialLon, initialLat],
-            zoom: 9
-        });
+        if (typeof maplibregl !== "undefined") {
+            map = new maplibregl.Map({
+                container: "map",
+                style: "https://tiles.openfreemap.org/styles/positron",
+                center: [initialLon, initialLat],
+                zoom: 9
+            });
 
-        map.addControl(new maplibregl.NavigationControl(), "top-right");
+            map.addControl(new maplibregl.NavigationControl(), "top-right");
 
-        const marker = new maplibregl.Marker({ color: "#1a73e8" })
-            .setLngLat([initialLon, initialLat])
-            .addTo(map);
+            marker = new maplibregl.Marker({ color: "#1a73e8" })
+                .setLngLat([initialLon, initialLat])
+                .addTo(map);
+
+            // Click on map to pick coordinates and fetch forecast
+            map.on("click", (e) => {
+                const lat = e.lngLat.lat.toFixed(4);
+                const lon = e.lngLat.lng.toFixed(4);
+                document.getElementById("lat").value = lat;
+                document.getElementById("lon").value = lon;
+                document.getElementById("citySearch").value = "";
+                updateMapPin(parseFloat(lat), parseFloat(lon), false);
+                loadStats();
+            });
+        } else {
+            document.getElementById("map").innerHTML =
+                '<p style="padding:1rem;color:#666;">Map failed to load. You can still use city search or coordinates above.</p>';
+        }
 
         function updateMapPin(lat, lon, shouldFly = true) {
+            if (!map || !marker) return;
             marker.setLngLat([lon, lat]);
             if (shouldFly) {
                 map.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 9) });
