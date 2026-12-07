@@ -261,14 +261,14 @@
         if (typeof maplibregl !== "undefined") {
             map = new maplibregl.Map({
                 container: "map",
-                style: "https://tiles.openfreemap.org/styles/dark",
+                style: "https://tiles.openfreemap.org/styles/positron",
                 center: [initialLon, initialLat],
                 zoom: 9
             });
 
             map.addControl(new maplibregl.NavigationControl(), "top-right");
 
-            marker = new maplibregl.Marker({ color: "#ffd60a" })
+            marker = new maplibregl.Marker({ color: "#1a73e8" })
                 .setLngLat([initialLon, initialLat])
                 .addTo(map);
 
