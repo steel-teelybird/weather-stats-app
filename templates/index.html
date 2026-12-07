@@ -1040,6 +1040,36 @@
             }
         }
 
+        const STATE_ABBR = {
+            "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR",
+            "california": "CA", "colorado": "CO", "connecticut": "CT", "delaware": "DE",
+            "district of columbia": "DC", "florida": "FL", "georgia": "GA", "hawaii": "HI",
+            "idaho": "ID", "illinois": "IL", "indiana": "IN", "iowa": "IA",
+            "kansas": "KS", "kentucky": "KY", "louisiana": "LA", "maine": "ME",
+            "maryland": "MD", "massachusetts": "MA", "michigan": "MI", "minnesota": "MN",
+            "mississippi": "MS", "missouri": "MO", "montana": "MT", "nebraska": "NE",
+            "nevada": "NV", "new hampshire": "NH", "new jersey": "NJ", "new mexico": "NM",
+            "new york": "NY", "north carolina": "NC", "north dakota": "ND", "ohio": "OH",
+            "oklahoma": "OK", "oregon": "OR", "pennsylvania": "PA", "rhode island": "RI",
+            "south carolina": "SC", "south dakota": "SD", "tennessee": "TN", "texas": "TX",
+            "utah": "UT", "vermont": "VT", "virginia": "VA", "washington": "WA",
+            "west virginia": "WV", "wisconsin": "WI", "wyoming": "WY"
+        };
+
+        function formatShortCity(fullName) {
+            if (!fullName) return "";
+            const parts = fullName.split(",").map(p => p.trim()).filter(Boolean);
+            if (parts.length === 1) return parts[0];
+
+            const city = parts[0];
+            const second = parts[1];
+            const abbr = STATE_ABBR[second.toLowerCase()];
+
+            if (abbr) return `${city}, ${abbr}`;
+            if (/^[A-Z]{2}$/.test(second)) return `${city}, ${second}`;
+            return `${city}, ${parts[parts.length - 1]}`;
+        }
+
         function renderFavorites() {
             const select = document.getElementById("favSelect");
             const countLabel = document.getElementById("favCountLabel");
