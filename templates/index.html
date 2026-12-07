@@ -160,9 +160,6 @@
 
     <script>
         let chartInstance = null;
-
-        // Initialize OpenFreeMap (Positron) centered on Monroe, NC
-        let chartInstance = null;
         let map = null;
         let marker = null;
 
@@ -184,7 +181,6 @@
                 .setLngLat([initialLon, initialLat])
                 .addTo(map);
 
-            // Click on map to pick coordinates and fetch forecast
             map.on("click", (e) => {
                 const lat = e.lngLat.lat.toFixed(4);
                 const lon = e.lngLat.lng.toFixed(4);
@@ -207,24 +203,12 @@
             }
         }
 
-        // Click on map to pick coordinates and fetch forecast
-        map.on("click", (e) => {
-            const lat = e.lngLat.lat.toFixed(4);
-            const lon = e.lngLat.lng.toFixed(4);
-            document.getElementById("lat").value = lat;
-            document.getElementById("lon").value = lon;
-            document.getElementById("citySearch").value = "";
-            updateMapPin(parseFloat(lat), parseFloat(lon), false);
-            loadStats();
-        });
-
         async function loadStats() {
             const lat = document.getElementById("lat").value;
             const lon = document.getElementById("lon").value;
             const overlay = document.getElementById("loadingOverlay");
             const fetchBtn = document.getElementById("fetchBtn");
 
-            // Keep map pin synced if user typed lat/lon manually
             const parsedLat = parseFloat(lat);
             const parsedLon = parseFloat(lon);
             if (!isNaN(parsedLat) && !isNaN(parsedLon)) {
