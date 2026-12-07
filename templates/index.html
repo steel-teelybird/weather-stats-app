@@ -435,7 +435,7 @@
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
         }
-        table { min-width: 540px; }
+        table { min-width: 720px; }
 
         /* Tablet layout (<= 900px) */
         @media (max-width: 900px) {
@@ -674,16 +674,18 @@
         <table>
             <thead>
                 <tr>
-                    <th id="timeHeader">Forecast Time</th>
+                    <th id="timeHeader">Forecast Time (UTC)</th>
                     <th class="num">Mean Temp (°F)</th>
                     <th class="num">10th Pct (°F)</th>
                     <th class="num">90th Pct (°F)</th>
                     <th class="num">Precip (in)</th>
+                    <th class="num">Precip 90th (in)</th>
                     <th class="num">Wind (mph)</th>
+                    <th class="num">Wind 90th (mph)</th>
                 </tr>
             </thead>
             <tbody id="weatherTableBody">
-                <tr><td colspan="6">Loading forecast...</td></tr>
+                <tr><td colspan="8">Loading forecast...</td></tr>
             </tbody>
         </table>
     </div>
@@ -953,29 +955,53 @@
                         labels,
                         datasets: [
                             {
-                                label: "90th Percentile (°F)",
+                                label: "90th Pct (°F)",
                                 data: series.map(d => d.temp_p90_f),
                                 borderColor: "rgba(255, 99, 132, 0.5)",
+                                borderWidth: 1,
                                 borderDash: [4, 4],
                                 fill: false,
-                                pointRadius: 0
+                                pointRadius: 0,
+                                order: 3
+                            },
+                            {
+                                label: "75th Pct (°F)",
+                                data: series.map(d => d.temp_p75_f),
+                                borderColor: "rgba(54, 162, 235, 0.35)",
+                                borderWidth: 1,
+                                fill: false,
+                                pointRadius: 0,
+                                order: 2
                             },
                             {
                                 label: "Mean Temp (°F)",
                                 data: series.map(d => d.temp_mean_f),
-                                borderColor: "rgb(54, 162, 235)",
-                                borderWidth: 2,
+                                borderColor: "rgb(37, 99, 235)",
+                                borderWidth: 2.5,
                                 fill: false,
-                                pointRadius: 0
+                                pointRadius: 0,
+                                order: 1
                             },
                             {
-                                label: "10th Percentile (°F)",
+                                label: "25th Pct (°F)",
+                                data: series.map(d => d.temp_p25_f),
+                                borderColor: "rgba(54, 162, 235, 0.35)",
+                                borderWidth: 1,
+                                fill: 1, // Fills up to 75th Pct (darker inner 50% band)
+                                backgroundColor: "rgba(54, 162, 235, 0.25)",
+                                pointRadius: 0,
+                                order: 2
+                            },
+                            {
+                                label: "10th Pct (°F)",
                                 data: series.map(d => d.temp_p10_f),
                                 borderColor: "rgba(75, 192, 192, 0.5)",
+                                borderWidth: 1,
                                 borderDash: [4, 4],
-                                fill: "-2",
-                                backgroundColor: "rgba(54, 162, 235, 0.1)",
-                                pointRadius: 0
+                                fill: 0, // Fills up to 90th Pct (lighter outer 80% band)
+                                backgroundColor: "rgba(54, 162, 235, 0.10)",
+                                pointRadius: 0,
+                                order: 3
                             }
                         ]
                     },
@@ -1011,7 +1037,9 @@
                         <td class="num">${d.temp_p10_f.toFixed(1)}</td>
                         <td class="num">${d.temp_p90_f.toFixed(1)}</td>
                         <td class="num">${d.precip_1hr_in.toFixed(3)}</td>
+                        <td class="num">${d.precip_p90_in.toFixed(3)}</td>
                         <td class="num">${d.wind_speed_mph.toFixed(1)}</td>
+                        <td class="num">${d.wind_p90_mph.toFixed(1)}</td>
                     </tr>
                 `).join("");
 

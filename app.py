@@ -199,16 +199,20 @@ def weather_stats():
             ORDER BY ST_DISTANCE(t.geography, ST_GEOGPOINT(@lon, @lat)) ASC
             LIMIT 1
         )
-        SELECT
+       SELECT
             FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%SZ', f.time) AS forecast_time,
             f.hours AS forecast_hour,
             ROUND((f.temperature_2m_mean - 273.15) * 9 / 5 + 32, 2) AS temp_mean_f,
             ROUND((f.temperature_2m_p10 - 273.15) * 9 / 5 + 32, 2) AS temp_p10_f,
+            ROUND((f.temperature_2m_p25 - 273.15) * 9 / 5 + 32, 2) AS temp_p25_f,
+            ROUND((f.temperature_2m_p75 - 273.15) * 9 / 5 + 32, 2) AS temp_p75_f,
             ROUND((f.temperature_2m_p90 - 273.15) * 9 / 5 + 32, 2) AS temp_p90_f,
             ROUND(f.wind_speed_10m_mean * 2.23694, 2) AS wind_speed_mph,
+            ROUND(f.wind_speed_10m_p90 * 2.23694, 2) AS wind_p90_mph,
             f.u_component_of_wind_10m_mean AS wind_u,
             f.v_component_of_wind_10m_mean AS wind_v,
-            ROUND(f.total_precipitation_1hr_mean * 39.3701, 3) AS precip_1hr_in
+            ROUND(f.total_precipitation_1hr_mean * 39.3701, 3) AS precip_1hr_in,
+            ROUND(f.total_precipitation_1hr_p90 * 39.3701, 3) AS precip_p90_in
         FROM nearest_grid, UNNEST(forecast) AS f
         WHERE f.hours <= @hours
         ORDER BY f.time ASC
