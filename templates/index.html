@@ -540,6 +540,21 @@
             table { font-size: 0.85rem; }
             thead th, tbody td { padding: 0.5rem 0.55rem; }
         }
+        #favSelect {
+            flex: 1;
+            min-width: 180px;
+            height: 38px;
+            padding: 0 0.6rem;
+            font-size: 0.95rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background: #fff;
+        }
+        #favDeleteBtn {
+            height: 38px;
+            padding: 0 0.75rem;
+            font-size: 0.85rem;
+        }
     </style>
 </head>
 <body>
@@ -559,8 +574,11 @@
     <h1>WeatherNext 3 Forecast Statistics</h1>
 
     <div class="favorites-bar" id="favoritesBar">
-        <span class="favorites-label" id="favCountLabel">Favorites (0/10):</span>
-        <span class="fav-empty">No saved cities yet.</span>
+        <label class="favorites-label" for="favSelect" id="favCountLabel">Favorites (0/10):</label>
+        <select id="favSelect" onchange="selectFavoriteDropdown()">
+            <option value="">-- Select a saved city --</option>
+        </select>
+        <button id="favDeleteBtn" class="btn-fav" onclick="deleteSelectedFavorite()" disabled title="Remove selected favorite">✕ Remove</button>
     </div>
 
     <div class="search-row">
@@ -1023,110 +1041,57 @@
         }
 
         function renderFavorites() {
-            const bar = document.getElementById("favoritesBar");
+            const select = document.getElementById("favSelect");
+            const countLabel = document.getElementById("favCountLabel");
+            const delBtn = document.getElementById("favDeleteBtn");
             const favBtn = document.getElementById("favBtn");
+
+            if (countLabel) countLabel.textContent = `Favorites (${favorites.length}/10):`;
+
             const isAlreadySaved = favorites.some(
                 f => f.name.toLowerCase() === currentCityName.toLowerCase()
             );
-
             if (favBtn) {
-                if (isAlreadySaved) {
-                    favBtn.textContent = "★ Saved";
-                    favBtn.disabled = true;
-                } else if (favorites.length >= 10) {
-                    favBtn.textContent = "★ Full (10/10)";
-                    favBtn.disabled = true;
-                } else {
-                    favBtn.textContent = "★ Add Favorite";
-                    favBtn.disabled = false;
-                }
+                favBtn.textContent = isAlreadySaved ? "★ Saved" : (favorites.length >= 10 ? "★ Full (10/10)" : "★ Add Favorite");
+                favBtn.disabled = isAlreadySaved || favorites.length >= 10;
             }
 
-            bar.innerHTML = `<span class="favorites-label">Favorites (${favorites.length}/10):</span>`;
+            select.innerHTML = `<option value="">-- Select a saved city --</option>`;
+            favorites.forEach((fav, idx) => {
+                const opt = document.createElement("option");
+                opt.value = idx;
+                opt.textContent = formatShortCity(fav.name);
+                if (fav.name.toLowerCase() === currentCityName.toLowerCase()) {
+                    opt.selected = true;
+                }
+                select.appendChild(opt);
+            });
 
-            if (favorites.length === 0) {
-                const empty = document.createElement("span");
-                empty.className = "fav-empty";
-                empty.textContent = "Search or click a city, then click ★ Add Favorite.";
-                bar.appendChild(empty);
+            if (delBtn) delBtn.disabled = select.value === "";
+        }
+
+        function selectFavoriteDropdown() {
+            const select = document.getElementById("favSelect");
+            const delBtn = document.getElementById("favDeleteBtn");
+            if (select.value === "") {
+                if (delBtn) delBtn.disabled = true;
                 return;
             }
-
-            favorites.forEach(fav => {
-                const chip = document.createElement("div");
-                chip.className = "fav-chip" + (
-                    fav.name.toLowerCase() === currentCityName.toLowerCase() ? " active" : ""
-                );
-
-                const label = document.createElement("span");
-                label.textContent = fav.name;
-                label.onclick = () => {
-                    currentLat = fav.lat;
-                    currentLon = fav.lon;
-                    currentCityName = fav.name;
-                    document.getElementById("citySearch").value = fav.name;
-                    renderFavorites();
-                    loadStats();
-                };
-
-                const removeBtn = document.createElement("button");
-                removeBtn.className = "fav-remove";
-                removeBtn.title = `Remove ${fav.name}`;
-                removeBtn.textContent = "×";
-                removeBtn.onclick = (e) => {
-                    e.stopPropagation();
-                    removeFavorite(fav.name);
-                };
-
-                chip.appendChild(label);
-                chip.appendChild(removeBtn);
-                bar.appendChild(chip);
-            });
+            const fav = favorites[parseInt(select.value, 10)];
+            if (!fav) return;
+            currentLat = fav.lat;
+            currentLon = fav.lon;
+            currentCityName = fav.name;
+            document.getElementById("citySearch").value = formatShortCity(fav.name);
+            if (delBtn) delBtn.disabled = false;
+            loadStats();
         }
 
-        async function addCurrentFavorite() {
-            let name = currentCityName.trim();
-            if (!name || name.startsWith("Pinned (")) {
-                const customName = prompt("Enter a name for this favorite location:", name);
-                if (!customName || !customName.trim()) return;
-                name = customName.trim();
-                currentCityName = name;
-                document.getElementById("citySearch").value = name;
-            }
-
-            try {
-                const res = await fetch("/api/favorites", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ name, lat: currentLat, lon: currentLon })
-                });
-                const data = await res.json();
-                if (!res.ok) {
-                    alert(data.error || "Could not save favorite.");
-                    return;
-                }
-                favorites = data.favorites;
-                renderFavorites();
-            } catch (err) {
-                alert(`Failed to save favorite: ${err.message}`);
-            }
-        }
-
-        async function removeFavorite(name) {
-            try {
-                const res = await fetch("/api/favorites", {
-                    method: "DELETE",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ name })
-                });
-                const data = await res.json();
-                if (res.ok) {
-                    favorites = data.favorites;
-                    renderFavorites();
-                }
-            } catch (err) {
-                alert(`Failed to remove favorite: ${err.message}`);
-            }
+        function deleteSelectedFavorite() {
+            const select = document.getElementById("favSelect");
+            if (select.value === "") return;
+            const fav = favorites[parseInt(select.value, 10)];
+            if (fav) removeFavorite(fav.name);
         }
 
         loadFavorites();
