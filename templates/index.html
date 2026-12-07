@@ -832,7 +832,7 @@
             if (fetchBtn) fetchBtn.disabled = true;
 
             try {
-                const res = await fetch(`/api/weather-stats?lat=${currentLat}&lon=${currentLon}`);
+                const res = await fetch(`/api/weather-stats?lat=${currentLat}&lon=${currentLon}&hours=120`);
                 // ... keep the rest of your existing loadStats() code unchanged ...
                 const payload = await res.json();
 

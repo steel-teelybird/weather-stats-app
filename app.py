@@ -188,6 +188,7 @@ def weather_stats():
             SELECT MAX(init_time) AS max_init
             FROM `{TABLE_ID}`
             WHERE init_time >= @cutoff_time
+                AND MOD(EXTRACT(HOUR FROM init_time AT TIME ZONE 'UTC'), 6) = 0
         ),
         nearest_grid AS (
             SELECT t.geography, t.forecast
