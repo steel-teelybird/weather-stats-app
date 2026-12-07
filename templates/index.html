@@ -64,6 +64,11 @@
     </style>
 </head>
 <body>
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="cloud-icon">⛅</div>
+        <div class="loading-text">Fetching WeatherNext 3 forecast...</div>
+    </div>
+
     <div class="top-bar">
         <span>Signed in as <strong>{{ username }}</strong></span>
         <div>
@@ -82,7 +87,7 @@
     <div class="controls">
         <label>Latitude <input type="number" id="lat" step="0.0001" value="34.9854"></label>
         <label>Longitude <input type="number" id="lon" step="0.0001" value="-80.5495"></label>
-        <button onclick="loadStats()">Fetch Forecast</button>
+        <button id="fetchBtn" onclick="loadStats()">Fetch Forecast</button>
     </div>
 
     <div class="cards">
@@ -124,8 +129,8 @@
             const overlay = document.getElementById("loadingOverlay");
             const fetchBtn = document.getElementById("fetchBtn");
 
-            overlay.classList.add("active");
-            fetchBtn.disabled = true;
+            if (overlay) overlay.classList.add("active");
+            if (fetchBtn) fetchBtn.disabled = true;
 
             try {
                 const res = await fetch(`/api/weather-stats?lat=${lat}&lon=${lon}`);
@@ -220,8 +225,8 @@
             } catch (err) {
                 alert(`Request failed: ${err.message}`);
             } finally {
-                overlay.classList.remove("active");
-                fetchBtn.disabled = false;
+                if (overlay) overlay.classList.remove("active");
+                if (fetchBtn) fetchBtn.disabled = false;
             }
         }
                 
