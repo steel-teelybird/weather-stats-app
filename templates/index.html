@@ -187,6 +187,39 @@
         .maplibregl-ctrl-group button + button {
             border-top: 1px solid #000000 !important;
         }
+        .current-panel {
+            background: #f4f6f8;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+        .current-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .current-header h2 { margin: 0; font-size: 1.1rem; }
+        .current-window { font-size: 0.9rem; color: #444; font-weight: 600; }
+        .current-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+        }
+        .current-item {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 0.75rem;
+            text-align: center;
+        }
+        .current-symbol { font-size: 1.8rem; line-height: 1.2; margin-bottom: 0.25rem; }
+        .current-label { font-size: 0.8rem; color: #555; margin-bottom: 0.25rem; }
+        .current-value { font-size: 1.15rem; font-weight: 700; }
+        .wind-arrow { display: inline-block; font-size: 1.6rem; transition: transform 0.3s ease; }
     </style>
 </head>
 <body>
@@ -218,6 +251,37 @@
 
     <p class="map-hint">Click anywhere on the map to pick a location and fetch its forecast.</p>
     <div id="map"></div>
+
+    <div class="current-panel" id="currentPanel">
+        <div class="current-header">
+            <h2>Current Hour Forecast</h2>
+            <span class="current-window" id="currentWindow">--</span>
+        </div>
+        <div class="current-grid">
+            <div class="current-item">
+                <div class="current-symbol" id="curConditionIcon">⛅</div>
+                <div class="current-label">Condition</div>
+                <div class="current-value" id="curTempMean">--</div>
+            </div>
+            <div class="current-item">
+                <div class="current-symbol">🌡️</div>
+                <div class="current-label">Min / Max (10th–90th)</div>
+                <div class="current-value" id="curTempRange">--</div>
+            </div>
+            <div class="current-item">
+                <div class="current-symbol" id="curPrecipIcon">💧</div>
+                <div class="current-label">Precip Chance</div>
+                <div class="current-value" id="curPrecipPct">--</div>
+            </div>
+            <div class="current-item">
+                <div class="current-symbol">
+                    <span class="wind-arrow" id="curWindArrow">↓</span>
+                </div>
+                <div class="current-label">Wind Speed &amp; Dir</div>
+                <div class="current-value" id="curWind">--</div>
+            </div>
+        </div>
+    </div>
 
     <div class="cards">
         <div class="card"><h3>Max Temp (Mean)</h3><p id="maxTemp">--</p></div>
@@ -344,6 +408,62 @@
                     timeZoneName: "short"
                 });
 
+                // Find the forecast entry for the current 1-hour window (e.g., 10 AM - 11 AM)
+                const nowMs = Date.now();
+                let currentSlot = series.find(d => {
+                    const startMs = new Date(d.forecast_time).getTime();
+                    return nowMs >= startMs && nowMs < startMs + 3600000;
+                });
+                // Fallback to the closest upcoming hour if current hour isn't in the series
+                if (!currentSlot) {
+                    currentSlot = series.find(d => new Date(d.forecast_time).getTime() >= nowMs) || series[0];
+                }
+
+                if (currentSlot) {
+                    const startDate = new Date(currentSlot.forecast_time);
+                    const endDate = new Date(startDate.getTime() + 3600000);
+
+                    const hourFmt = new Intl.DateTimeFormat("en-US", {
+                        timeZone: cityTz,
+                        hour: "numeric",
+                        minute: "2-digit",
+                        hour12: true
+                    });
+                    const tzShort = new Intl.DateTimeFormat("en-US", {
+                        timeZone: cityTz,
+                        timeZoneName: "short"
+                    }).formatToParts(startDate).find(p => p.type === "timeZoneName")?.value || "";
+
+                    document.getElementById("currentWindow").textContent =
+                        `${hourFmt.format(startDate)} – ${hourFmt.format(endDate)} ${tzShort}`;
+
+                    // Pick weather symbol based on precip, temp, and wind
+                    let condIcon = "☀️";
+                    if (currentSlot.precip_prob_pct >= 50) {
+                        condIcon = currentSlot.temp_mean_f <= 32 ? "❄️" : "🌧️";
+                    } else if (currentSlot.precip_prob_pct >= 20) {
+                        condIcon = currentSlot.temp_mean_f <= 32 ? "🌨️" : "🌦️";
+                    } else if (currentSlot.wind_speed_mph >= 20) {
+                        condIcon = "💨";
+                    }
+
+                    document.getElementById("curConditionIcon").textContent = condIcon;
+                    document.getElementById("curTempMean").textContent = `${currentSlot.temp_mean_f.toFixed(1)} °F`;
+                    document.getElementById("curTempRange").textContent =
+                        `🔽 ${currentSlot.temp_p10_f.toFixed(0)}° / 🔼 ${currentSlot.temp_p90_f.toFixed(0)}°F`;
+
+                    document.getElementById("curPrecipIcon").textContent =
+                        currentSlot.precip_prob_pct >= 40 ? "☔" : "💧";
+                    document.getElementById("curPrecipPct").textContent =
+                        `${currentSlot.precip_prob_pct}% (${currentSlot.precip_1hr_in.toFixed(2)} in)`;
+
+                    // Rotate ↓ arrow to show direction wind is blowing from (0° = from North)
+                    document.getElementById("curWindArrow").style.transform =
+                        `rotate(${currentSlot.wind_dir_deg}deg)`;
+                    document.getElementById("curWind").textContent =
+                        `${currentSlot.wind_speed_mph.toFixed(1)} mph ${currentSlot.wind_dir_cardinal}`;
+                }
+
                 document.getElementById("maxTemp").textContent = `${summary.max_temp_f} °F`;
                 document.getElementById("minTemp").textContent = `${summary.min_temp_f} °F`;
                 document.getElementById("totalPrecip").textContent = `${summary.total_precip_in} in`;
@@ -418,6 +538,7 @@
                         <td class="num">${d.temp_p90_f.toFixed(1)}</td>
                         <td class="num">${d.precip_1hr_in.toFixed(3)}</td>
                         <td class="num">${d.wind_speed_mph.toFixed(1)}</td>
+                        <td class="num">${d.wind_dir_deg.toFixed(0)}° ${d.wind_dir_cardinal}</td>
                     </tr>
                 `).join("");
 

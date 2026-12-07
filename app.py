@@ -7,6 +7,7 @@ from flask import (
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 from google.cloud import bigquery, firestore
+import math
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-change-this-secret-key")
@@ -47,6 +48,15 @@ def login_required(f):
             return redirect(url_for("login"))
         return f(*args, **kwargs)
     return decorated
+
+def wind_uv_to_dir(u, v):
+    """Convert u/v wind components (m/s) to meteorological direction (from which wind blows)."""
+    if u is None or v is None:
+        return 0, "N"
+    deg = (math.degrees(math.atan2(-u, -v)) + 360) % 360
+    dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+    cardinal = dirs[int((deg + 22.5) // 45) % 8]
+    return round(deg), cardinal
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -153,6 +163,8 @@ def weather_stats():
             ROUND((f.temperature_2m_p10 - 273.15) * 9 / 5 + 32, 2) AS temp_p10_f,
             ROUND((f.temperature_2m_p90 - 273.15) * 9 / 5 + 32, 2) AS temp_p90_f,
             ROUND(f.wind_speed_10m_mean * 2.23694, 2) AS wind_speed_mph,
+            f.u_component_of_wind_10m_mean AS wind_u,
+            f.v_component_of_wind_10m_mean AS wind_v,
             ROUND(f.total_precipitation_1hr_mean * 39.3701, 3) AS precip_1hr_in
         FROM nearest_grid, UNNEST(forecast) AS f
         WHERE f.hours <= @hours
@@ -175,8 +187,13 @@ def weather_stats():
         return jsonify({"error": str(e)}), 500
 
     data = [dict(row) for row in rows]
-    if not data:
-        return jsonify({"error": "Query succeeded but returned 0 rows."}), 404
+    for r in data:
+        deg, cardinal = wind_uv_to_dir(r.pop("wind_u", None), r.pop("wind_v", None))
+        r["wind_dir_deg"] = deg
+        r["wind_dir_cardinal"] = cardinal
+        # Estimate precip % from 1-hr mean accumulation (0.10 in/hr -> 100%)
+        precip = r.get("precip_1hr_in") or 0
+        r["precip_prob_pct"] = 0 if precip < 0.002 else min(100, round((precip / 0.10) * 100))
 
     temps = [r["temp_mean_f"] for r in data]
     summary = {
