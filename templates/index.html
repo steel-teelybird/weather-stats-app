@@ -555,6 +555,56 @@
             padding: 0 0.75rem;
             font-size: 0.85rem;
         }
+        /* Match table heading & table styling to the rest of the dashboard */
+        h2 {
+            font-family: system-ui, sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #222;
+            margin: 0 0 0.75rem;
+        }
+        .table-container table {
+            font-family: system-ui, sans-serif !important;
+            font-size: 0.92rem !important;
+            color: #222 !important;
+            border-collapse: collapse;
+        }
+        .table-container thead th {
+            background: #f4f6f8 !important;
+            color: #222 !important;
+            font-size: 0.92rem !important;
+            font-weight: 600;
+            padding: 0.75rem !important;
+            border-bottom: 2px solid #d1d5db !important;
+        }
+        .table-container tbody tr {
+            background-color: #ffffff !important;
+            border-bottom: none !important;
+        }
+        .table-container tbody tr:nth-child(even) {
+            background-color: #fafafa !important;
+        }
+        .table-container tbody tr:hover {
+            background-color: #f0f4f8 !important;
+        }
+        .table-container tbody td {
+            font-size: 0.92rem !important;
+            color: #222 !important;
+            padding: 0.6rem 0.75rem !important;
+            border-bottom: 1px solid #eee !important;
+        }
+
+        @media (max-width: 640px) {
+            .table-container table,
+            .table-container thead th,
+            .table-container tbody td {
+                font-size: 0.85rem !important;
+            }
+            .table-container thead th,
+            .table-container tbody td {
+                padding: 0.5rem 0.55rem !important;
+            }
+        }
     </style>
 </head>
 <body>
