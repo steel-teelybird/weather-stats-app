@@ -279,6 +279,27 @@
             padding: 1px 5px;
             border-radius: 4px;
         }
+        .maplibregl-popup {
+            max-width: none !important;
+        }
+        .maplibregl-popup-content {
+            padding: 6px 10px !important;
+            border-radius: 8px !important;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+            border: 1px solid #d1d5db;
+        }
+        .map-wx-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: system-ui, sans-serif;
+            font-size: 0.82rem;
+            color: #111;
+            white-space: nowrap;
+        }
+        .map-wx-badge svg {
+            flex-shrink: 0;
+        }
     </style>
 </head>
 <body>
@@ -383,7 +404,9 @@
             mapPopup = new maplibregl.Popup({
                 closeButton: false,
                 closeOnClick: false,
-                offset: 36
+                anchor: "bottom",
+                offset: 36,
+                maxWidth: "none"
             })
                 .setLngLat([initialLon, initialLat])
                 .setHTML(`<div class="map-wx-badge">Loading live weather...</div>`)
