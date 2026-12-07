@@ -235,7 +235,7 @@
         <table>
             <thead>
                 <tr>
-                    <th>Forecast Time (UTC)</th>
+                    <th id="timeHeader">Forecast Time</th>
                     <th class="num">Mean Temp (°F)</th>
                     <th class="num">10th Pct (°F)</th>
                     <th class="num">90th Pct (°F)</th>
@@ -318,14 +318,38 @@
                     return;
                 }
 
-                const { summary, series } = payload;
+                const { summary, series, timezone } = payload;
+                const cityTz = timezone || "UTC";
+
+                document.getElementById("timeHeader").textContent = `Forecast Time (${cityTz})`;
+
+                // Compact 12-hour format for chart x-axis (e.g., "Dec 7, 11 AM")
+                const chartTimeFmt = new Intl.DateTimeFormat("en-US", {
+                    timeZone: cityTz,
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    hour12: true
+                });
+
+                // Full 12-hour format for table rows (e.g., "Dec 7, 2026, 11:00 AM EST")
+                const tableTimeFmt = new Intl.DateTimeFormat("en-US", {
+                    timeZone: cityTz,
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                    hour12: true,
+                    timeZoneName: "short"
+                });
 
                 document.getElementById("maxTemp").textContent = `${summary.max_temp_f} °F`;
                 document.getElementById("minTemp").textContent = `${summary.min_temp_f} °F`;
                 document.getElementById("totalPrecip").textContent = `${summary.total_precip_in} in`;
                 document.getElementById("peakWind").textContent = `${summary.peak_wind_mph} mph`;
 
-                const labels = series.map(d => d.forecast_time.slice(5, 16));
+                const labels = series.map(d => chartTimeFmt.format(new Date(d.forecast_time)));
 
                 if (chartInstance) chartInstance.destroy();
 
@@ -388,7 +412,7 @@
                 const tbody = document.getElementById("weatherTableBody");
                 tbody.innerHTML = series.map(d => `
                     <tr>
-                        <td>${d.forecast_time}</td>
+                        <td>${tableTimeFmt.format(new Date(d.forecast_time))}</td>
                         <td class="num">${d.temp_mean_f.toFixed(1)}</td>
                         <td class="num">${d.temp_p10_f.toFixed(1)}</td>
                         <td class="num">${d.temp_p90_f.toFixed(1)}</td>

@@ -12,6 +12,9 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-change-this-secret-key")
 
 bq_client = bigquery.Client()
+from timezonefinder import TimezoneFinder
+
+tf = TimezoneFinder()
 db = firestore.Client()
 users_ref = db.collection("users")
 
@@ -144,7 +147,7 @@ def weather_stats():
             LIMIT 1
         )
         SELECT
-            FORMAT_TIMESTAMP('%Y-%m-%d %H:%M UTC', f.time) AS forecast_time,
+            FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%SZ', f.time) AS forecast_time,
             f.hours AS forecast_hour,
             ROUND((f.temperature_2m_mean - 273.15) * 9 / 5 + 32, 2) AS temp_mean_f,
             ROUND((f.temperature_2m_p10 - 273.15) * 9 / 5 + 32, 2) AS temp_p10_f,
@@ -183,7 +186,13 @@ def weather_stats():
         "peak_wind_mph": max(r["wind_speed_mph"] for r in data),
     }
 
-    return jsonify({"summary": summary, "series": data})
+    tz_name = tf.timezone_at(lng=lon, lat=lat) or "UTC"
+
+    return jsonify({
+        "summary": summary,
+        "series": data,
+        "timezone": tz_name
+    })
 
 
 if __name__ == "__main__":
