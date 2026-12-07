@@ -187,14 +187,14 @@
         .maplibregl-ctrl-group button + button {
             border-top: 1px solid #000000 !important;
         }
-        .current-panel {
+        .strip-panel {
             background: #f4f6f8;
             border: 1px solid #d1d5db;
             border-radius: 8px;
             padding: 1rem 1.25rem;
             margin-bottom: 1.5rem;
         }
-        .current-header {
+        .strip-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -202,24 +202,49 @@
             flex-wrap: wrap;
             gap: 0.5rem;
         }
-        .current-header h2 { margin: 0; font-size: 1.1rem; }
-        .current-window { font-size: 0.9rem; color: #444; font-weight: 600; }
-        .current-grid {
+        .strip-header h2 { margin: 0; font-size: 1.1rem; }
+        .strip-window { font-size: 0.9rem; color: #444; font-weight: 600; }
+        .strip-grid {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 1rem;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 0.75rem;
         }
-        .current-item {
+        @media (max-width: 768px) {
+            .strip-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+        .strip-tile {
             background: #fff;
             border: 1px solid #e5e7eb;
             border-radius: 6px;
-            padding: 0.75rem;
+            padding: 0.75rem 0.5rem;
             text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.35rem;
         }
-        .current-symbol { font-size: 1.8rem; line-height: 1.2; margin-bottom: 0.25rem; }
-        .current-label { font-size: 0.8rem; color: #555; margin-bottom: 0.25rem; }
-        .current-value { font-size: 1.15rem; font-weight: 700; }
-        .wind-arrow { display: inline-block; font-size: 1.6rem; transition: transform 0.3s ease; }
+        .strip-time { font-size: 0.85rem; font-weight: 700; color: #333; }
+        .strip-icon { height: 32px; display: flex; align-items: center; justify-content: center; }
+        .strip-temp { font-size: 1.2rem; font-weight: 700; color: #111; }
+        .strip-range { font-size: 0.78rem; color: #444; }
+        .strip-meta {
+            font-size: 0.78rem;
+            color: #444;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+        }
+        .summary-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .summary-header h2 { margin: 0; font-size: 1.1rem; }
+        .summary-window { font-size: 0.9rem; color: #444; font-weight: 600; }
     </style>
 </head>
 <body>
@@ -252,40 +277,20 @@
     <p class="map-hint">Click anywhere on the map to pick a location and fetch its forecast.</p>
     <div id="map"></div>
 
-    <div class="current-panel" id="currentPanel">
-        <div class="current-header">
-            <h2>Current Hour Forecast</h2>
-            <span class="current-window" id="currentWindow">--</span>
+    <div class="strip-panel" id="stripPanel">
+        <div class="strip-header">
+            <h2>Next 6 Hours Forecast</h2>
+            <span class="strip-window" id="stripWindow">--</span>
         </div>
-        <div class="current-grid">
-            <div class="current-item">
-                <div class="current-symbol" id="curConditionIcon">⛅</div>
-                <div class="current-label">Condition</div>
-                <div class="current-value" id="curTempMean">--</div>
-            </div>
-            <div class="current-item">
-                <div class="current-symbol">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
-                    </svg>
-                </div>
-                <div class="current-label">Min / Max (10th–90th)</div>
-                <div class="current-value" id="curTempRange">--</div>
-            </div>
-            <div class="current-item">
-                <div class="current-symbol" id="curPrecipIcon">💧</div>
-                <div class="current-label">Precip Chance</div>
-                <div class="current-value" id="curPrecipPct">--</div>
-            </div>
-            <div class="current-item">
-                <div class="current-symbol">
-                    <span class="wind-arrow" id="curWindArrow">↓</span>
-                </div>
-                <div class="current-label">Wind Speed &amp; Dir</div>
-                <div class="current-value" id="curWind">--</div>
-            </div>
+        <div class="strip-grid" id="sixHourStrip">
+            <div class="strip-tile">Loading...</div>
         </div>
     </div>
+
+    <div class="summary-header">
+        <h2>5-Day Forecast Summary</h2>
+        <span class="summary-window" id="summaryWindow">--</span>
+    </div>    
 
     <div class="cards">
         <div class="card"><h3>Max Temp (Mean)</h3><p id="maxTemp">--</p></div>
@@ -362,6 +367,32 @@
             }
         }
 
+        function getWeatherSvg(slot) {
+            // Heavy rain or snow
+            if (slot.precip_prob_pct >= 50) {
+                if (slot.temp_mean_f <= 32) {
+                    // Snow
+                    return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 17.58A5 5 0 0 0 18 8h-1.26A8 8 0 1 0 4 16.25"/><line x1="8" y1="16" x2="8.01" y2="16"/><line x1="8" y1="20" x2="8.01" y2="20"/><line x1="12" y1="18" x2="12.01" y2="18"/><line x1="12" y1="22" x2="12.01" y2="22"/><line x1="16" y1="16" x2="16.01" y2="16"/><line x1="16" y1="20" x2="16.01" y2="20"/></svg>`;
+                }
+                // Rain
+                return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/><line x1="8" y1="19" x2="8" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="16" y1="19" x2="16" y2="21"/></svg>`;
+            }
+            // Light showers
+            if (slot.precip_prob_pct >= 20) {
+                return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><line x1="12" y1="14" x2="12" y2="17"/></svg>`;
+            }
+            // Windy
+            if (slot.wind_speed_mph >= 20) {
+                return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>`;
+            }
+            // Clear / Sunny
+            return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+        }
+
+        function getWindArrowSvg(deg) {
+            return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${deg}deg);"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>`;
+        }
+
         async function loadStats() {
             const lat = document.getElementById("lat").value;
             const lon = document.getElementById("lon").value;
@@ -412,66 +443,80 @@
                     timeZoneName: "short"
                 });
 
-                // Find the forecast entry for the current 1-hour window (e.g., 10 AM - 11 AM)
+                // Build the 6-hour forecast strip starting from the current hour
                 const nowMs = Date.now();
-                let currentSlot = series.find(d => {
+                let startIdx = series.findIndex(d => {
                     const startMs = new Date(d.forecast_time).getTime();
                     return nowMs >= startMs && nowMs < startMs + 3600000;
                 });
-                // Fallback to the closest upcoming hour if current hour isn't in the series
-                if (!currentSlot) {
-                    currentSlot = series.find(d => new Date(d.forecast_time).getTime() >= nowMs) || series[0];
+                if (startIdx === -1) {
+                    startIdx = series.findIndex(d => new Date(d.forecast_time).getTime() >= nowMs);
                 }
+                if (startIdx === -1) startIdx = 0;
 
-                if (currentSlot) {
-                    const startDate = new Date(currentSlot.forecast_time);
-                    const endDate = new Date(startDate.getTime() + 3600000);
+                const nextSix = series.slice(startIdx, startIdx + 6);
+                const stripEl = document.getElementById("sixHourStrip");
 
-                    const hourFmt = new Intl.DateTimeFormat("en-US", {
+                if (nextSix.length > 0) {
+                    const hourOnlyFmt = new Intl.DateTimeFormat("en-US", {
+                        timeZone: cityTz,
+                        hour: "numeric",
+                        hour12: true
+                    });
+                    const rangeFmt = new Intl.DateTimeFormat("en-US", {
                         timeZone: cityTz,
                         hour: "numeric",
                         minute: "2-digit",
                         hour12: true
                     });
+                    const firstDate = new Date(nextSix[0].forecast_time);
+                    const lastEndDate = new Date(new Date(nextSix[nextSix.length - 1].forecast_time).getTime() + 3600000);
                     const tzShort = new Intl.DateTimeFormat("en-US", {
                         timeZone: cityTz,
                         timeZoneName: "short"
-                    }).formatToParts(startDate).find(p => p.type === "timeZoneName")?.value || "";
+                    }).formatToParts(firstDate).find(p => p.type === "timeZoneName")?.value || "";
 
-                    document.getElementById("currentWindow").textContent =
-                        `${hourFmt.format(startDate)} – ${hourFmt.format(endDate)} ${tzShort}`;
+                    document.getElementById("stripWindow").textContent =
+                        `${rangeFmt.format(firstDate)} – ${rangeFmt.format(lastEndDate)} ${tzShort}`;
 
-                    // Pick weather symbol based on precip, temp, and wind
-                    let condIcon = "☀️";
-                    if (currentSlot.precip_prob_pct >= 50) {
-                        condIcon = currentSlot.temp_mean_f <= 32 ? "❄️" : "🌧️";
-                    } else if (currentSlot.precip_prob_pct >= 20) {
-                        condIcon = currentSlot.temp_mean_f <= 32 ? "🌨️" : "🌦️";
-                    } else if (currentSlot.wind_speed_mph >= 20) {
-                        condIcon = "💨";
-                    }
+                    const dropSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`;
 
-                    document.getElementById("curConditionIcon").textContent = condIcon;
-                    document.getElementById("curTempMean").textContent = `${currentSlot.temp_mean_f.toFixed(1)} °F`;
-                    document.getElementById("curTempRange").innerHTML =
-                        `<span style="color:#2563eb;">▼</span> ${currentSlot.temp_p10_f.toFixed(0)}° / <span style="color:#dc2626;">▲</span> ${currentSlot.temp_p90_f.toFixed(0)}°F`;
-
-                    document.getElementById("curPrecipIcon").textContent =
-                        currentSlot.precip_prob_pct >= 40 ? "☔" : "💧";
-                    document.getElementById("curPrecipPct").textContent =
-                        `${currentSlot.precip_prob_pct}% (${currentSlot.precip_1hr_in.toFixed(2)} in)`;
-
-                    // Rotate ↓ arrow to show direction wind is blowing from (0° = from North)
-                    document.getElementById("curWindArrow").style.transform =
-                        `rotate(${currentSlot.wind_dir_deg}deg)`;
-                    document.getElementById("curWind").textContent =
-                        `${currentSlot.wind_speed_mph.toFixed(1)} mph ${currentSlot.wind_dir_cardinal}`;
+                    stripEl.innerHTML = nextSix.map(slot => {
+                        const slotDate = new Date(slot.forecast_time);
+                        return `
+                            <div class="strip-tile">
+                                <div class="strip-time">${hourOnlyFmt.format(slotDate)}</div>
+                                <div class="strip-icon">${getWeatherSvg(slot)}</div>
+                                <div class="strip-temp">${slot.temp_mean_f.toFixed(0)}°F</div>
+                                <div class="strip-range">
+                                    <span style="color:#2563eb;">▼</span>${slot.temp_p10_f.toFixed(0)}°
+                                    <span style="color:#dc2626;">▲</span>${slot.temp_p90_f.toFixed(0)}°
+                                </div>
+                                <div class="strip-meta">${dropSvg} ${slot.precip_prob_pct}%</div>
+                                <div class="strip-meta">${getWindArrowSvg(slot.wind_dir_deg)} ${slot.wind_speed_mph.toFixed(0)} mph ${slot.wind_dir_cardinal}</div>
+                            </div>
+                        `;
+                    }).join("");
                 }
+
+                
+                    
 
                 document.getElementById("maxTemp").textContent = `${summary.max_temp_f} °F`;
                 document.getElementById("minTemp").textContent = `${summary.min_temp_f} °F`;
                 document.getElementById("totalPrecip").textContent = `${summary.total_precip_in} in`;
                 document.getElementById("peakWind").textContent = `${summary.peak_wind_mph} mph`;
+
+                if (series.length > 0) {
+                    const summaryDateFmt = new Intl.DateTimeFormat("en-US", {
+                        timeZone: cityTz,
+                        month: "short",
+                        day: "numeric"
+                    });
+                    const firstDay = summaryDateFmt.format(new Date(series[0].forecast_time));
+                    const lastDay = summaryDateFmt.format(new Date(series[series.length - 1].forecast_time));
+                    document.getElementById("summaryWindow").textContent = `${firstDay} – ${lastDay} (${series.length} hrs)`;
+                }
 
 
                 const labels = series.map(d => chartTimeFmt.format(new Date(d.forecast_time)));
