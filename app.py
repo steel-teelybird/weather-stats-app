@@ -9,12 +9,16 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from google.cloud import bigquery, firestore
 import math
 import json
+import urllib.parse
 import urllib.request
+from google import genai
+from google.genai import types
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-change-this-secret-key")
 
 bq_client = bigquery.Client()
+genai_client = genai.Client()
 from timezonefinder import TimezoneFinder
 
 tf = TimezoneFinder()
@@ -462,6 +466,349 @@ def historical_weather():
         "station": station,
         "comparison": comparison,
         "series": series,
+    })
+
+@app.route("/api/nl-search", methods=["POST"])
+@login_required
+def nl_search():
+    body = request.get_json(silent=True) or {}
+    user_query = (body.get("query") or "").strip()
+    if not user_query:
+        return jsonify({"error": "Please enter a question."}), 400
+
+    current_city = body.get("current_city", "Monroe, NC")
+    current_lat = body.get("current_lat", 34.9854)
+    current_lon = body.get("current_lon", -80.5495)
+    favorites = body.get("favorites") or []
+
+    today_utc = datetime.now(timezone.utc).date()
+    tool_trace = []
+
+    # --- Tool 1: Geocode any city name ---
+    def geocode_location(location_name: str) -> dict:
+        """Resolve a city or place name into latitude, longitude, and display name."""
+        encoded = urllib.parse.quote(location_name)
+        url = f"https://geocoding-api.open-meteo.com/v1/search?name={encoded}&count=1&language=en&format=json"
+        try:
+            with urllib.request.urlopen(url, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            results = data.get("results") or []
+            if not results:
+                return {"error": f"Could not find location '{location_name}'."}
+            p = results[0]
+            label = ", ".join(filter(None, [p.get("name"), p.get("admin1"), p.get("country")]))
+            result = {
+                "name": label,
+                "lat": round(p["latitude"], 4),
+                "lon": round(p["longitude"], 4),
+            }
+            tool_trace.append({"tool": "geocode", "label": f"Geocoded: {label}"})
+            return result
+        except Exception as e:
+            return {"error": f"Geocoding failed: {e}"}
+
+    # --- Tool 2: Query WeatherNext 3 Forecast (BigQuery, up to 15 days) ---
+    def query_forecast_data(lat: float, lon: float, days: int = 5, location_label: str = "") -> dict:
+        """
+        Fetch WeatherNext 3 probabilistic forecast from BigQuery for a lat/lon.
+        days: number of forecast days from now (1 to 15).
+        Returns daily summaries (mean high/low, p10/p90 uncertainty range, total precip,
+        p90 worst-case precip, peak wind) plus next-24h hourly highlights.
+        """
+        days = max(1, min(int(days), 15))
+        hours = days * 24
+
+        cutoff_time = (datetime.now(timezone.utc) - timedelta(days=1)).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+
+        query = f"""
+            WITH latest_init AS (
+                SELECT MAX(init_time) AS max_init
+                FROM `{TABLE_ID}`
+                WHERE init_time >= @cutoff_time
+                  AND MOD(EXTRACT(HOUR FROM init_time AT TIME ZONE 'UTC'), 6) = 0
+            ),
+            nearest_grid AS (
+                SELECT t.geography, t.forecast
+                FROM `{TABLE_ID}` AS t
+                JOIN latest_init ON t.init_time = latest_init.max_init
+                WHERE t.init_time >= @cutoff_time
+                  AND ST_DWITHIN(t.geography, ST_GEOGPOINT(@lon, @lat), 50000)
+                ORDER BY ST_DISTANCE(t.geography, ST_GEOGPOINT(@lon, @lat)) ASC
+                LIMIT 1
+            )
+            SELECT
+                FORMAT_TIMESTAMP('%Y-%m-%d', f.time) AS forecast_date,
+                ROUND(MAX((f.temperature_2m_mean - 273.15) * 9 / 5 + 32), 1) AS high_f,
+                ROUND(MIN((f.temperature_2m_mean - 273.15) * 9 / 5 + 32), 1) AS low_f,
+                ROUND(MIN((f.temperature_2m_p10 - 273.15) * 9 / 5 + 32), 1) AS low_p10_f,
+                ROUND(MAX((f.temperature_2m_p90 - 273.15) * 9 / 5 + 32), 1) AS high_p90_f,
+                ROUND(SUM(f.total_precipitation_1hr_mean * 39.3701), 2) AS total_precip_in,
+                ROUND(SUM(f.total_precipitation_1hr_p90 * 39.3701), 2) AS worst_case_precip_p90_in,
+                ROUND(MAX(f.wind_speed_10m_mean * 2.23694), 1) AS peak_wind_mph,
+                ROUND(MAX(f.wind_speed_10m_p90 * 2.23694), 1) AS worst_case_wind_p90_mph
+            FROM nearest_grid, UNNEST(forecast) AS f
+            WHERE f.hours <= @hours
+            GROUP BY forecast_date
+            ORDER BY forecast_date ASC
+        """
+
+        job_config = bigquery.QueryJobConfig(
+            query_parameters=[
+                bigquery.ScalarQueryParameter("lat", "FLOAT64", float(lat)),
+                bigquery.ScalarQueryParameter("lon", "FLOAT64", float(lon)),
+                bigquery.ScalarQueryParameter("hours", "INT64", hours),
+                bigquery.ScalarQueryParameter("cutoff_time", "TIMESTAMP", cutoff_time),
+            ]
+        )
+
+        try:
+            rows = [dict(r) for r in bq_client.query(query, job_config=job_config).result()]
+        except Exception as e:
+            return {"error": f"Forecast BigQuery error: {e}"}
+
+        if not rows:
+            return {"error": "No WeatherNext 3 forecast data found for these coordinates."}
+
+        label = location_label or f"{lat}, {lon}"
+        tool_trace.append({
+            "tool": "forecast",
+            "label": f"WeatherNext 3 Forecast ({label}, {days}d)",
+            "rows": rows,
+        })
+        return {
+            "dataset": "WeatherNext 3 (BigQuery)",
+            "location": label,
+            "daily_forecast": rows,
+        }
+
+    # --- Tool 3: Query Historical Actuals (Open-Meteo) + 10-Yr Normals (BigQuery NOAA GSOD) ---
+    def query_historical_data(
+        lat: float,
+        lon: float,
+        start_date: str,
+        end_date: str,
+        include_normals: bool = True,
+        location_label: str = "",
+    ) -> dict:
+        """
+        Fetch daily historical weather actuals (temp, precip, wind) for any date range
+        (YYYY-MM-DD) up to 2 days ago, optionally compared against 10-year (2015-2024)
+        NOAA GSOD normals from BigQuery. Max range: 366 days per call.
+        """
+        try:
+            d_start = datetime.strptime(start_date, "%Y-%m-%d").date()
+            d_end = datetime.strptime(end_date, "%Y-%m-%d").date()
+        except ValueError:
+            return {"error": "Dates must be in YYYY-MM-DD format."}
+
+        max_end = today_utc - timedelta(days=2)
+        if d_end > max_end:
+            d_end = max_end
+        if d_start > d_end:
+            d_start = d_end - timedelta(days=29)
+        if (d_end - d_start).days > 366:
+            return {"error": "Please query 366 days or fewer per call."}
+
+        om_url = (
+            f"https://archive-api.open-meteo.com/v1/archive"
+            f"?latitude={lat}&longitude={lon}"
+            f"&start_date={d_start.isoformat()}&end_date={d_end.isoformat()}"
+            f"&daily=temperature_2m_mean,temperature_2m_max,temperature_2m_min,"
+            f"precipitation_sum,wind_speed_10m_mean,wind_speed_10m_max"
+            f"&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch"
+            f"&timezone=auto"
+        )
+
+        try:
+            with urllib.request.urlopen(om_url, timeout=15) as resp:
+                om_payload = json.loads(resp.read().decode("utf-8"))
+        except Exception as e:
+            return {"error": f"Open-Meteo archive error: {e}"}
+
+        daily = om_payload.get("daily") or {}
+        dates = daily.get("time") or []
+        if not dates:
+            return {"error": "No historical data returned for that range."}
+
+        records = []
+        mm_dd_set = set()
+        for i, d_str in enumerate(dates):
+            mm_dd = d_str[5:]
+            mm_dd_set.add(mm_dd)
+            records.append({
+                "date": d_str,
+                "mm_dd": mm_dd,
+                "mean_f": daily.get("temperature_2m_mean", [None] * len(dates))[i],
+                "max_f": daily.get("temperature_2m_max", [None] * len(dates))[i],
+                "min_f": daily.get("temperature_2m_min", [None] * len(dates))[i],
+                "precip_in": daily.get("precipitation_sum", [0.0] * len(dates))[i] or 0.0,
+                "wind_mph": daily.get("wind_speed_10m_mean", [None] * len(dates))[i],
+                "max_wind_mph": daily.get("wind_speed_10m_max", [None] * len(dates))[i],
+            })
+
+        def safe_avg(vals):
+            clean = [v for v in vals if v is not None]
+            return round(sum(clean) / len(clean), 1) if clean else None
+
+        hottest = max((r for r in records if r["max_f"] is not None), key=lambda r: r["max_f"], default=None)
+        coldest = min((r for r in records if r["min_f"] is not None), key=lambda r: r["min_f"], default=None)
+        wettest = max(records, key=lambda r: r["precip_in"], default=None)
+        windiest = max((r for r in records if r["max_wind_mph"] is not None), key=lambda r: r["max_wind_mph"], default=None)
+
+        summary = {
+            "start_date": d_start.isoformat(),
+            "end_date": d_end.isoformat(),
+            "days": len(records),
+            "actual_avg_temp_f": safe_avg([r["mean_f"] for r in records]),
+            "actual_total_precip_in": round(sum(r["precip_in"] for r in records), 2),
+            "actual_avg_wind_mph": safe_avg([r["wind_mph"] for r in records]),
+            "rainy_days_ge_0p05in": sum(1 for r in records if r["precip_in"] >= 0.05),
+            "hottest_day": {"date": hottest["date"], "max_f": round(hottest["max_f"], 1)} if hottest else None,
+            "coldest_day": {"date": coldest["date"], "min_f": round(coldest["min_f"], 1)} if coldest else None,
+            "wettest_day": {"date": wettest["date"], "precip_in": round(wettest["precip_in"], 2)} if wettest else None,
+            "windiest_day": {"date": windiest["date"], "max_wind_mph": round(windiest["max_wind_mph"], 1)} if windiest else None,
+        }
+
+        # Optional 10-year NOAA GSOD normals comparison from BigQuery
+        normals_info = None
+        if include_normals:
+            bq_query = """
+                WITH candidate_stations AS (
+                    SELECT usaf, name AS station_name,
+                           ST_DISTANCE(ST_GEOGPOINT(lon, lat), ST_GEOGPOINT(@lon, @lat)) AS dist_m
+                    FROM `bigquery-public-data.noaa_gsod.stations`
+                    WHERE lat IS NOT NULL AND lon IS NOT NULL
+                      AND lat != 0 AND lon != 0 AND usaf != '999999'
+                      AND ST_DWITHIN(ST_GEOGPOINT(lon, lat), ST_GEOGPOINT(@lon, @lat), 100000)
+                ),
+                nearest_station AS (
+                    SELECT c.usaf, ANY_VALUE(c.station_name) AS station_name, MIN(c.dist_m) AS dist_m
+                    FROM candidate_stations AS c
+                    JOIN `bigquery-public-data.noaa_gsod.gsod*` AS g ON c.usaf = g.stn
+                    WHERE g._TABLE_SUFFIX BETWEEN '2015' AND '2024' AND g.temp != 9999.9
+                    GROUP BY c.usaf
+                    HAVING COUNT(DISTINCT g.date) >= 1000
+                    ORDER BY dist_m ASC
+                    LIMIT 1
+                )
+                SELECT
+                    FORMAT_DATE('%m-%d', g.date) AS mm_dd,
+                    ROUND(AVG(NULLIF(g.temp, 9999.9)), 1) AS exp_temp_f,
+                    ROUND(AVG(IF(g.prcp = 99.99, NULL, g.prcp)), 2) AS exp_precip_in,
+                    ROUND(AVG(IF(SAFE_CAST(g.wdsp AS FLOAT64) >= 999.0, NULL, SAFE_CAST(g.wdsp AS FLOAT64) * 1.15078)), 1) AS exp_wind_mph,
+                    ANY_VALUE(ns.station_name) AS station_name
+                FROM `bigquery-public-data.noaa_gsod.gsod*` AS g
+                JOIN nearest_station AS ns ON g.stn = ns.usaf
+                WHERE g._TABLE_SUFFIX BETWEEN '2015' AND '2024'
+                  AND FORMAT_DATE('%m-%d', g.date) IN UNNEST(@mm_dd_list)
+                GROUP BY mm_dd
+            """
+            job_config = bigquery.QueryJobConfig(
+                query_parameters=[
+                    bigquery.ScalarQueryParameter("lat", "FLOAT64", float(lat)),
+                    bigquery.ScalarQueryParameter("lon", "FLOAT64", float(lon)),
+                    bigquery.ArrayQueryParameter("mm_dd_list", "STRING", list(mm_dd_set)),
+                ]
+            )
+            try:
+                norm_rows = [dict(r) for r in bq_client.query(bq_query, job_config=job_config, location="US").result()]
+                if norm_rows:
+                    by_mmdd = {r["mm_dd"]: r for r in norm_rows}
+                    exp_temps = [by_mmdd[r["mm_dd"]]["exp_temp_f"] for r in records if r["mm_dd"] in by_mmdd]
+                    exp_prcps = [by_mmdd[r["mm_dd"]]["exp_precip_in"] or 0.0 for r in records if r["mm_dd"] in by_mmdd]
+                    exp_winds = [by_mmdd[r["mm_dd"]]["exp_wind_mph"] for r in records if r["mm_dd"] in by_mmdd]
+                    exp_avg_t = safe_avg(exp_temps)
+                    exp_tot_p = round(sum(exp_prcps), 2)
+                    exp_avg_w = safe_avg(exp_winds)
+                    normals_info = {
+                        "noaa_station": norm_rows[0]["station_name"],
+                        "expected_avg_temp_f": exp_avg_t,
+                        "temp_diff_f": round(summary["actual_avg_temp_f"] - exp_avg_t, 1)
+                            if summary["actual_avg_temp_f"] is not None and exp_avg_t is not None else None,
+                        "expected_total_precip_in": exp_tot_p,
+                        "precip_diff_in": round(summary["actual_total_precip_in"] - exp_tot_p, 2),
+                        "expected_avg_wind_mph": exp_avg_w,
+                        "wind_diff_mph": round(summary["actual_avg_wind_mph"] - exp_avg_w, 1)
+                            if summary["actual_avg_wind_mph"] is not None and exp_avg_w is not None else None,
+                    }
+            except Exception:
+                normals_info = None
+
+        label = location_label or f"{lat}, {lon}"
+        # Return daily rows only when range <= 45 days to keep LLM context fast
+        daily_out = [
+            {
+                "date": r["date"],
+                "mean_f": round(r["mean_f"], 1) if r["mean_f"] is not None else None,
+                "max_f": round(r["max_f"], 1) if r["max_f"] is not None else None,
+                "min_f": round(r["min_f"], 1) if r["min_f"] is not None else None,
+                "precip_in": round(r["precip_in"], 2),
+                "wind_mph": round(r["wind_mph"], 1) if r["wind_mph"] is not None else None,
+            }
+            for r in records
+        ] if len(records) <= 45 else []
+
+        tool_trace.append({
+            "tool": "historical",
+            "label": f"Historical ({label}, {d_start} to {d_end})",
+            "rows": daily_out[:31],
+        })
+
+        return {
+            "dataset": "Open-Meteo Archive + BigQuery NOAA GSOD (2015-2024 Normals)",
+            "location": label,
+            "summary": summary,
+            "normals_comparison": normals_info,
+            "daily_series": daily_out,
+        }
+
+    # --- Build System Context & Invoke Gemini ---
+    fav_text = ", ".join(
+        f"{f.get('name')} ({f.get('lat')}, {f.get('lon')})" for f in favorites
+    ) or "None saved"
+
+    system_instruction = f"""
+You are a concise, accurate weather data analyst for a WeatherNext 3 and NOAA historical weather dashboard.
+Today's UTC date is {today_utc.isoformat()}.
+The user's currently selected city is {current_city} (lat={current_lat}, lon={current_lon}).
+The user's saved favorite cities are: {fav_text}.
+
+Rules:
+- Always call the provided tools to answer weather questions; never invent numbers.
+- If the user doesn't name a city (e.g., "here", "this weekend", "last month"), use the currently selected city ({current_city}).
+- If the user asks about "my favorite cities", query each saved favorite city and compare them.
+- Use Fahrenheit (°F), inches (in), and mph.
+- When citing forecast uncertainty, mention the 10th–90th percentile (p10/p90) spread when relevant.
+- Present clear, scannable answers with exact dates and numbers.
+""".strip()
+
+    try:
+        response = genai_client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=user_query,
+            config=types.GenerateContentConfig(
+                system_instruction=system_instruction,
+                tools=[geocode_location, query_forecast_data, query_historical_data],
+                automatic_function_calling=types.AutomaticFunctionCallingConfig(
+                    maximum_remote_calls=12
+                ),
+                temperature=0.2,
+            ),
+        )
+        answer_text = response.text or "No response generated."
+    except Exception as e:
+        return jsonify({"error": f"Natural language search failed: {e}"}), 500
+
+    return jsonify({
+        "answer": answer_text,
+        "sources": [{"tool": t["tool"], "label": t["label"]} for t in tool_trace],
+        "tables": [
+            {"title": t["label"], "rows": t["rows"]}
+            for t in tool_trace
+            if t.get("rows")
+        ],
     })
 
 if __name__ == "__main__":

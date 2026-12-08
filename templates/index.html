@@ -688,6 +688,63 @@
         .delta-neutral { background: #e2e8f0; color: #334155; }
         .diff-pos { color: #b91c1c; font-weight: 600; }
         .diff-neg { color: #1d4ed8; font-weight: 600; }
+        .nl-search-box {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .nl-search-box input {
+            flex: 1;
+            padding: 0.7rem 0.9rem;
+            font-size: 1rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+        .nl-examples {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin-bottom: 1.25rem;
+        }
+        .nl-example-chip {
+            background: #f4f6f8;
+            border: 1px solid #d1d5db;
+            border-radius: 999px;
+            padding: 0.3rem 0.7rem;
+            font-size: 0.82rem;
+            cursor: pointer;
+            color: #334155;
+        }
+        .nl-example-chip:hover { background: #e0f2fe; border-color: #1a73e8; color: #0f172a; }
+        .nl-answer-card {
+            background: #fff;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin-bottom: 1.25rem;
+            line-height: 1.55;
+            white-space: pre-wrap;
+        }
+        .nl-sources {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-bottom: 1rem;
+        }
+        .nl-source-badge {
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
+        .nl-source-badge.historical {
+            background: #fef3c7;
+            color: #92400e;
+            border-color: #fde68a;
+        }
     </style>
 </head>
 <body>
@@ -733,6 +790,9 @@
         </button>
         <button class="tab-btn" id="btn-tab-historical" onclick="switchTab('historical')">
             Historical (30 Days)
+        </button>
+        <button class="tab-btn" id="btn-tab-nl-search" onclick="switchTab('nl-search')">
+            Ask Weather AI
         </button>
     </div>
 
@@ -876,6 +936,41 @@
             </table>
         </div>
     </div>
+
+    <!-- TAB 4: Natural Language Search across Forecast & Historical Datasets -->
+    <div id="tab-nl-search" class="tab-panel">
+        <h2>Ask About Forecast or Historical Weather</h2>
+        <div class="nl-search-box">
+            <input
+                type="text"
+                id="nlQueryInput"
+                placeholder="e.g., Will it rain in Monroe this weekend? Or compare last 30 days vs normal..."
+                onkeydown="if (event.key === 'Enter') runNlSearch();"
+            >
+            <button class="btn-primary" id="nlSearchBtn" onclick="runNlSearch()">Ask</button>
+        </div>
+
+        <div class="nl-examples">
+            <button class="nl-example-chip" onclick="askExample(this.textContent)">
+                Will it rain here in the next 5 days?
+            </button>
+            <button class="nl-example-chip" onclick="askExample(this.textContent)">
+                Was the past 30 days warmer or wetter than normal?
+            </button>
+            <button class="nl-example-chip" onclick="askExample(this.textContent)">
+                Compare the 5-day forecast across my favorite cities
+            </button>
+            <button class="nl-example-chip" onclick="askExample(this.textContent)">
+                What was the coldest and windiest day here in January 2026?
+            </button>
+        </div>
+
+        <div id="nlSources" class="nl-sources"></div>
+        <div id="nlAnswer" class="nl-answer-card" style="display:none;"></div>
+        <div id="nlTables"></div>
+    </div>
+
+
 
     <script>
         let chartInstance = null;
@@ -1155,6 +1250,7 @@
                         }
                     }
                 });
+                
 
                 // Chart 2: Precipitation (Bars) & Wind (Lines) - Actual vs. Expected
                 if (histPrecipWindChartInstance) histPrecipWindChartInstance.destroy();
@@ -1258,6 +1354,96 @@
             }
         }
 
+        function askExample(text) {
+            document.getElementById("nlQueryInput").value = text.trim();
+            runNlSearch();
+        }
+
+        async function runNlSearch() {
+            const input = document.getElementById("nlQueryInput");
+            const btn = document.getElementById("nlSearchBtn");
+            const answerEl = document.getElementById("nlAnswer");
+            const sourcesEl = document.getElementById("nlSources");
+            const tablesEl = document.getElementById("nlTables");
+            const query = input.value.trim();
+
+            if (!query) return;
+
+            const overlay = document.getElementById("loadingOverlay");
+            const loadingText = document.querySelector(".loading-text");
+            const prevText = loadingText ? loadingText.textContent : "";
+
+            if (loadingText) loadingText.textContent = "Searching forecast & historical datasets...";
+            if (overlay) overlay.classList.add("active");
+            btn.disabled = true;
+
+            try {
+                const res = await fetch("/api/nl-search", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        query,
+                        current_city: currentCityName,
+                        current_lat: currentLat,
+                        current_lon: currentLon,
+                        favorites
+                    })
+                });
+
+                const contentType = res.headers.get("content-type") || "";
+                if (!contentType.includes("application/json")) {
+                    alert(`Search Error (${res.status}): Server returned HTML (check login session or logs).`);
+                    return;
+                }
+
+                const payload = await res.json();
+                if (!res.ok) {
+                    alert(`Search Error (${res.status}): ${payload.error || "Unknown error"}`);
+                    return;
+                }
+
+                // Render dataset source badges
+                sourcesEl.innerHTML = (payload.sources || []).map(s =>
+                    `<span class="nl-source-badge ${s.tool}">${s.label}</span>`
+                ).join("");
+
+                // Render natural language answer
+                answerEl.style.display = "block";
+                answerEl.textContent = payload.answer;
+
+                // Render underlying data tables (collapsible)
+                tablesEl.innerHTML = (payload.tables || []).map(tbl => {
+                    if (!tbl.rows || !tbl.rows.length) return "";
+                    const cols = Object.keys(tbl.rows[0]);
+                    const headerHtml = cols.map(c => `<th>${c.replace(/_/g, " ")}</th>`).join("");
+                    const bodyHtml = tbl.rows.map(r =>
+                        `<tr>${cols.map(c => `<td>${r[c] ?? "--"}</td>`).join("")}</tr>`
+                    ).join("");
+
+                    return `
+                        <details style="margin-bottom: 1rem;">
+                            <summary style="cursor:pointer; font-weight:600; margin-bottom:0.5rem;">
+                                View Data: ${tbl.title} (${tbl.rows.length} rows)
+                            </summary>
+                            <div class="table-container">
+                                <table>
+                                    <thead><tr>${headerHtml}</tr></thead>
+                                    <tbody>${bodyHtml}</tbody>
+                                </table>
+                            </div>
+                        </details>
+                    `;
+                }).join("");
+
+            } catch (err) {
+                alert(`Search request failed: ${err.message}`);
+            } finally {
+                if (loadingText && prevText) loadingText.textContent = prevText;
+                if (overlay) overlay.classList.remove("active");
+                btn.disabled = false;
+            }
+        }
+        
         async function loadStats() {
             const overlay = document.getElementById("loadingOverlay");
             const fetchBtn = document.getElementById("fetchBtn");
