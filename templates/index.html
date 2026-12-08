@@ -2227,6 +2227,51 @@
             }
         }
 
+        async function addCurrentFavorite() {
+            let name = currentCityName.trim();
+            if (!name || name.startsWith("Pinned (")) {
+                const customName = prompt("Enter a name for this favorite location:", name);
+                if (!customName || !customName.trim()) return;
+                name = customName.trim();
+                currentCityName = name;
+                document.getElementById("citySearch").value = formatShortCity(name);
+            }
+
+            try {
+                const res = await fetch("/api/favorites", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name, lat: currentLat, lon: currentLon })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    alert(data.error || "Could not save favorite.");
+                    return;
+                }
+                favorites = data.favorites;
+                renderFavorites();
+            } catch (err) {
+                alert(`Failed to save favorite: ${err.message}`);
+            }
+        }
+
+        async function removeFavorite(name) {
+            try {
+                const res = await fetch("/api/favorites", {
+                    method: "DELETE",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    favorites = data.favorites;
+                    renderFavorites();
+                }
+            } catch (err) {
+                alert(`Failed to remove favorite: ${err.message}`);
+            }
+        }
+
         loadFavorites();
         loadStats();
     </script>
