@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Admin — Stratus Weather Dashboard</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, sans-serif;
+            max-width: 960px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            color: #222;
+            background: #fff;
+        }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
+            font-size: 0.9rem;
+        }
+        .top-bar a {
+            margin-left: 1rem;
+            color: #1a73e8;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .top-bar a:hover { text-decoration: underline; }
+
+        h1 { margin: 0 0 0.25rem; font-size: 1.6rem; }
+        .subtitle { margin: 0 0 1.5rem; color: #475569; font-size: 0.92rem; }
+        h2 { margin: 0 0 1rem; font-size: 1.15rem; }
+
+        .msg {
+            padding: 0.7rem 0.9rem;
+            border-radius: 6px;
+            margin-bottom: 1.25rem;
+            font-size: 0.92rem;
+        }
+        .error { background: #fdecea; color: #b71c1c; border: 1px solid #f5c2c7; }
+        .success { background: #e8f5e9; color: #1b5e20; border: 1px solid #badbcc; }
+
+        .admin-grid {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+        .panel {
+            background: #f4f6f8;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 1.25rem;
+        }
+        .panel-white {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 1.25rem;
+        }
+
+        label {
+            display: block;
+            margin-top: 0.9rem;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #333;
+        }
+        label:first-of-type { margin-top: 0; }
+        input, select {
+            width: 100%;
+            padding: 0.55rem 0.65rem;
+            margin-top: 0.3rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            background: #fff;
+        }
+        .hint {
+            font-size: 0.78rem;
+            color: #64748b;
+            margin-top: 0.25rem;
+        }
+        .btn-primary {
+            width: 100%;
+            margin-top: 1.25rem;
+            padding: 0.65rem 1rem;
+            background: #1a73e8;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-primary:hover { background: #1557b0; }
+
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            min-width: 480px;
+        }
+        thead th {
+            background: #f4f6f8;
+            text-align: left;
+            padding: 0.7rem;
+            border-bottom: 2px solid #d1d5db;
+            font-weight: 600;
+        }
+        tbody td {
+            padding: 0.65rem 0.7rem;
+            border-bottom: 1px solid #eee;
+            vertical-align: middle;
+        }
+        tbody tr:last-child td { border-bottom: none; }
+
+        .role-badge {
+            display: inline-block;
+            padding: 0.2rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            background: #e2e8f0;
+            color: #334155;
+        }
+        .role-badge.admin {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+        .inline-form {
+            display: inline-flex;
+            gap: 0.35rem;
+            align-items: center;
+        }
+        .inline-form select {
+            width: auto;
+            margin: 0;
+            padding: 0.3rem 0.45rem;
+            font-size: 0.84rem;
+        }
+        .btn-sm {
+            padding: 0.32rem 0.6rem;
+            font-size: 0.82rem;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            cursor: pointer;
+        }
+        .btn-sm:hover { background: #e2e8f0; }
+        .btn-danger {
+            background: #fee2e2;
+            color: #b91c1c;
+            border-color: #fecaca;
+        }
+        .btn-danger:hover { background: #fecaca; }
+
+        @media (max-width: 820px) {
+            .admin-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            body { margin: 0.75rem auto; padding: 0 0.75rem; }
+            .top-bar a { margin-left: 0; margin-right: 0.85rem; }
+            input, select { font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <span>Signed in as <strong>{{ username }}</strong> (Admin)</span>
+        <div>
+            <a href="{{ url_for('index') }}">← Back to Dashboard</a>
+            <a href="{{ url_for('reset_password') }}">Reset Password</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+    </div>
+
+    <h1>User Management</h1>
+    <p class="subtitle">Create accounts and manage user roles for Stratus Weather Dashboard.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="msg {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="admin-grid">
+        <!-- Left: Add New User -->
+        <div class="panel">
+            <h2>Add New User</h2>
+            <form method="POST">
+                <label>Username
+                    <input type="text" name="username" required pattern="[A-Za-z0-9_.-]{2,32}" placeholder="e.g., alex">
+                </label>
+
+                <label>User Type / Role
+                    <select name="role" id="roleSelect" onchange="toggleCustomRole(this)">
+                        {% for r in available_roles %}
+                            <option value="{{ r }}" {{ 'selected' if r == 'user' else '' }}>
+                                {{ r | replace('_', ' ') | title }}
+                            </option>
+                        {% endfor %}
+                        <option value="__custom__">+ Create new user type...</option>
+                    </select>
+                </label>
+
+                <div id="customRoleWrap" style="display:none;">
+                    <label>New User Type Name
+                        <input type="text" name="custom_role" id="customRoleInput" placeholder="e.g., viewer, guest, analyst">
+                    </label>
+                    <div class="hint">Saved automatically and added to the role list for future users.</div>
+                </div>
+
+                <label>Initial Password
+                    <input type="password" name="password" minlength="6" required>
+                </label>
+
+                <label>Confirm Password
+                    <input type="password" name="confirm_password" minlength="6" required>
+                </label>
+
+                <button type="submit" class="btn-primary">Create User</button>
+            </form>
+        </div>
+
+        <!-- Right: Existing Accounts -->
+        <div class="panel-white">
+            <h2>Existing Accounts ({{ users|length }})</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Role</th>
+                            <th>Favorites</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td><strong>{{ u.username }}</strong></td>
+                            <td>
+                                <span class="role-badge {{ 'admin' if u.role == 'admin' else '' }}">
+                                    {{ u.role }}
+                                </span>
+                            </td>
+                            <td>{{ u.favorites_count }}/10</td>
+                            <td>
+                                {% if u.username == 'scott' %}
+                                    <span class="hint">Primary Admin</span>
+                                {% else %}
+                                    <form method="POST" action="{{ url_for('admin_update_role') }}" class="inline-form">
+                                        <input type="hidden" name="username" value="{{ u.username }}">
+                                        <select name="role">
+                                            {% for r in available_roles %}
+                                                <option value="{{ r }}" {{ 'selected' if r == u.role else '' }}>{{ r }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="btn-sm">Save</button>
+                                    </form>
+                                    {% if u.username != username %}
+                                        <form method="POST" action="{{ url_for('admin_delete_user') }}" class="inline-form"
+                                              onsubmit="return confirm('Delete user {{ u.username }}?');">
+                                            <input type="hidden" name="username" value="{{ u.username }}">
+                                            <button type="submit" class="btn-sm btn-danger">Delete</button>
+                                        </form>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleCustomRole(selectEl) {
+            const wrap = document.getElementById("customRoleWrap");
+            const input = document.getElementById("customRoleInput");
+            if (selectEl.value === "__custom__") {
+                wrap.style.display = "block";
+                input.required = true;
+                input.focus();
+            } else {
+                wrap.style.display = "none";
+                input.required = false;
+                input.value = "";
+            }
+        }
+    </script>
+</body>
+</html>

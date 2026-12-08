@@ -13,6 +13,7 @@ import urllib.parse
 import urllib.request
 from google import genai
 from google.genai import types
+import re
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-change-this-secret-key")
@@ -34,17 +35,76 @@ ADMIN_RESET_CODE = os.environ.get("RESET_CODE", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
 
 
+
+
+DEFAULT_ROLES = ["user", "admin"]
+
+
+def normalize_role(role_str):
+    """Sanitize role names (e.g. 'Power User' -> 'power_user')."""
+    cleaned = re.sub(r"[^a-z0-9_-]", "_", (role_str or "").strip().lower())
+    cleaned = re.sub(r"_+", "_", cleaned).strip("_")
+    return cleaned
+
+
 def seed_default_user():
-    """Create scott / test123 in Firestore if not already present."""
-    scott_doc = users_ref.document("scott")
-    if not scott_doc.get().exists:
-        scott_doc.set({
+    """Ensure scott exists and has the admin role without overwriting his password/favorites."""
+    scott_ref = users_ref.document("scott")
+    scott_doc = scott_ref.get()
+    if not scott_doc.exists:
+        scott_ref.set({
             "username": "scott",
             "password_hash": generate_password_hash("test123"),
+            "role": "admin",
         })
+    else:
+        data = scott_doc.to_dict() or {}
+        if data.get("role") != "admin":
+            scott_ref.set({"role": "admin"}, merge=True)
 
 
 seed_default_user()
+
+
+def get_current_user_doc():
+    """Fetch the logged-in user's Firestore record so role changes apply immediately."""
+    username = session.get("user")
+    if not username:
+        return None
+    doc = users_ref.document(username).get()
+    if not doc.exists:
+        return None
+    data = doc.to_dict() or {}
+    data.setdefault("username", username)
+    data.setdefault("role", "admin" if username == "scott" else "user")
+    return data
+
+
+def login_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if "user" not in session:
+            if request.path.startswith("/api/"):
+                return jsonify({"error": "Authentication required"}), 401
+            return redirect(url_for("login"))
+        return f(*args, **kwargs)
+    return decorated
+
+
+def admin_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        user_data = get_current_user_doc()
+        if not user_data:
+            session.clear()
+            return redirect(url_for("login"))
+        if user_data.get("role") != "admin":
+            if request.path.startswith("/api/"):
+                return jsonify({"error": "Admin privileges required"}), 403
+            flash("Admin privileges are required to access that page.", "error")
+            return redirect(url_for("index"))
+        return f(*args, **kwargs)
+    return decorated
 
 
 def login_required(f):
@@ -75,9 +135,11 @@ def login():
 
         doc = users_ref.document(username).get()
         if doc.exists:
-            user = doc.to_dict()
+            user = doc.to_dict() or {}
             if check_password_hash(user["password_hash"], password):
+                role = user.get("role", "admin" if username == "scott" else "user")
                 session["user"] = user["username"]
+                session["role"] = role
                 return redirect(url_for("index"))
 
         flash("Invalid username or password.", "error")
@@ -177,7 +239,126 @@ def manage_favorites():
 @app.route("/")
 @login_required
 def index():
-    return render_template("index.html", username=session["user"])
+    user_data = get_current_user_doc()
+    is_admin = bool(user_data and user_data.get("role") == "admin")
+    return render_template(
+        "index.html",
+        username=session["user"],
+        is_admin=is_admin,
+        user_role=user_data.get("role", "user") if user_data else "user",
+    )
+
+@app.route("/admin", methods=["GET", "POST"])
+@login_required
+@admin_required
+def admin_panel():
+    if request.method == "POST":
+        new_username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+        selected_role = request.form.get("role", "user")
+        custom_role = request.form.get("custom_role", "")
+
+        role = normalize_role(custom_role if selected_role == "__custom__" else selected_role)
+
+        if not re.match(r"^[A-Za-z0-9_.-]{2,32}$", new_username):
+            flash("Username must be 2–32 characters (letters, numbers, ., _, -).", "error")
+            return redirect(url_for("admin_panel"))
+
+        if len(password) < 6:
+            flash("Password must be at least 6 characters.", "error")
+            return redirect(url_for("admin_panel"))
+
+        if password != confirm_password:
+            flash("Passwords do not match.", "error")
+            return redirect(url_for("admin_panel"))
+
+        if not role:
+            flash("Please choose a valid user role.", "error")
+            return redirect(url_for("admin_panel"))
+
+        doc_ref = users_ref.document(new_username)
+        if doc_ref.get().exists:
+            flash(f"User '{new_username}' already exists.", "error")
+            return redirect(url_for("admin_panel"))
+
+        doc_ref.set({
+            "username": new_username,
+            "password_hash": generate_password_hash(password),
+            "role": role,
+            "favorites": [],
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "created_by": session["user"],
+        })
+
+        flash(f"Created {role} account '{new_username}'.", "success")
+        return redirect(url_for("admin_panel"))
+
+    # Load all users and collect all known roles (default + any custom roles in use)
+    users = []
+    discovered_roles = set(DEFAULT_ROLES)
+
+    for doc in users_ref.stream():
+        data = doc.to_dict() or {}
+        uname = data.get("username", doc.id)
+        urole = data.get("role", "admin" if uname == "scott" else "user")
+        discovered_roles.add(urole)
+        users.append({
+            "username": uname,
+            "role": urole,
+            "favorites_count": len(data.get("favorites", [])),
+            "created_at": (data.get("created_at") or "")[:10],
+        })
+
+    users.sort(key=lambda u: (0 if u["role"] == "admin" else 1, u["username"].lower()))
+    available_roles = DEFAULT_ROLES + sorted(r for r in discovered_roles if r not in DEFAULT_ROLES)
+
+    return render_template(
+        "admin.html",
+        username=session["user"],
+        users=users,
+        available_roles=available_roles,
+    )
+
+
+@app.route("/admin/update-role", methods=["POST"])
+@login_required
+@admin_required
+def admin_update_role():
+    target_user = request.form.get("username", "").strip()
+    new_role = normalize_role(request.form.get("role", ""))
+
+    if target_user == "scott" and new_role != "admin":
+        flash("Primary admin 'scott' cannot be demoted.", "error")
+        return redirect(url_for("admin_panel"))
+
+    if not target_user or not new_role:
+        flash("Invalid user or role.", "error")
+        return redirect(url_for("admin_panel"))
+
+    doc_ref = users_ref.document(target_user)
+    if not doc_ref.get().exists:
+        flash("User not found.", "error")
+        return redirect(url_for("admin_panel"))
+
+    doc_ref.set({"role": new_role}, merge=True)
+    flash(f"Updated '{target_user}' role to '{new_role}'.", "success")
+    return redirect(url_for("admin_panel"))
+
+
+@app.route("/admin/delete-user", methods=["POST"])
+@login_required
+@admin_required
+def admin_delete_user():
+    target_user = request.form.get("username", "").strip()
+
+    if target_user in ("scott", session.get("user")):
+        flash("You cannot delete 'scott' or your own active account.", "error")
+        return redirect(url_for("admin_panel"))
+
+    users_ref.document(target_user).delete()
+    flash(f"Deleted user '{target_user}'.", "success")
+    return redirect(url_for("admin_panel"))
 
 
 @app.route("/api/weather-stats")
