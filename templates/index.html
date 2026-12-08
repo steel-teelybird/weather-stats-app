@@ -806,16 +806,7 @@
     </div>
    
     <!-- TAB 3: 30-Day Historical Weather (NOAA GSOD) vs. 10-Year Expected Normal -->
-    <div id="tab-historical" class="tab-panel">
-        <div class="hist-controls">
-            <div class="hist-city-pills" id="histFavPills">
-                <span class="favorites-label">Select Favorite City:</span>
-                <span class="fav-empty">Loading favorites...</span>
-            </div>
-            <button class="btn-primary" id="histRefreshBtn" onclick="loadHistoricalStats(histLat, histLon, histCityName)">
-                Refresh 30-Day Data
-            </button>
-        </div>
+    <div id="tab-historical" class="tab-panel">        
 
         <p class="hist-station-meta" id="histStationMeta">
             Select a favorite city to load NOAA GSOD 30-day observations and 10-year normals.
@@ -899,9 +890,6 @@
 
         let histTempChartInstance = null;
         let histPrecipWindChartInstance = null;
-        let histLat = currentLat;
-        let histLon = currentLon;
-        let histCityName = currentCityName;
         let histLoadedKey = null;
 
         if (typeof maplibregl !== "undefined") {
@@ -1040,66 +1028,15 @@
                 setTimeout(() => chartInstance.resize(), 50);
             }
             if (tabName === "historical") {
-                renderHistoricalFavorites();
-                const targetKey = `${histLat},${histLon}`;
+                const targetKey = `${currentLat},${currentLon}`;
                 if (histLoadedKey !== targetKey) {
-                    loadHistoricalStats(histLat, histLon, histCityName);
+                    loadHistoricalStats(currentLat, currentLon, currentCityName);
                 } else {
                     if (histTempChartInstance) setTimeout(() => histTempChartInstance.resize(), 50);
                     if (histPrecipWindChartInstance) setTimeout(() => histPrecipWindChartInstance.resize(), 50);
                 }
             }
-        }
-
-        function renderHistoricalFavorites() {
-            const container = document.getElementById("histFavPills");
-            if (!container) return;
-
-            if (!favorites || favorites.length === 0) {
-                histLat = currentLat;
-                histLon = currentLon;
-                histCityName = currentCityName;
-                container.innerHTML = `
-                    <span class="favorites-label">City:</span>
-                    <button class="fav-chip active" onclick="loadHistoricalStats(${currentLat}, ${currentLon}, '${currentCityName.replace(/'/g, "\\'")}')">
-                        ${currentCityName}
-                    </button>
-                    <span class="fav-empty">(Add favorite cities above to compare them here)</span>
-                `;
-                return;
-            }
-
-            // Default to the first favorite if the current histLat/Lon isn't in favorites
-            const matched = favorites.find(
-                f => Math.abs(f.lat - histLat) < 0.01 && Math.abs(f.lon - histLon) < 0.01
-            );
-            if (!matched) {
-                histLat = favorites[0].lat;
-                histLon = favorites[0].lon;
-                histCityName = favorites[0].name;
-            }
-
-            const pillsHtml = favorites.map((fav, idx) => {
-                const isActive = Math.abs(fav.lat - histLat) < 0.01 && Math.abs(fav.lon - histLon) < 0.01;
-                return `
-                    <button class="fav-chip ${isActive ? "active" : ""}" onclick="selectHistoricalFavorite(${idx})">
-                        ${fav.name}
-                    </button>
-                `;
-            }).join("");
-
-            container.innerHTML = `<span class="favorites-label">Favorite Cities:</span>${pillsHtml}`;
-        }
-
-        function selectHistoricalFavorite(idx) {
-            const fav = favorites[idx];
-            if (!fav) return;
-            histLat = fav.lat;
-            histLon = fav.lon;
-            histCityName = fav.name;
-            renderHistoricalFavorites();
-            loadHistoricalStats(histLat, histLon, histCityName);
-        }
+        }        
 
         function formatDelta(val, unit, posLabel, negLabel) {
             if (val === null || val === undefined) return { text: "N/A", cls: "delta-neutral" };
@@ -1327,6 +1264,10 @@
 
             updateMapPin(currentLat, currentLon, true);
             loadCurrentMapWeather(currentLat, currentLon);
+
+            if (document.getElementById("tab-historical").classList.contains("active")) {
+                loadHistoricalStats(currentLat, currentLon, currentCityName);
+            }
 
             if (overlay) overlay.classList.add("active");
             if (fetchBtn) fetchBtn.disabled = true;
@@ -1757,8 +1698,7 @@
             });
 
             if (delBtn) delBtn.disabled = select.value === "";
-
-            renderHistoricalFavorites();
+            
         }
 
         function selectFavoriteDropdown() {
