@@ -31,6 +31,8 @@ TABLE_ID = os.environ.get(
 )
 ADMIN_RESET_CODE = os.environ.get("RESET_CODE", "")
 
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+
 
 def seed_default_user():
     """Create scott / test123 in Firestore if not already present."""
@@ -786,7 +788,7 @@ Rules:
 
     try:
         response = genai_client.models.generate_content(
-            model="gemini-2.5-flash",
+            model=GEMINI_MODEL,
             contents=user_query,
             config=types.GenerateContentConfig(
                 system_instruction=system_instruction,
