@@ -258,178 +258,178 @@ def weather_stats():
         "timezone": tz_name
     })
 
-    @app.route("/api/historical-weather")
-    @login_required
-    def historical_weather():
-        lat = float(request.args.get("lat", 34.9854))
-        lon = float(request.args.get("lon", -80.5495))
+@app.route("/api/historical-weather")
+@login_required
+def historical_weather():
+    lat = float(request.args.get("lat", 34.9854))
+    lon = float(request.args.get("lon", -80.5495))
 
-        today_utc = datetime.now(timezone.utc).date()
-        end_year = str(today_utc.year)
-        recent_start_year = str((today_utc - timedelta(days=40)).year)
-        baseline_start_year = str(today_utc.year - 10)
-        baseline_end_year = str(today_utc.year - 1)
+    today_utc = datetime.now(timezone.utc).date()
+    end_year = str(today_utc.year)
+    recent_start_year = str((today_utc - timedelta(days=40)).year)
+    baseline_start_year = str(today_utc.year - 10)
+    baseline_end_year = str(today_utc.year - 1)
 
-        query = """
-            WITH recent_station_activity AS (
-                SELECT
-                    stn,
-                    wban,
-                    COUNT(*) AS recent_days
-                FROM `bigquery-public-data.noaa_gsod.gsod*`
-                WHERE _TABLE_SUFFIX BETWEEN @recent_start_year AND @end_year
-                AND date >= DATE_SUB(@as_of_date, INTERVAL 35 DAY)
-                AND temp != 9999.9
-                GROUP BY stn, wban
-                HAVING recent_days >= 15
-            ),
-            nearest_station AS (
-                SELECT
-                    s.usaf,
-                    s.wban,
-                    s.name AS station_name,
-                    s.state,
-                    s.country,
-                    ROUND(
-                        ST_DISTANCE(ST_GEOGPOINT(s.lon, s.lat), ST_GEOGPOINT(@lon, @lat)) * 0.000621371,
-                        1
-                    ) AS distance_miles
-                FROM `bigquery-public-data.noaa_gsod.stations` AS s
-                JOIN recent_station_activity AS r
-                ON s.usaf = r.stn AND s.wban = r.wban
-                WHERE s.lat IS NOT NULL AND s.lon IS NOT NULL
-                AND s.lat != 0 AND s.lon != 0
-                AND ST_DWITHIN(ST_GEOGPOINT(s.lon, s.lat), ST_GEOGPOINT(@lon, @lat), 100000)
-                ORDER BY ST_DISTANCE(ST_GEOGPOINT(s.lon, s.lat), ST_GEOGPOINT(@lon, @lat)) ASC
-                LIMIT 1
-            ),
-            actual_30d AS (
-                SELECT
-                    g.date,
-                    FORMAT_DATE('%m-%d', g.date) AS mm_dd,
-                    ROUND(NULLIF(g.temp, 9999.9), 1) AS actual_temp_f,
-                    ROUND(NULLIF(g.max, 9999.9), 1) AS actual_max_f,
-                    ROUND(NULLIF(g.min, 9999.9), 1) AS actual_min_f,
-                    ROUND(IF(g.prcp = 99.99, 0.0, g.prcp), 2) AS actual_precip_in,
-                    ROUND(
-                        IF(SAFE_CAST(g.wdsp AS FLOAT64) >= 999.0, NULL, SAFE_CAST(g.wdsp AS FLOAT64) * 1.15078),
-                        1
-                    ) AS actual_wind_mph,
-                    ROUND(
-                        IF(SAFE_CAST(g.mxpsd AS FLOAT64) >= 999.0, NULL, SAFE_CAST(g.mxpsd AS FLOAT64) * 1.15078),
-                        1
-                    ) AS actual_max_wind_mph
-                FROM `bigquery-public-data.noaa_gsod.gsod*` AS g
-                JOIN nearest_station AS ns
-                ON g.stn = ns.usaf AND g.wban = ns.wban
-                WHERE g._TABLE_SUFFIX BETWEEN @recent_start_year AND @end_year
-                AND g.date <= @as_of_date
-                AND g.date >= DATE_SUB(@as_of_date, INTERVAL 35 DAY)
-                ORDER BY g.date DESC
-                LIMIT 30
-            ),
-            expected_normals AS (
-                SELECT
-                    FORMAT_DATE('%m-%d', g.date) AS mm_dd,
-                    ROUND(AVG(NULLIF(g.temp, 9999.9)), 1) AS expected_temp_f,
-                    ROUND(AVG(NULLIF(g.max, 9999.9)), 1) AS expected_max_f,
-                    ROUND(AVG(NULLIF(g.min, 9999.9)), 1) AS expected_min_f,
-                    ROUND(AVG(IF(g.prcp = 99.99, NULL, g.prcp)), 2) AS expected_precip_in,
-                    ROUND(
-                        AVG(IF(SAFE_CAST(g.wdsp AS FLOAT64) >= 999.0, NULL, SAFE_CAST(g.wdsp AS FLOAT64) * 1.15078)),
-                        1
-                    ) AS expected_wind_mph
-                FROM `bigquery-public-data.noaa_gsod.gsod*` AS g
-                JOIN nearest_station AS ns
-                ON g.stn = ns.usaf AND g.wban = ns.wban
-                WHERE g._TABLE_SUFFIX BETWEEN @baseline_start_year AND @baseline_end_year
-                AND FORMAT_DATE('%m-%d', g.date) IN (SELECT mm_dd FROM actual_30d)
-                GROUP BY mm_dd
-            )
+    query = """
+        WITH recent_station_activity AS (
             SELECT
-                FORMAT_DATE('%Y-%m-%d', a.date) AS obs_date,
-                a.actual_temp_f,
-                a.actual_max_f,
-                a.actual_min_f,
-                a.actual_precip_in,
-                a.actual_wind_mph,
-                a.actual_max_wind_mph,
-                e.expected_temp_f,
-                e.expected_max_f,
-                e.expected_min_f,
-                e.expected_precip_in,
-                e.expected_wind_mph,
-                ns.station_name,
-                ns.state,
-                ns.country,
-                ns.distance_miles
-            FROM actual_30d AS a
-            LEFT JOIN expected_normals AS e USING (mm_dd)
-            CROSS JOIN nearest_station AS ns
-            ORDER BY a.date ASC
-        """
-
-        job_config = bigquery.QueryJobConfig(
-            query_parameters=[
-                bigquery.ScalarQueryParameter("lat", "FLOAT64", lat),
-                bigquery.ScalarQueryParameter("lon", "FLOAT64", lon),
-                bigquery.ScalarQueryParameter("as_of_date", "DATE", today_utc),
-                bigquery.ScalarQueryParameter("recent_start_year", "STRING", recent_start_year),
-                bigquery.ScalarQueryParameter("end_year", "STRING", end_year),
-                bigquery.ScalarQueryParameter("baseline_start_year", "STRING", baseline_start_year),
-                bigquery.ScalarQueryParameter("baseline_end_year", "STRING", baseline_end_year),
-            ]
+                stn,
+                wban,
+                COUNT(*) AS recent_days
+            FROM `bigquery-public-data.noaa_gsod.gsod*`
+            WHERE _TABLE_SUFFIX BETWEEN @recent_start_year AND @end_year
+            AND date >= DATE_SUB(@as_of_date, INTERVAL 35 DAY)
+            AND temp != 9999.9
+            GROUP BY stn, wban
+            HAVING recent_days >= 15
+        ),
+        nearest_station AS (
+            SELECT
+                s.usaf,
+                s.wban,
+                s.name AS station_name,
+                s.state,
+                s.country,
+                ROUND(
+                    ST_DISTANCE(ST_GEOGPOINT(s.lon, s.lat), ST_GEOGPOINT(@lon, @lat)) * 0.000621371,
+                    1
+                ) AS distance_miles
+            FROM `bigquery-public-data.noaa_gsod.stations` AS s
+            JOIN recent_station_activity AS r
+            ON s.usaf = r.stn AND s.wban = r.wban
+            WHERE s.lat IS NOT NULL AND s.lon IS NOT NULL
+            AND s.lat != 0 AND s.lon != 0
+            AND ST_DWITHIN(ST_GEOGPOINT(s.lon, s.lat), ST_GEOGPOINT(@lon, @lat), 100000)
+            ORDER BY ST_DISTANCE(ST_GEOGPOINT(s.lon, s.lat), ST_GEOGPOINT(@lon, @lat)) ASC
+            LIMIT 1
+        ),
+        actual_30d AS (
+            SELECT
+                g.date,
+                FORMAT_DATE('%m-%d', g.date) AS mm_dd,
+                ROUND(NULLIF(g.temp, 9999.9), 1) AS actual_temp_f,
+                ROUND(NULLIF(g.max, 9999.9), 1) AS actual_max_f,
+                ROUND(NULLIF(g.min, 9999.9), 1) AS actual_min_f,
+                ROUND(IF(g.prcp = 99.99, 0.0, g.prcp), 2) AS actual_precip_in,
+                ROUND(
+                    IF(SAFE_CAST(g.wdsp AS FLOAT64) >= 999.0, NULL, SAFE_CAST(g.wdsp AS FLOAT64) * 1.15078),
+                    1
+                ) AS actual_wind_mph,
+                ROUND(
+                    IF(SAFE_CAST(g.mxpsd AS FLOAT64) >= 999.0, NULL, SAFE_CAST(g.mxpsd AS FLOAT64) * 1.15078),
+                    1
+                ) AS actual_max_wind_mph
+            FROM `bigquery-public-data.noaa_gsod.gsod*` AS g
+            JOIN nearest_station AS ns
+            ON g.stn = ns.usaf AND g.wban = ns.wban
+            WHERE g._TABLE_SUFFIX BETWEEN @recent_start_year AND @end_year
+            AND g.date <= @as_of_date
+            AND g.date >= DATE_SUB(@as_of_date, INTERVAL 35 DAY)
+            ORDER BY g.date DESC
+            LIMIT 30
+        ),
+        expected_normals AS (
+            SELECT
+                FORMAT_DATE('%m-%d', g.date) AS mm_dd,
+                ROUND(AVG(NULLIF(g.temp, 9999.9)), 1) AS expected_temp_f,
+                ROUND(AVG(NULLIF(g.max, 9999.9)), 1) AS expected_max_f,
+                ROUND(AVG(NULLIF(g.min, 9999.9)), 1) AS expected_min_f,
+                ROUND(AVG(IF(g.prcp = 99.99, NULL, g.prcp)), 2) AS expected_precip_in,
+                ROUND(
+                    AVG(IF(SAFE_CAST(g.wdsp AS FLOAT64) >= 999.0, NULL, SAFE_CAST(g.wdsp AS FLOAT64) * 1.15078)),
+                    1
+                ) AS expected_wind_mph
+            FROM `bigquery-public-data.noaa_gsod.gsod*` AS g
+            JOIN nearest_station AS ns
+            ON g.stn = ns.usaf AND g.wban = ns.wban
+            WHERE g._TABLE_SUFFIX BETWEEN @baseline_start_year AND @baseline_end_year
+            AND FORMAT_DATE('%m-%d', g.date) IN (SELECT mm_dd FROM actual_30d)
+            GROUP BY mm_dd
         )
+        SELECT
+            FORMAT_DATE('%Y-%m-%d', a.date) AS obs_date,
+            a.actual_temp_f,
+            a.actual_max_f,
+            a.actual_min_f,
+            a.actual_precip_in,
+            a.actual_wind_mph,
+            a.actual_max_wind_mph,
+            e.expected_temp_f,
+            e.expected_max_f,
+            e.expected_min_f,
+            e.expected_precip_in,
+            e.expected_wind_mph,
+            ns.station_name,
+            ns.state,
+            ns.country,
+            ns.distance_miles
+        FROM actual_30d AS a
+        LEFT JOIN expected_normals AS e USING (mm_dd)
+        CROSS JOIN nearest_station AS ns
+        ORDER BY a.date ASC
+    """
 
-        try:
-            rows = list(bq_client.query(query, job_config=job_config, location="US").result())
-        except Exception as e:
-            return jsonify({"error": str(e)}), 500
+    job_config = bigquery.QueryJobConfig(
+        query_parameters=[
+            bigquery.ScalarQueryParameter("lat", "FLOAT64", lat),
+            bigquery.ScalarQueryParameter("lon", "FLOAT64", lon),
+            bigquery.ScalarQueryParameter("as_of_date", "DATE", today_utc),
+            bigquery.ScalarQueryParameter("recent_start_year", "STRING", recent_start_year),
+            bigquery.ScalarQueryParameter("end_year", "STRING", end_year),
+            bigquery.ScalarQueryParameter("baseline_start_year", "STRING", baseline_start_year),
+            bigquery.ScalarQueryParameter("baseline_end_year", "STRING", baseline_end_year),
+        ]
+    )
 
-        data = [dict(row) for row in rows]
-        if not data:
-            return jsonify({"error": "No active NOAA GSOD station found within 100 km."}), 404
+    try:
+        rows = list(bq_client.query(query, job_config=job_config, location="US").result())
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
-        def safe_avg(vals):
-            clean = [v for v in vals if v is not None]
-            return round(sum(clean) / len(clean), 1) if clean else None
+    data = [dict(row) for row in rows]
+    if not data:
+        return jsonify({"error": "No active NOAA GSOD station found within 100 km."}), 404
 
-        actual_avg_temp = safe_avg([r["actual_temp_f"] for r in data])
-        expected_avg_temp = safe_avg([r["expected_temp_f"] for r in data])
+    def safe_avg(vals):
+        clean = [v for v in vals if v is not None]
+        return round(sum(clean) / len(clean), 1) if clean else None
 
-        actual_total_precip = round(sum((r["actual_precip_in"] or 0.0) for r in data), 2)
-        expected_total_precip = round(sum((r["expected_precip_in"] or 0.0) for r in data), 2)
+    actual_avg_temp = safe_avg([r["actual_temp_f"] for r in data])
+    expected_avg_temp = safe_avg([r["expected_temp_f"] for r in data])
 
-        actual_avg_wind = safe_avg([r["actual_wind_mph"] for r in data])
-        expected_avg_wind = safe_avg([r["expected_wind_mph"] for r in data])
+    actual_total_precip = round(sum((r["actual_precip_in"] or 0.0) for r in data), 2)
+    expected_total_precip = round(sum((r["expected_precip_in"] or 0.0) for r in data), 2)
 
-        station = {
-            "name": data[0]["station_name"],
-            "state": data[0]["state"],
-            "country": data[0]["country"],
-            "distance_miles": data[0]["distance_miles"],
-            "days_count": len(data),
-        }
+    actual_avg_wind = safe_avg([r["actual_wind_mph"] for r in data])
+    expected_avg_wind = safe_avg([r["expected_wind_mph"] for r in data])
 
-        comparison = {
-            "actual_avg_temp_f": actual_avg_temp,
-            "expected_avg_temp_f": expected_avg_temp,
-            "temp_diff_f": round(actual_avg_temp - expected_avg_temp, 1)
-                if actual_avg_temp is not None and expected_avg_temp is not None else None,
-            "actual_total_precip_in": actual_total_precip,
-            "expected_total_precip_in": expected_total_precip,
-            "precip_diff_in": round(actual_total_precip - expected_total_precip, 2),
-            "actual_avg_wind_mph": actual_avg_wind,
-            "expected_avg_wind_mph": expected_avg_wind,
-            "wind_diff_mph": round(actual_avg_wind - expected_avg_wind, 1)
-                if actual_avg_wind is not None and expected_avg_wind is not None else None,
-        }
+    station = {
+        "name": data[0]["station_name"],
+        "state": data[0]["state"],
+        "country": data[0]["country"],
+        "distance_miles": data[0]["distance_miles"],
+        "days_count": len(data),
+    }
 
-        return jsonify({
-            "station": station,
-            "comparison": comparison,
-            "series": data,
-        })
+    comparison = {
+        "actual_avg_temp_f": actual_avg_temp,
+        "expected_avg_temp_f": expected_avg_temp,
+        "temp_diff_f": round(actual_avg_temp - expected_avg_temp, 1)
+            if actual_avg_temp is not None and expected_avg_temp is not None else None,
+        "actual_total_precip_in": actual_total_precip,
+        "expected_total_precip_in": expected_total_precip,
+        "precip_diff_in": round(actual_total_precip - expected_total_precip, 2),
+        "actual_avg_wind_mph": actual_avg_wind,
+        "expected_avg_wind_mph": expected_avg_wind,
+        "wind_diff_mph": round(actual_avg_wind - expected_avg_wind, 1)
+            if actual_avg_wind is not None and expected_avg_wind is not None else None,
+    }
+
+    return jsonify({
+        "station": station,
+        "comparison": comparison,
+        "series": data,
+    })
 
 
 if __name__ == "__main__":
