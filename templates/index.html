@@ -884,6 +884,88 @@
             color: #b71c1c;
             border-color: #f5c2c7;
         }
+        /* Unified single-row location & favorites toolbar */
+        .location-toolbar {
+            display: flex;
+            align-items: stretch;
+            gap: 0.5rem;
+            width: 100%;
+            margin-bottom: 1.15rem;
+        }
+        .location-toolbar #favSelect {
+            flex: 0 0 205px;
+            height: 44px;
+            padding: 0 0.65rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background: #f8fafc;
+            color: #0f172a;
+            cursor: pointer;
+        }
+        .location-toolbar .search-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            max-width: none;
+            margin-bottom: 0;
+        }
+        .location-toolbar .search-wrap input {
+            width: 100%;
+            height: 44px;
+            padding: 0 0.85rem;
+            font-size: 0.98rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+        .location-toolbar #favToggleBtn {
+            flex: 0 0 auto;
+            height: 44px;
+            padding: 0 1rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #1e293b;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .location-toolbar #favToggleBtn:hover {
+            background: #e2e8f0;
+        }
+        .location-toolbar #favToggleBtn.is-saved {
+            background: #eff6ff;
+            border-color: #93c5fd;
+            color: #1d4ed8;
+        }
+        .location-toolbar #favToggleBtn.is-saved:hover {
+            background: #fee2e2;
+            border-color: #fca5a5;
+            color: #b91c1c;
+        }
+
+        @media (max-width: 640px) {
+            .location-toolbar {
+                flex-wrap: wrap;
+            }
+            .location-toolbar #favSelect {
+                flex: 1 1 auto;
+                min-width: 0;
+                font-size: 16px !important;
+            }
+            .location-toolbar #favToggleBtn {
+                flex: 0 0 auto;
+            }
+            .location-toolbar .search-wrap {
+                flex: 1 1 100%;
+            }
+            .location-toolbar .search-wrap input {
+                font-size: 16px !important;
+            }
+        }
         
     </style>
 </head>
@@ -955,12 +1037,19 @@
         </div>
     </div>
 
-    <div class="favorites-bar" id="favoritesBar">
-        <label class="favorites-label" for="favSelect" id="favCountLabel">Favorites (0/10):</label>
-        <select id="favSelect" onchange="selectFavoriteDropdown()">
-            <option value="">-- Select a saved city --</option>
+    <div class="location-toolbar">
+        <select id="favSelect" aria-label="Favorite cities" onchange="selectFavoriteDropdown()">
+            <option value="">★ Favorites (0/10)</option>
         </select>
-        <button id="favDeleteBtn" class="btn-fav" onclick="deleteSelectedFavorite()" disabled title="Remove selected favorite">✕ Remove</button>
+
+        <div class="search-wrap">
+            <input type="text" id="citySearch" value="Monroe, NC" placeholder="Search city (e.g., Monroe, Denver, Tokyo)..." autocomplete="off">
+            <ul id="cityResults"></ul>
+        </div>
+
+        <button id="favToggleBtn" class="btn-fav" onclick="toggleCurrentFavorite()" title="Save or remove city from favorites">
+            ☆ Save
+        </button>
     </div>
 
     <div class="search-row">
@@ -2084,57 +2173,69 @@
 
         function renderFavorites() {
             const select = document.getElementById("favSelect");
-            const countLabel = document.getElementById("favCountLabel");
-            const delBtn = document.getElementById("favDeleteBtn");
-            const favBtn = document.getElementById("favBtn");
-
-            if (countLabel) countLabel.textContent = `Favorites (${favorites.length}/10):`;
+            const toggleBtn = document.getElementById("favToggleBtn");
 
             const isAlreadySaved = favorites.some(
                 f => f.name.toLowerCase() === currentCityName.toLowerCase()
             );
-            if (favBtn) {
-                favBtn.textContent = isAlreadySaved ? "★ Saved" : (favorites.length >= 10 ? "★ Full (10/10)" : "★ Add Favorite");
-                favBtn.disabled = isAlreadySaved || favorites.length >= 10;
+
+            if (toggleBtn) {
+                if (isAlreadySaved) {
+                    toggleBtn.textContent = "★ Saved";
+                    toggleBtn.classList.add("is-saved");
+                    toggleBtn.disabled = false;
+                    toggleBtn.title = "Click to remove from favorites";
+                } else if (favorites.length >= 10) {
+                    toggleBtn.textContent = "★ Full (10/10)";
+                    toggleBtn.classList.remove("is-saved");
+                    toggleBtn.disabled = true;
+                    toggleBtn.title = "Maximum 10 favorites reached";
+                } else {
+                    toggleBtn.textContent = "☆ Save";
+                    toggleBtn.classList.remove("is-saved");
+                    toggleBtn.disabled = false;
+                    toggleBtn.title = "Save current city to favorites";
+                }
             }
 
-            select.innerHTML = `<option value="">-- Select a saved city --</option>`;
-            favorites.forEach((fav, idx) => {
-                const opt = document.createElement("option");
-                opt.value = idx;
-                opt.textContent = formatShortCity(fav.name);
-                if (fav.name.toLowerCase() === currentCityName.toLowerCase()) {
-                    opt.selected = true;
-                }
-                select.appendChild(opt);
-            });
-
-            if (delBtn) delBtn.disabled = select.value === "";
-            
+            if (select) {
+                select.innerHTML = `<option value="">★ Favorites (${favorites.length}/10)</option>`;
+                favorites.forEach((fav, idx) => {
+                    const opt = document.createElement("option");
+                    opt.value = idx;
+                    opt.textContent = `★ ${formatShortCity(fav.name)}`;
+                    if (fav.name.toLowerCase() === currentCityName.toLowerCase()) {
+                        opt.selected = true;
+                    }
+                    select.appendChild(opt);
+                });
+            }
         }
 
         function selectFavoriteDropdown() {
             const select = document.getElementById("favSelect");
-            const delBtn = document.getElementById("favDeleteBtn");
-            if (select.value === "") {
-                if (delBtn) delBtn.disabled = true;
-                return;
-            }
+            if (!select || select.value === "") return;
             const fav = favorites[parseInt(select.value, 10)];
             if (!fav) return;
             currentLat = fav.lat;
             currentLon = fav.lon;
             currentCityName = fav.name;
             document.getElementById("citySearch").value = formatShortCity(fav.name);
-            if (delBtn) delBtn.disabled = false;
+            renderFavorites();
             loadStats();
         }
 
-        function deleteSelectedFavorite() {
-            const select = document.getElementById("favSelect");
-            if (select.value === "") return;
-            const fav = favorites[parseInt(select.value, 10)];
-            if (fav) removeFavorite(fav.name);
+        function toggleCurrentFavorite() {
+            const existing = favorites.find(
+                f => f.name.toLowerCase() === currentCityName.toLowerCase()
+            );
+            if (existing) {
+                if (confirm(`Remove ${formatShortCity(existing.name)} from favorites?`)) {
+                    removeFavorite(existing.name);
+                }
+            } else {
+                addCurrentFavorite();
+            }
         }
 
         loadFavorites();
