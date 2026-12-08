@@ -766,86 +766,7 @@
             </div>
         </div>
 
-        <!-- TAB 3: 30-Day Historical Weather (NOAA GSOD) vs. 10-Year Expected Normal -->
-        <div id="tab-historical" class="tab-panel">
-            <div class="hist-controls">
-                <div class="hist-city-pills" id="histFavPills">
-                    <span class="favorites-label">Select Favorite City:</span>
-                    <span class="fav-empty">Loading favorites...</span>
-                </div>
-                <button class="btn-primary" id="histRefreshBtn" onclick="loadHistoricalStats(histLat, histLon, histCityName)">
-                    Refresh 30-Day Data
-                </button>
-            </div>
 
-            <p class="hist-station-meta" id="histStationMeta">
-                Select a favorite city to load NOAA GSOD 30-day observations and 10-year normals.
-            </p>
-
-            <div class="summary-header">
-                <h2>30-Day Actual vs. Expected Comparison</h2>
-                <span class="summary-window" id="histWindow">--</span>
-            </div>
-
-            <div class="cards">
-                <div class="card">
-                    <h3>Avg Temp (Actual vs. Exp)</h3>
-                    <p id="histAvgTemp">--</p>
-                    <div class="card-sub" id="histExpTemp">Expected: --</div>
-                    <span class="delta-badge delta-neutral" id="histTempDelta">--</span>
-                </div>
-                <div class="card">
-                    <h3>Total Precip (Actual vs. Exp)</h3>
-                    <p id="histTotalPrecip">--</p>
-                    <div class="card-sub" id="histExpPrecip">Expected: --</div>
-                    <span class="delta-badge delta-neutral" id="histPrecipDelta">--</span>
-                </div>
-                <div class="card">
-                    <h3>Avg Wind (Actual vs. Exp)</h3>
-                    <p id="histAvgWind">--</p>
-                    <div class="card-sub" id="histExpWind">Expected: --</div>
-                    <span class="delta-badge delta-neutral" id="histWindDelta">--</span>
-                </div>
-                <div class="card">
-                    <h3>NOAA Station</h3>
-                    <p id="histStationDays" style="font-size:1.25rem;">--</p>
-                    <div class="card-sub" id="histStationDist">Distance: --</div>
-                    <span class="delta-badge delta-neutral">10-Yr Baseline</span>
-                </div>
-            </div>
-
-            <h2>Temperature: Actual vs. Expected (Past 30 Days)</h2>
-            <div class="chart-container">
-                <canvas id="histTempChart"></canvas>
-            </div>
-
-            <h2>Precipitation &amp; Wind: Actual vs. Expected (Past 30 Days)</h2>
-            <div class="chart-container">
-                <canvas id="histPrecipWindChart"></canvas>
-            </div>
-
-            <h2>Daily Historical Comparison Table</h2>
-            <div class="table-container">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th class="num">Actual Temp (°F)</th>
-                            <th class="num">High / Low (°F)</th>
-                            <th class="num">Expected Temp (°F)</th>
-                            <th class="num">Temp Δ</th>
-                            <th class="num">Actual Precip (in)</th>
-                            <th class="num">Exp Precip (in)</th>
-                            <th class="num">Actual Wind (mph)</th>
-                            <th class="num">Exp Wind (mph)</th>
-                        </tr>
-                    </thead>
-                    <tbody id="histTableBody">
-                        <tr><td colspan="9">Open this tab or click a favorite city to load historical data.</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
 
         <div class="summary-header">
             <h2>5-Day Forecast Summary</h2>
@@ -884,7 +805,87 @@
         </div>
     </div>
    
-    
+    <!-- TAB 3: 30-Day Historical Weather (NOAA GSOD) vs. 10-Year Expected Normal -->
+    <div id="tab-historical" class="tab-panel">
+        <div class="hist-controls">
+            <div class="hist-city-pills" id="histFavPills">
+                <span class="favorites-label">Select Favorite City:</span>
+                <span class="fav-empty">Loading favorites...</span>
+            </div>
+            <button class="btn-primary" id="histRefreshBtn" onclick="loadHistoricalStats(histLat, histLon, histCityName)">
+                Refresh 30-Day Data
+            </button>
+        </div>
+
+        <p class="hist-station-meta" id="histStationMeta">
+            Select a favorite city to load NOAA GSOD 30-day observations and 10-year normals.
+        </p>
+
+        <div class="summary-header">
+            <h2>30-Day Actual vs. Expected Comparison</h2>
+            <span class="summary-window" id="histWindow">--</span>
+        </div>
+
+        <div class="cards">
+            <div class="card">
+                <h3>Avg Temp (Actual vs. Exp)</h3>
+                <p id="histAvgTemp">--</p>
+                <div class="card-sub" id="histExpTemp">Expected: --</div>
+                <span class="delta-badge delta-neutral" id="histTempDelta">--</span>
+            </div>
+            <div class="card">
+                <h3>Total Precip (Actual vs. Exp)</h3>
+                <p id="histTotalPrecip">--</p>
+                <div class="card-sub" id="histExpPrecip">Expected: --</div>
+                <span class="delta-badge delta-neutral" id="histPrecipDelta">--</span>
+            </div>
+            <div class="card">
+                <h3>Avg Wind (Actual vs. Exp)</h3>
+                <p id="histAvgWind">--</p>
+                <div class="card-sub" id="histExpWind">Expected: --</div>
+                <span class="delta-badge delta-neutral" id="histWindDelta">--</span>
+            </div>
+            <div class="card">
+                <h3>NOAA Station</h3>
+                <p id="histStationDays" style="font-size:1.25rem;">--</p>
+                <div class="card-sub" id="histStationDist">Distance: --</div>
+                <span class="delta-badge delta-neutral">10-Yr Baseline</span>
+            </div>
+        </div>
+
+        <h2>Temperature: Actual vs. Expected (Past 30 Days)</h2>
+        <div class="chart-container">
+            <canvas id="histTempChart"></canvas>
+        </div>
+
+        <h2>Precipitation &amp; Wind: Actual vs. Expected (Past 30 Days)</h2>
+        <div class="chart-container">
+            <canvas id="histPrecipWindChart"></canvas>
+        </div>
+
+        <h2>Daily Historical Comparison Table</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th class="num">Actual Temp (°F)</th>
+                        <th class="num">High / Low (°F)</th>
+                        <th class="num">Expected Temp (°F)</th>
+                        <th class="num">Temp Δ</th>
+                        <th class="num">Actual Precip (in)</th>
+                        <th class="num">Exp Precip (in)</th>
+                        <th class="num">Actual Wind (mph)</th>
+                        <th class="num">Exp Wind (mph)</th>
+                    </tr>
+                </thead>
+                <tbody id="histTableBody">
+                    <tr><td colspan="9">Open this tab or click a favorite city to load historical data.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <script>
         let chartInstance = null;
         let map = null;
