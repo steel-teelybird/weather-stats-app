@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%231d4ed8'/%3E%3Ccircle cx='45' cy='18' r='6.5' fill='%23fbbf24'/%3E%3Cpath d='M17 31.5 H41 A6 6 0 0 0 41 19.5 A8.5 8.5 0 0 0 25 16.5 A7.5 7.5 0 0 0 17 31.5 Z' fill='%23ffffff'/%3E%3Crect x='11' y='48' width='3.5' height='7' rx='1' fill='%237dd3fc'/%3E%3Crect x='17' y='44' width='3.5' height='11' rx='1' fill='%237dd3fc'/%3E%3Crect x='23' y='46' width='3.5' height='9' rx='1' fill='%237dd3fc'/%3E%3Cpath d='M31 46 L53 38.5 L53 52 Z' fill='%23fbbf24' fill-opacity='0.35'/%3E%3Cpolyline points='12.75,47.5 18.75,43.5 24.75,45.5 31,46' fill='none' stroke='%2338bdf8' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpolyline points='31,46 42,45 52,43' fill='none' stroke='%23fbbf24' stroke-width='2.5' stroke-dasharray='3 2.5' stroke-linecap='round'/%3E%3Ccircle cx='31' cy='46' r='2.7' fill='%23ffffff'/%3E%3C/svg%3E">
-    <title>WeatherNext 3 Forecast & NOAA Historical Stats Dashboard</title>
+    <title>Stratus Weather Dashboard</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -821,28 +821,56 @@
         .page-title {
             display: flex;
             align-items: center;
-            gap: 0.75rem;
-            margin: 0.5rem 0 1rem;
-        }
-        .page-title h1 {
-            margin: 0;
-            line-height: 1.2;
+            gap: 0.85rem;
+            margin: 0.5rem 0 1.15rem;
         }
         .title-icon {
-            width: 48px;
-            height: 48px;
+            width: 54px;
+            height: 54px;
             flex-shrink: 0;
             filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.18));
         }
+        .page-title-text h1 {
+            margin: 0;
+            line-height: 1.15;
+        }
+        .page-subtitle {
+            margin: 0.2rem 0 0;
+            font-size: 0.88rem;
+            color: #475569;
+        }
+        .data-sources-footer {
+            margin-top: 2.5rem;
+            padding: 0.9rem 1rem;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            color: #475569;
+            line-height: 1.5;
+        }
+        .data-sources-footer strong {
+            color: #0f172a;
+        }
+        .source-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem 1.25rem;
+            margin-top: 0.25rem;
+        }
         @media (max-width: 640px) {
             .page-title {
-                gap: 0.6rem;
+                gap: 0.65rem;
             }
             .title-icon {
-                width: 40px;
-                height: 40px;
+                width: 44px;
+                height: 44px;
+            }
+            .page-subtitle {
+                font-size: 0.8rem;
             }
         }
+        
     </style>
 </head>
 <body>
@@ -860,7 +888,7 @@
     </div>
 
     <div class="page-title">
-        <svg class="title-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Weather forecast and historical data icon">
+        <svg class="title-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stratus Weather Dashboard icon">
             <defs>
                 <linearGradient id="wxBadgeBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
                     <stop offset="0%" stop-color="#0f172a"/>
@@ -872,10 +900,8 @@
                 </linearGradient>
             </defs>
 
-            <!-- Rounded app-style badge -->
             <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#wxBadgeBg)"/>
 
-            <!-- Sun peeking behind cloud (top-right) -->
             <circle cx="45" cy="18" r="6.5" fill="#fbbf24"/>
             <g stroke="#fbbf24" stroke-width="2" stroke-linecap="round">
                 <line x1="45" y1="7.5" x2="45" y2="9.5"/>
@@ -884,28 +910,26 @@
                 <line x1="52.4" y1="25.4" x2="51" y2="24"/>
             </g>
 
-            <!-- Layered stratus cloud -->
             <path d="M17 31.5 H41 A6 6 0 0 0 41 19.5 A8.5 8.5 0 0 0 25 16.5 A7.5 7.5 0 0 0 17 31.5 Z" fill="#ffffff"/>
             <line x1="15" y1="35" x2="36" y2="35" stroke="#bae6fd" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
 
-            <!-- Left half: Historical actuals (bars + solid line) -->
             <rect x="11" y="48" width="3.5" height="7" rx="1" fill="#7dd3fc" opacity="0.65"/>
             <rect x="17" y="44" width="3.5" height="11" rx="1" fill="#7dd3fc" opacity="0.8"/>
             <rect x="23" y="46" width="3.5" height="9" rx="1" fill="#7dd3fc" opacity="0.95"/>
 
-            <!-- Center "Now" divider -->
             <line x1="31" y1="39" x2="31" y2="55" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="2 2" opacity="0.45"/>
 
-            <!-- Right half: Probabilistic forecast fan (p10-p90) + dashed mean trend -->
             <path d="M31 46 L53 38.5 L53 52 Z" fill="url(#wxFanGrad)"/>
             <polyline points="12.75,47.5 18.75,43.5 24.75,45.5 31,46" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
             <polyline points="31,46 42,45 52,43" stroke="#fbbf24" stroke-width="2.2" stroke-dasharray="3 2.5" stroke-linecap="round" stroke-linejoin="round"/>
 
-            <!-- "Now" node & forecast endpoint -->
             <circle cx="31" cy="46" r="2.7" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
             <circle cx="52" cy="43" r="2.2" fill="#fbbf24"/>
         </svg>
-        <h1>WeatherNext 3 Forecast &amp; NOAA Historical Statistics</h1>
+        <div class="page-title-text">
+            <h1>Stratus Weather Dashboard</h1>
+            <p class="page-subtitle">Probabilistic Forecasts, Live Observations &amp; 10-Year Climate Normals</p>
+        </div>
     </div>
 
     <div class="favorites-bar" id="favoritesBar">
@@ -1116,7 +1140,15 @@
         <div id="nlTables"></div>
     </div>
 
-
+    <footer class="data-sources-footer">
+        <strong>Data Sources</strong>
+        <div class="source-list">
+            <span><strong>Forecasts:</strong> Google DeepMind WeatherNext 3 (0.1° Ensemble via BigQuery)</span>
+            <span><strong>Live &amp; Recent Actuals:</strong> Open-Meteo Weather &amp; Historical Archive APIs</span>
+            <span><strong>10-Year Normals (2015–2024):</strong> NOAA GSOD (BigQuery Public Datasets)</span>
+            <span><strong>Stratus AI:</strong> Gemini on Vertex AI</span>
+        </div>
+    </footer>
 
     <script>
         let chartInstance = null;
