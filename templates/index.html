@@ -886,48 +886,48 @@
         }
         /* Unified single-row location & favorites toolbar */
         .location-toolbar {
-            display: flex;
-            align-items: stretch;
-            gap: 0.5rem;
-            width: 100%;
-            margin-bottom: 1.15rem;
+            display: flex !important;
+            align-items: stretch !important;
+            gap: 0.5rem !important;
+            width: 100% !important;
+            margin-bottom: 1.15rem !important;
+        }
+        .location-toolbar #favSelect,
+        .location-toolbar .search-wrap input,
+        .location-toolbar #favToggleBtn {
+            height: 46px !important;
+            margin: 0 !important;
+            box-sizing: border-box !important;
+            font-size: 0.95rem !important;
         }
         .location-toolbar #favSelect {
-            flex: 0 0 205px;
-            height: 44px;
-            padding: 0 0.65rem;
-            font-size: 0.95rem;
+            flex: 0 0 205px !important;
+            padding: 0 0.65rem !important;
             font-weight: 600;
-            border: 1px solid #cbd5e1;
             border-radius: 6px;
-            background: #f8fafc;
-            color: #0f172a;
             cursor: pointer;
         }
         .location-toolbar .search-wrap {
-            position: relative;
-            flex: 1;
-            min-width: 0;
-            max-width: none;
-            margin-bottom: 0;
+            position: relative !important;
+            flex: 1 !important;
+            min-width: 0 !important;
+            max-width: none !important;
+            margin-bottom: 0 !important;
         }
         .location-toolbar .search-wrap input {
-            width: 100%;
-            height: 44px;
-            padding: 0 0.85rem;
-            font-size: 0.98rem;
-            border: 1px solid #cbd5e1;
+            width: 100% !important;
+            display: block !important;
+            padding: 0 0.85rem !important;
             border-radius: 6px;
-            box-sizing: border-box;
         }
         .location-toolbar #favToggleBtn {
-            flex: 0 0 auto;
-            height: 44px;
-            padding: 0 1rem;
-            font-size: 0.95rem;
+            flex: 0 0 auto !important;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            padding: 0 1.1rem !important;
             font-weight: 600;
             border-radius: 6px;
-            border: 1px solid #cbd5e1;
             background: #f8fafc;
             color: #1e293b;
             cursor: pointer;
@@ -938,29 +938,27 @@
         }
         .location-toolbar #favToggleBtn.is-saved {
             background: #eff6ff;
-            border-color: #93c5fd;
             color: #1d4ed8;
         }
         .location-toolbar #favToggleBtn.is-saved:hover {
             background: #fee2e2;
-            border-color: #fca5a5;
             color: #b91c1c;
         }
 
         @media (max-width: 640px) {
             .location-toolbar {
-                flex-wrap: wrap;
+                flex-wrap: wrap !important;
             }
             .location-toolbar #favSelect {
-                flex: 1 1 auto;
-                min-width: 0;
+                flex: 1 1 auto !important;
+                min-width: 0 !important;
                 font-size: 16px !important;
             }
             .location-toolbar #favToggleBtn {
-                flex: 0 0 auto;
+                flex: 0 0 auto !important;
             }
             .location-toolbar .search-wrap {
-                flex: 1 1 100%;
+                flex: 1 1 100% !important;
             }
             .location-toolbar .search-wrap input {
                 font-size: 16px !important;
@@ -1050,16 +1048,7 @@
         <button id="favToggleBtn" class="btn-fav" onclick="toggleCurrentFavorite()" title="Save or remove city from favorites">
             ☆ Save
         </button>
-    </div>
-
-    <div class="search-row">
-        <div class="search-wrap">
-            <input type="text" id="citySearch" value="Monroe, NC" placeholder="Search city (e.g., Monroe, Denver, Tokyo)..." autocomplete="off">
-            <ul id="cityResults"></ul>
-        </div>
-        <button id="fetchBtn" class="btn-primary" onclick="loadStats()">Fetch Forecast</button>
-        <button id="favBtn" class="btn-fav" onclick="addCurrentFavorite()">★ Add Favorite</button>
-    </div>
+    </div> 
 
     <!-- Tab Navigation -->
    <div class="tabs-nav" role="tablist">
