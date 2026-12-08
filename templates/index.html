@@ -647,6 +647,47 @@
             .daily-grid { grid-template-columns: repeat(2, 1fr); gap: 0.55rem; }
             .tab-btn { flex: 1; padding: 0.6rem 0.5rem; font-size: 0.9rem; }
         }
+        .hist-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            background: #f4f6f8;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1.25rem;
+        }
+        .hist-city-pills {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.45rem;
+        }
+        .hist-station-meta {
+            font-size: 0.85rem;
+            color: #475569;
+            margin: 0 0 1rem;
+        }
+        .card-sub {
+            font-size: 0.82rem;
+            color: #555;
+            margin-top: 0.35rem;
+        }
+        .delta-badge {
+            display: inline-block;
+            margin-top: 0.35rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .delta-warm { background: #fee2e2; color: #b91c1c; }
+        .delta-cool { background: #dbeafe; color: #1d4ed8; }
+        .delta-neutral { background: #e2e8f0; color: #334155; }
+        .diff-pos { color: #b91c1c; font-weight: 600; }
+        .diff-neg { color: #1d4ed8; font-weight: 600; }
     </style>
 </head>
 <body>
@@ -683,14 +724,19 @@
     </div>
 
     <!-- Tab Navigation -->
-    <div class="tabs-nav" role="tablist">
+   <div class="tabs-nav" role="tablist">
         <button class="tab-btn active" id="btn-tab-current" onclick="switchTab('current')">
             Current &amp; 6-Hour
         </button>
         <button class="tab-btn" id="btn-tab-five-day" onclick="switchTab('five-day')">
             5-Day Summary
         </button>
+        <button class="tab-btn" id="btn-tab-historical" onclick="switchTab('historical')">
+            Historical (30 Days)
+        </button>
     </div>
+
+    
 
     <!-- TAB 1: Current (Map + Live Weather) & Next 6 Hours -->
     <div id="tab-current" class="tab-panel active">
@@ -717,6 +763,87 @@
             </div>
             <div class="daily-grid" id="fiveDayStrip">
                 <div class="strip-tile">Loading...</div>
+            </div>
+        </div>
+
+        <!-- TAB 3: 30-Day Historical Weather (NOAA GSOD) vs. 10-Year Expected Normal -->
+        <div id="tab-historical" class="tab-panel">
+            <div class="hist-controls">
+                <div class="hist-city-pills" id="histFavPills">
+                    <span class="favorites-label">Select Favorite City:</span>
+                    <span class="fav-empty">Loading favorites...</span>
+                </div>
+                <button class="btn-primary" id="histRefreshBtn" onclick="loadHistoricalStats(histLat, histLon, histCityName)">
+                    Refresh 30-Day Data
+                </button>
+            </div>
+
+            <p class="hist-station-meta" id="histStationMeta">
+                Select a favorite city to load NOAA GSOD 30-day observations and 10-year normals.
+            </p>
+
+            <div class="summary-header">
+                <h2>30-Day Actual vs. Expected Comparison</h2>
+                <span class="summary-window" id="histWindow">--</span>
+            </div>
+
+            <div class="cards">
+                <div class="card">
+                    <h3>Avg Temp (Actual vs. Exp)</h3>
+                    <p id="histAvgTemp">--</p>
+                    <div class="card-sub" id="histExpTemp">Expected: --</div>
+                    <span class="delta-badge delta-neutral" id="histTempDelta">--</span>
+                </div>
+                <div class="card">
+                    <h3>Total Precip (Actual vs. Exp)</h3>
+                    <p id="histTotalPrecip">--</p>
+                    <div class="card-sub" id="histExpPrecip">Expected: --</div>
+                    <span class="delta-badge delta-neutral" id="histPrecipDelta">--</span>
+                </div>
+                <div class="card">
+                    <h3>Avg Wind (Actual vs. Exp)</h3>
+                    <p id="histAvgWind">--</p>
+                    <div class="card-sub" id="histExpWind">Expected: --</div>
+                    <span class="delta-badge delta-neutral" id="histWindDelta">--</span>
+                </div>
+                <div class="card">
+                    <h3>NOAA Station</h3>
+                    <p id="histStationDays" style="font-size:1.25rem;">--</p>
+                    <div class="card-sub" id="histStationDist">Distance: --</div>
+                    <span class="delta-badge delta-neutral">10-Yr Baseline</span>
+                </div>
+            </div>
+
+            <h2>Temperature: Actual vs. Expected (Past 30 Days)</h2>
+            <div class="chart-container">
+                <canvas id="histTempChart"></canvas>
+            </div>
+
+            <h2>Precipitation &amp; Wind: Actual vs. Expected (Past 30 Days)</h2>
+            <div class="chart-container">
+                <canvas id="histPrecipWindChart"></canvas>
+            </div>
+
+            <h2>Daily Historical Comparison Table</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th class="num">Actual Temp (°F)</th>
+                            <th class="num">High / Low (°F)</th>
+                            <th class="num">Expected Temp (°F)</th>
+                            <th class="num">Temp Δ</th>
+                            <th class="num">Actual Precip (in)</th>
+                            <th class="num">Exp Precip (in)</th>
+                            <th class="num">Actual Wind (mph)</th>
+                            <th class="num">Exp Wind (mph)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="histTableBody">
+                        <tr><td colspan="9">Open this tab or click a favorite city to load historical data.</td></tr>
+                    </tbody>
+                </table>
             </div>
         </div>
 
@@ -768,6 +895,13 @@
         let currentLon = -80.5495;
         let currentCityName = "Monroe, NC";
         let favorites = [];
+
+        let histTempChartInstance = null;
+        let histPrecipWindChartInstance = null;
+        let histLat = currentLat;
+        let histLon = currentLon;
+        let histCityName = currentCityName;
+        let histLoadedKey = null;
 
         if (typeof maplibregl !== "undefined") {
             map = new maplibregl.Map({
@@ -903,6 +1037,286 @@
             }
             if (tabName === "five-day" && chartInstance) {
                 setTimeout(() => chartInstance.resize(), 50);
+            }
+            if (tabName === "historical") {
+                renderHistoricalFavorites();
+                const targetKey = `${histLat},${histLon}`;
+                if (histLoadedKey !== targetKey) {
+                    loadHistoricalStats(histLat, histLon, histCityName);
+                } else {
+                    if (histTempChartInstance) setTimeout(() => histTempChartInstance.resize(), 50);
+                    if (histPrecipWindChartInstance) setTimeout(() => histPrecipWindChartInstance.resize(), 50);
+                }
+            }
+        }
+
+        function renderHistoricalFavorites() {
+            const container = document.getElementById("histFavPills");
+            if (!container) return;
+
+            if (!favorites || favorites.length === 0) {
+                histLat = currentLat;
+                histLon = currentLon;
+                histCityName = currentCityName;
+                container.innerHTML = `
+                    <span class="favorites-label">City:</span>
+                    <button class="fav-chip active" onclick="loadHistoricalStats(${currentLat}, ${currentLon}, '${currentCityName.replace(/'/g, "\\'")}')">
+                        ${currentCityName}
+                    </button>
+                    <span class="fav-empty">(Add favorite cities above to compare them here)</span>
+                `;
+                return;
+            }
+
+            // Default to the first favorite if the current histLat/Lon isn't in favorites
+            const matched = favorites.find(
+                f => Math.abs(f.lat - histLat) < 0.01 && Math.abs(f.lon - histLon) < 0.01
+            );
+            if (!matched) {
+                histLat = favorites[0].lat;
+                histLon = favorites[0].lon;
+                histCityName = favorites[0].name;
+            }
+
+            const pillsHtml = favorites.map((fav, idx) => {
+                const isActive = Math.abs(fav.lat - histLat) < 0.01 && Math.abs(fav.lon - histLon) < 0.01;
+                return `
+                    <button class="fav-chip ${isActive ? "active" : ""}" onclick="selectHistoricalFavorite(${idx})">
+                        ${fav.name}
+                    </button>
+                `;
+            }).join("");
+
+            container.innerHTML = `<span class="favorites-label">Favorite Cities:</span>${pillsHtml}`;
+        }
+
+        function selectHistoricalFavorite(idx) {
+            const fav = favorites[idx];
+            if (!fav) return;
+            histLat = fav.lat;
+            histLon = fav.lon;
+            histCityName = fav.name;
+            renderHistoricalFavorites();
+            loadHistoricalStats(histLat, histLon, histCityName);
+        }
+
+        function formatDelta(val, unit, posLabel, negLabel) {
+            if (val === null || val === undefined) return { text: "N/A", cls: "delta-neutral" };
+            if (val > 0) return { text: `+${val} ${unit} (${posLabel})`, cls: "delta-warm" };
+            if (val < 0) return { text: `${val} ${unit} (${negLabel})`, cls: "delta-cool" };
+            return { text: `0 ${unit} (On normal)`, cls: "delta-neutral" };
+        }
+
+        async function loadHistoricalStats(lat, lon, cityName) {
+            const overlay = document.getElementById("loadingOverlay");
+            const loadingText = document.querySelector(".loading-text");
+            const prevLoadingText = loadingText ? loadingText.textContent : "";
+
+            if (loadingText) loadingText.textContent = `Fetching 30-day NOAA GSOD history for ${cityName}...`;
+            if (overlay) overlay.classList.add("active");
+
+            try {
+                const res = await fetch(`/api/historical-weather?lat=${lat}&lon=${lon}`);
+                const payload = await res.json();
+
+                if (!res.ok) {
+                    alert(`Historical Error (${res.status}): ${payload.error || "Unknown error"}`);
+                    return;
+                }
+
+                histLoadedKey = `${lat},${lon}`;
+                const { station, comparison, series } = payload;
+
+                // Station & Date Window
+                const stationLoc = [station.state, station.country].filter(Boolean).join(", ");
+                document.getElementById("histStationMeta").textContent =
+                    `Showing ${cityName} via NOAA station ${station.name}${stationLoc ? ` (${stationLoc})` : ""} — ${station.distance_miles} mi away.`;
+                document.getElementById("histWindow").textContent =
+                    `${series[0].obs_date} – ${series[series.length - 1].obs_date} (${station.days_count} days)`;
+
+                // Summary Comparison Cards
+                document.getElementById("histAvgTemp").textContent =
+                    comparison.actual_avg_temp_f !== null ? `${comparison.actual_avg_temp_f} °F` : "--";
+                document.getElementById("histExpTemp").textContent =
+                    `Expected: ${comparison.expected_avg_temp_f ?? "--"} °F`;
+                const tDelta = formatDelta(comparison.temp_diff_f, "°F", "warmer", "cooler");
+                const tBadge = document.getElementById("histTempDelta");
+                tBadge.textContent = tDelta.text;
+                tBadge.className = `delta-badge ${tDelta.cls}`;
+
+                document.getElementById("histTotalPrecip").textContent = `${comparison.actual_total_precip_in} in`;
+                document.getElementById("histExpPrecip").textContent = `Expected: ${comparison.expected_total_precip_in} in`;
+                const pDelta = formatDelta(comparison.precip_diff_in, "in", "wetter", "drier");
+                const pBadge = document.getElementById("histPrecipDelta");
+                pBadge.textContent = pDelta.text;
+                pBadge.className = `delta-badge ${pDelta.cls}`;
+
+                document.getElementById("histAvgWind").textContent =
+                    comparison.actual_avg_wind_mph !== null ? `${comparison.actual_avg_wind_mph} mph` : "--";
+                document.getElementById("histExpWind").textContent =
+                    `Expected: ${comparison.expected_avg_wind_mph ?? "--"} mph`;
+                const wDelta = formatDelta(comparison.wind_diff_mph, "mph", "windier", "calmer");
+                const wBadge = document.getElementById("histWindDelta");
+                wBadge.textContent = wDelta.text;
+                wBadge.className = `delta-badge ${wDelta.cls}`;
+
+                document.getElementById("histStationDays").textContent = `${station.days_count} Days`;
+                document.getElementById("histStationDist").textContent = `${station.distance_miles} mi from city`;
+
+                const labels = series.map(d => d.obs_date.slice(5)); // MM-DD
+
+                // Chart 1: Temperature (Actual vs. Expected)
+                if (histTempChartInstance) histTempChartInstance.destroy();
+                histTempChartInstance = new Chart(document.getElementById("histTempChart"), {
+                    type: "line",
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                label: "Actual High (°F)",
+                                data: series.map(d => d.actual_max_f),
+                                borderColor: "rgba(239, 68, 68, 0.35)",
+                                borderWidth: 1,
+                                fill: false,
+                                pointRadius: 0
+                            },
+                            {
+                                label: "Actual Low (°F)",
+                                data: series.map(d => d.actual_min_f),
+                                borderColor: "rgba(59, 130, 246, 0.35)",
+                                borderWidth: 1,
+                                fill: "-1",
+                                backgroundColor: "rgba(59, 130, 246, 0.10)",
+                                pointRadius: 0
+                            },
+                            {
+                                label: "Actual Mean (°F)",
+                                data: series.map(d => d.actual_temp_f),
+                                borderColor: "rgb(37, 99, 235)",
+                                borderWidth: 2.5,
+                                fill: false,
+                                pointRadius: 2
+                            },
+                            {
+                                label: "Expected 10-Yr Normal (°F)",
+                                data: series.map(d => d.expected_temp_f),
+                                borderColor: "rgb(234, 88, 12)",
+                                borderWidth: 2,
+                                borderDash: [6, 4],
+                                fill: false,
+                                pointRadius: 0
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: "index", intersect: false },
+                        scales: {
+                            y: { title: { display: true, text: "Temperature (°F)" } }
+                        }
+                    }
+                });
+
+                // Chart 2: Precipitation (Bars) & Wind (Lines) - Actual vs. Expected
+                if (histPrecipWindChartInstance) histPrecipWindChartInstance.destroy();
+                histPrecipWindChartInstance = new Chart(document.getElementById("histPrecipWindChart"), {
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                type: "bar",
+                                label: "Actual Precip (in)",
+                                data: series.map(d => d.actual_precip_in),
+                                backgroundColor: "rgba(37, 99, 235, 0.55)",
+                                yAxisID: "yPrecip",
+                                order: 3
+                            },
+                            {
+                                type: "line",
+                                label: "Expected Precip (in)",
+                                data: series.map(d => d.expected_precip_in),
+                                borderColor: "rgb(2, 132, 199)",
+                                borderDash: [4, 4],
+                                borderWidth: 1.5,
+                                pointRadius: 0,
+                                yAxisID: "yPrecip",
+                                order: 2
+                            },
+                            {
+                                type: "line",
+                                label: "Actual Wind (mph)",
+                                data: series.map(d => d.actual_wind_mph),
+                                borderColor: "rgb(16, 185, 129)",
+                                borderWidth: 2,
+                                pointRadius: 2,
+                                yAxisID: "yWind",
+                                order: 1
+                            },
+                            {
+                                type: "line",
+                                label: "Expected Wind (mph)",
+                                data: series.map(d => d.expected_wind_mph),
+                                borderColor: "rgb(100, 116, 139)",
+                                borderDash: [5, 5],
+                                borderWidth: 1.5,
+                                pointRadius: 0,
+                                yAxisID: "yWind",
+                                order: 1
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: "index", intersect: false },
+                        scales: {
+                            yPrecip: {
+                                type: "linear",
+                                position: "left",
+                                beginAtZero: true,
+                                title: { display: true, text: "Precipitation (in)" }
+                            },
+                            yWind: {
+                                type: "linear",
+                                position: "right",
+                                beginAtZero: true,
+                                grid: { drawOnChartArea: false },
+                                title: { display: true, text: "Wind Speed (mph)" }
+                            }
+                        }
+                    }
+                });
+
+                // Populate 30-Day Comparison Table (most recent day first)
+                const tbody = document.getElementById("histTableBody");
+                tbody.innerHTML = [...series].reverse().map(d => {
+                    const diff = (d.actual_temp_f !== null && d.expected_temp_f !== null)
+                        ? +(d.actual_temp_f - d.expected_temp_f).toFixed(1)
+                        : null;
+                    const diffClass = diff > 0 ? "diff-pos" : (diff < 0 ? "diff-neg" : "");
+                    const diffStr = diff === null ? "--" : (diff > 0 ? `+${diff.toFixed(1)}°` : `${diff.toFixed(1)}°`);
+
+                    return `
+                        <tr>
+                            <td>${d.obs_date}</td>
+                            <td class="num">${d.actual_temp_f !== null ? d.actual_temp_f.toFixed(1) : "--"}</td>
+                            <td class="num">${d.actual_max_f !== null ? d.actual_max_f.toFixed(0) : "--"}° / ${d.actual_min_f !== null ? d.actual_min_f.toFixed(0) : "--"}°</td>
+                            <td class="num">${d.expected_temp_f !== null ? d.expected_temp_f.toFixed(1) : "--"}</td>
+                            <td class="num ${diffClass}">${diffStr}</td>
+                            <td class="num">${d.actual_precip_in !== null ? d.actual_precip_in.toFixed(2) : "--"}</td>
+                            <td class="num">${d.expected_precip_in !== null ? d.expected_precip_in.toFixed(2) : "--"}</td>
+                            <td class="num">${d.actual_wind_mph !== null ? d.actual_wind_mph.toFixed(1) : "--"}</td>
+                            <td class="num">${d.expected_wind_mph !== null ? d.expected_wind_mph.toFixed(1) : "--"}</td>
+                        </tr>
+                    `;
+                }).join("");
+
+            } catch (err) {
+                alert(`Historical request failed: ${err.message}`);
+            } finally {
+                if (loadingText && prevLoadingText) loadingText.textContent = prevLoadingText;
+                if (overlay) overlay.classList.remove("active");
             }
         }
 
@@ -1342,6 +1756,8 @@
             });
 
             if (delBtn) delBtn.disabled = select.value === "";
+
+            renderHistoricalFavorites();
         }
 
         function selectFavoriteDropdown() {
