@@ -885,11 +885,22 @@ Rules:
             ),
         )
         answer_text = response.text or "No response generated."
+
+        um = getattr(response, "usage_metadata", None)
+        usage = {
+            "model": GEMINI_MODEL,
+            "prompt_tokens": (getattr(um, "prompt_token_count", None) or 0) if um else 0,
+            "output_tokens": (getattr(um, "candidates_token_count", None) or 0) if um else 0,
+            "thoughts_tokens": (getattr(um, "thoughts_token_count", None) or 0) if um else 0,
+            "cached_tokens": (getattr(um, "cached_content_token_count", None) or 0) if um else 0,
+            "total_tokens": (getattr(um, "total_token_count", None) or 0) if um else 0,
+        }
     except Exception as e:
         return jsonify({"error": f"Natural language search failed: {e}"}), 500
 
     return jsonify({
         "answer": answer_text,
+        "usage": usage,
         "sources": [{"tool": t["tool"], "label": t["label"]} for t in tool_trace],
         "tables": [
             {"title": t["label"], "rows": t["rows"]}

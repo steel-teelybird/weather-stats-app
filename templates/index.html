@@ -745,6 +745,21 @@
             color: #92400e;
             border-color: #fde68a;
         }
+        .nl-usage-bar {
+            display: none;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.82rem;
+            color: #475569;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 0.5rem 0.85rem;
+            margin-bottom: 1rem;
+            font-variant-numeric: tabular-nums;
+        }
+        .nl-usage-bar strong { color: #0f172a; }
     </style>
 </head>
 <body>
@@ -967,6 +982,7 @@
 
         <div id="nlSources" class="nl-sources"></div>
         <div id="nlAnswer" class="nl-answer-card" style="display:none;"></div>
+        <div id="nlUsage" class="nl-usage-bar"></div>
         <div id="nlTables"></div>
     </div>
 
@@ -1354,6 +1370,8 @@
             }
         }
 
+        let sessionTokens = { prompt: 0, output: 0, thoughts: 0, total: 0, queries: 0 };
+
         function askExample(text) {
             document.getElementById("nlQueryInput").value = text.trim();
             runNlSearch();
@@ -1410,6 +1428,29 @@
                 // Render natural language answer
                 answerEl.style.display = "block";
                 answerEl.textContent = payload.answer;
+
+                // Render token usage bar
+                const usageEl = document.getElementById("nlUsage");
+                if (usageEl && payload.usage) {
+                    const u = payload.usage;
+                    sessionTokens.prompt += u.prompt_tokens || 0;
+                    sessionTokens.output += u.output_tokens || 0;
+                    sessionTokens.thoughts += u.thoughts_tokens || 0;
+                    sessionTokens.total += u.total_tokens || 0;
+                    sessionTokens.queries += 1;
+
+                    const thoughtsPart = u.thoughts_tokens
+                        ? ` · Thinking: <strong>${u.thoughts_tokens.toLocaleString()}</strong>`
+                        : "";
+
+                    usageEl.innerHTML = `
+                        <span>Model: <strong>${u.model}</strong></span>
+                        <span>This query — In: <strong>${u.prompt_tokens.toLocaleString()}</strong> · Out: <strong>${u.output_tokens.toLocaleString()}</strong>${thoughtsPart} · Total: <strong>${u.total_tokens.toLocaleString()}</strong></span>
+                        <span>Session (${sessionTokens.queries}): <strong>${sessionTokens.total.toLocaleString()} tokens</strong></span>
+                    `;
+                    usageEl.style.display = "flex";
+                }
+
 
                 // Render underlying data tables (collapsible)
                 tablesEl.innerHTML = (payload.tables || []).map(tbl => {
