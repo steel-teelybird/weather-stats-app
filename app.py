@@ -8,6 +8,8 @@ from flask import (
 from werkzeug.security import generate_password_hash, check_password_hash
 from google.cloud import bigquery, firestore
 import math
+import json
+import urllib.request
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-change-this-secret-key")
@@ -264,12 +266,56 @@ def historical_weather():
     lat = float(request.args.get("lat", 34.9854))
     lon = float(request.args.get("lon", -80.5495))
 
+    # Open-Meteo archive finalizes ~2 days behind real time; pull 30 complete days
     today_utc = datetime.now(timezone.utc).date()
-    end_year = str(today_utc.year)
-    recent_start_year = str(today_utc.year - 1)
-    baseline_start_year = str(today_utc.year - 11)
-    baseline_end_year = str(today_utc.year - 2)
+    end_date = today_utc - timedelta(days=2)
+    start_date = end_date - timedelta(days=29)
 
+    om_url = (
+        f"https://archive-api.open-meteo.com/v1/archive"
+        f"?latitude={lat}&longitude={lon}"
+        f"&start_date={start_date.isoformat()}&end_date={end_date.isoformat()}"
+        f"&daily=temperature_2m_mean,temperature_2m_max,temperature_2m_min,"
+        f"precipitation_sum,wind_speed_10m_mean,wind_speed_10m_max"
+        f"&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch"
+        f"&timezone=auto"
+    )
+
+    try:
+        with urllib.request.urlopen(om_url, timeout=15) as resp:
+            om_payload = json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        return jsonify({"error": f"Failed to fetch 2026 actuals from Open-Meteo: {e}"}), 502
+
+    daily = om_payload.get("daily") or {}
+    dates = daily.get("time") or []
+    if not dates:
+        return jsonify({"error": "No 2026 historical data returned for this location."}), 404
+
+    actual_by_date = []
+    mm_dd_list = []
+    for i, d_str in enumerate(dates):
+        mm_dd = d_str[5:]  # "MM-DD"
+        mm_dd_list.append(mm_dd)
+        t_mean = daily.get("temperature_2m_mean", [None] * len(dates))[i]
+        t_max = daily.get("temperature_2m_max", [None] * len(dates))[i]
+        t_min = daily.get("temperature_2m_min", [None] * len(dates))[i]
+        prcp = daily.get("precipitation_sum", [None] * len(dates))[i]
+        w_mean = daily.get("wind_speed_10m_mean", [None] * len(dates))[i]
+        w_max = daily.get("wind_speed_10m_max", [None] * len(dates))[i]
+
+        actual_by_date.append({
+            "obs_date": d_str,
+            "mm_dd": mm_dd,
+            "actual_temp_f": round(t_mean, 1) if t_mean is not None else None,
+            "actual_max_f": round(t_max, 1) if t_max is not None else None,
+            "actual_min_f": round(t_min, 1) if t_min is not None else None,
+            "actual_precip_in": round(prcp, 2) if prcp is not None else 0.0,
+            "actual_wind_mph": round(w_mean, 1) if w_mean is not None else None,
+            "actual_max_wind_mph": round(w_max, 1) if w_max is not None else None,
+        })
+
+    # 10-year expected normals (2015–2024) from BigQuery NOAA GSOD
     query = """
         WITH candidate_stations AS (
             SELECT
@@ -288,7 +334,7 @@ def historical_weather():
               AND usaf != '999999'
               AND ST_DWITHIN(ST_GEOGPOINT(lon, lat), ST_GEOGPOINT(@lon, @lat), 100000)
         ),
-        station_latest AS (
+        station_coverage AS (
             SELECT
                 c.usaf,
                 ANY_VALUE(c.station_name) AS station_name,
@@ -296,128 +342,107 @@ def historical_weather():
                 ANY_VALUE(c.country) AS country,
                 MIN(c.distance_miles) AS distance_miles,
                 MIN(c.distance_m) AS distance_m,
-                MAX(g.date) AS latest_date,
                 COUNT(DISTINCT g.date) AS obs_days
             FROM candidate_stations AS c
             JOIN `bigquery-public-data.noaa_gsod.gsod*` AS g
               ON c.usaf = g.stn
-            WHERE g._TABLE_SUFFIX BETWEEN @recent_start_year AND @end_year
+            WHERE g._TABLE_SUFFIX BETWEEN '2015' AND '2024'
               AND g.temp != 9999.9
             GROUP BY c.usaf
-            HAVING obs_days >= 30
+            HAVING obs_days >= 1000
         ),
         nearest_station AS (
             SELECT *
-            FROM station_latest
-            ORDER BY latest_date DESC, distance_m ASC
+            FROM station_coverage
+            ORDER BY distance_m ASC
             LIMIT 1
-        ),
-        actual_30d AS (
-            SELECT
-                g.date,
-                FORMAT_DATE('%m-%d', g.date) AS mm_dd,
-                ROUND(AVG(NULLIF(g.temp, 9999.9)), 1) AS actual_temp_f,
-                ROUND(MAX(NULLIF(g.max, 9999.9)), 1) AS actual_max_f,
-                ROUND(MIN(NULLIF(g.min, 9999.9)), 1) AS actual_min_f,
-                ROUND(MAX(IF(g.prcp = 99.99, 0.0, g.prcp)), 2) AS actual_precip_in,
-                ROUND(
-                    AVG(IF(SAFE_CAST(g.wdsp AS FLOAT64) >= 999.0, NULL, SAFE_CAST(g.wdsp AS FLOAT64) * 1.15078)),
-                    1
-                ) AS actual_wind_mph,
-                ROUND(
-                    MAX(IF(SAFE_CAST(g.mxpsd AS FLOAT64) >= 999.0, NULL, SAFE_CAST(g.mxpsd AS FLOAT64) * 1.15078)),
-                    1
-                ) AS actual_max_wind_mph
-            FROM `bigquery-public-data.noaa_gsod.gsod*` AS g
-            JOIN nearest_station AS ns
-              ON g.stn = ns.usaf
-            WHERE g._TABLE_SUFFIX BETWEEN @recent_start_year AND @end_year
-              AND g.temp != 9999.9
-            GROUP BY g.date, mm_dd
-            ORDER BY g.date DESC
-            LIMIT 30
-        ),
-        expected_normals AS (
-            SELECT
-                FORMAT_DATE('%m-%d', g.date) AS mm_dd,
-                ROUND(AVG(NULLIF(g.temp, 9999.9)), 1) AS expected_temp_f,
-                ROUND(AVG(NULLIF(g.max, 9999.9)), 1) AS expected_max_f,
-                ROUND(AVG(NULLIF(g.min, 9999.9)), 1) AS expected_min_f,
-                ROUND(AVG(IF(g.prcp = 99.99, NULL, g.prcp)), 2) AS expected_precip_in,
-                ROUND(
-                    AVG(IF(SAFE_CAST(g.wdsp AS FLOAT64) >= 999.0, NULL, SAFE_CAST(g.wdsp AS FLOAT64) * 1.15078)),
-                    1
-                ) AS expected_wind_mph
-            FROM `bigquery-public-data.noaa_gsod.gsod*` AS g
-            JOIN nearest_station AS ns
-              ON g.stn = ns.usaf
-            WHERE g._TABLE_SUFFIX BETWEEN @baseline_start_year AND @baseline_end_year
-              AND FORMAT_DATE('%m-%d', g.date) IN (SELECT mm_dd FROM actual_30d)
-            GROUP BY mm_dd
         )
         SELECT
-            FORMAT_DATE('%Y-%m-%d', a.date) AS obs_date,
-            a.actual_temp_f,
-            a.actual_max_f,
-            a.actual_min_f,
-            a.actual_precip_in,
-            a.actual_wind_mph,
-            a.actual_max_wind_mph,
-            e.expected_temp_f,
-            e.expected_max_f,
-            e.expected_min_f,
-            e.expected_precip_in,
-            e.expected_wind_mph,
-            ns.station_name,
-            ns.state,
-            ns.country,
-            ns.distance_miles
-        FROM actual_30d AS a
-        LEFT JOIN expected_normals AS e USING (mm_dd)
-        CROSS JOIN nearest_station AS ns
-        ORDER BY a.date ASC
+            FORMAT_DATE('%m-%d', g.date) AS mm_dd,
+            ROUND(AVG(NULLIF(g.temp, 9999.9)), 1) AS expected_temp_f,
+            ROUND(AVG(NULLIF(g.max, 9999.9)), 1) AS expected_max_f,
+            ROUND(AVG(NULLIF(g.min, 9999.9)), 1) AS expected_min_f,
+            ROUND(AVG(IF(g.prcp = 99.99, NULL, g.prcp)), 2) AS expected_precip_in,
+            ROUND(
+                AVG(IF(SAFE_CAST(g.wdsp AS FLOAT64) >= 999.0, NULL, SAFE_CAST(g.wdsp AS FLOAT64) * 1.15078)),
+                1
+            ) AS expected_wind_mph,
+            ANY_VALUE(ns.station_name) AS station_name,
+            ANY_VALUE(ns.state) AS state,
+            ANY_VALUE(ns.country) AS country,
+            ANY_VALUE(ns.distance_miles) AS distance_miles
+        FROM `bigquery-public-data.noaa_gsod.gsod*` AS g
+        JOIN nearest_station AS ns
+          ON g.stn = ns.usaf
+        WHERE g._TABLE_SUFFIX BETWEEN '2015' AND '2024'
+          AND FORMAT_DATE('%m-%d', g.date) IN UNNEST(@mm_dd_list)
+        GROUP BY mm_dd
     """
 
     job_config = bigquery.QueryJobConfig(
         query_parameters=[
             bigquery.ScalarQueryParameter("lat", "FLOAT64", lat),
             bigquery.ScalarQueryParameter("lon", "FLOAT64", lon),
-            bigquery.ScalarQueryParameter("recent_start_year", "STRING", recent_start_year),
-            bigquery.ScalarQueryParameter("end_year", "STRING", end_year),
-            bigquery.ScalarQueryParameter("baseline_start_year", "STRING", baseline_start_year),
-            bigquery.ScalarQueryParameter("baseline_end_year", "STRING", baseline_end_year),
+            bigquery.ArrayQueryParameter("mm_dd_list", "STRING", mm_dd_list),
         ]
     )
 
+    normals_by_mmdd = {}
+    station = {
+        "name": "Open-Meteo (No NOAA baseline nearby)",
+        "state": "",
+        "country": "",
+        "distance_miles": 0.0,
+        "days_count": len(actual_by_date),
+    }
+
     try:
         rows = list(bq_client.query(query, job_config=job_config, location="US").result())
+        if rows:
+            first = dict(rows[0])
+            station = {
+                "name": first["station_name"],
+                "state": first["state"],
+                "country": first["country"],
+                "distance_miles": first["distance_miles"],
+                "days_count": len(actual_by_date),
+            }
+            for r in rows:
+                rd = dict(r)
+                normals_by_mmdd[rd["mm_dd"]] = rd
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": f"BigQuery baseline query failed: {e}"}), 500
 
-    data = [dict(row) for row in rows]
-    if not data:
-        return jsonify({"error": "No active NOAA GSOD station found within 62 miles."}), 404
+    series = []
+    for row in actual_by_date:
+        exp = normals_by_mmdd.get(row["mm_dd"], {})
+        series.append({
+            "obs_date": row["obs_date"],
+            "actual_temp_f": row["actual_temp_f"],
+            "actual_max_f": row["actual_max_f"],
+            "actual_min_f": row["actual_min_f"],
+            "actual_precip_in": row["actual_precip_in"],
+            "actual_wind_mph": row["actual_wind_mph"],
+            "actual_max_wind_mph": row["actual_max_wind_mph"],
+            "expected_temp_f": exp.get("expected_temp_f"),
+            "expected_max_f": exp.get("expected_max_f"),
+            "expected_min_f": exp.get("expected_min_f"),
+            "expected_precip_in": exp.get("expected_precip_in"),
+            "expected_wind_mph": exp.get("expected_wind_mph"),
+        })
 
     def safe_avg(vals):
         clean = [v for v in vals if v is not None]
         return round(sum(clean) / len(clean), 1) if clean else None
 
-    actual_avg_temp = safe_avg([r["actual_temp_f"] for r in data])
-    expected_avg_temp = safe_avg([r["expected_temp_f"] for r in data])
+    actual_avg_temp = safe_avg([r["actual_temp_f"] for r in series])
+    expected_avg_temp = safe_avg([r["expected_temp_f"] for r in series])
 
-    actual_total_precip = round(sum((r["actual_precip_in"] or 0.0) for r in data), 2)
-    expected_total_precip = round(sum((r["expected_precip_in"] or 0.0) for r in data), 2)
+    actual_total_precip = round(sum((r["actual_precip_in"] or 0.0) for r in series), 2)
+    expected_total_precip = round(sum((r["expected_precip_in"] or 0.0) for r in series), 2)
 
-    actual_avg_wind = safe_avg([r["actual_wind_mph"] for r in data])
-    expected_avg_wind = safe_avg([r["expected_wind_mph"] for r in data])
-
-    station = {
-        "name": data[0]["station_name"],
-        "state": data[0]["state"],
-        "country": data[0]["country"],
-        "distance_miles": data[0]["distance_miles"],
-        "days_count": len(data),
-    }
+    actual_avg_wind = safe_avg([r["actual_wind_mph"] for r in series])
+    expected_avg_wind = safe_avg([r["expected_wind_mph"] for r in series])
 
     comparison = {
         "actual_avg_temp_f": actual_avg_temp,
@@ -436,9 +461,8 @@ def historical_weather():
     return jsonify({
         "station": station,
         "comparison": comparison,
-        "series": data,
+        "series": series,
     })
-
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)), debug=True)
