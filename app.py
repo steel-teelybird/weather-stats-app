@@ -766,6 +766,91 @@ def nl_search():
             "daily_series": daily_out,
         }
 
+    # --- Tool 4: Batch-query all saved favorite cities in ONE BigQuery scan ---
+    def query_favorites_forecast(days: int = 5) -> dict:
+        """
+        Fetch WeatherNext 3 daily forecasts for ALL saved favorite cities in a single
+        fast BigQuery query. Always use this when comparing favorite cities.
+        """
+        if not favorites:
+            return {"error": "No favorite cities are saved."}
+
+        days = max(1, min(int(days), 15))
+        hours = days * 24
+        cutoff_time = (datetime.now(timezone.utc) - timedelta(days=1)).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+
+        # Build a small inline table of favorite cities
+        city_structs = [
+            f"STRUCT('{str(f.get('name', '')).replace(chr(39), '')}' AS city, "
+            f"{float(f['lat'])} AS lat, {float(f['lon'])} AS lon)"
+            for f in favorites
+            if f.get("lat") is not None and f.get("lon") is not None
+        ]
+        if not city_structs:
+            return {"error": "No valid coordinates found in favorites."}
+
+        cities_sql = ",\n                ".join(city_structs)
+
+        query = f"""
+            WITH cities AS (
+                SELECT * FROM UNNEST([
+                    {cities_sql}
+                ])
+            ),
+            latest_init AS (
+                SELECT MAX(init_time) AS max_init
+                FROM `{TABLE_ID}`
+                WHERE init_time >= @cutoff_time
+                  AND MOD(EXTRACT(HOUR FROM init_time AT TIME ZONE 'UTC'), 6) = 0
+            ),
+            nearest_grids AS (
+                SELECT
+                    c.city,
+                    t.forecast,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY c.city
+                        ORDER BY ST_DISTANCE(t.geography, ST_GEOGPOINT(c.lon, c.lat)) ASC
+                    ) AS rn
+                FROM cities AS c
+                JOIN `{TABLE_ID}` AS t
+                  ON ST_DWITHIN(t.geography, ST_GEOGPOINT(c.lon, c.lat), 50000)
+                JOIN latest_init ON t.init_time = latest_init.max_init
+                WHERE t.init_time >= @cutoff_time
+            )
+            SELECT
+                ng.city,
+                FORMAT_TIMESTAMP('%Y-%m-%d', f.time) AS forecast_date,
+                ROUND(MAX((f.temperature_2m_mean - 273.15) * 9 / 5 + 32), 1) AS high_f,
+                ROUND(MIN((f.temperature_2m_mean - 273.15) * 9 / 5 + 32), 1) AS low_f,
+                ROUND(SUM(f.total_precipitation_1hr_mean * 39.3701), 2) AS total_precip_in,
+                ROUND(MAX(f.wind_speed_10m_mean * 2.23694), 1) AS peak_wind_mph
+            FROM nearest_grids AS ng, UNNEST(ng.forecast) AS f
+            WHERE ng.rn = 1 AND f.hours <= @hours
+            GROUP BY ng.city, forecast_date
+            ORDER BY ng.city ASC, forecast_date ASC
+        """
+
+        job_config = bigquery.QueryJobConfig(
+            query_parameters=[
+                bigquery.ScalarQueryParameter("hours", "INT64", hours),
+                bigquery.ScalarQueryParameter("cutoff_time", "TIMESTAMP", cutoff_time),
+            ]
+        )
+
+        try:
+            rows = [dict(r) for r in bq_client.query(query, job_config=job_config).result()]
+        except Exception as e:
+            return {"error": f"Batch forecast BigQuery error: {e}"}
+
+        tool_trace.append({
+            "tool": "forecast",
+            "label": f"WeatherNext 3 Batch Forecast ({len(city_structs)} favorites, {days}d)",
+            "rows": rows,
+        })
+        return {"dataset": "WeatherNext 3 (BigQuery Batch)", "daily_forecast": rows}
+
     # --- Build System Context & Invoke Gemini ---
     fav_text = ", ".join(
         f"{f.get('name')} ({f.get('lat')}, {f.get('lon')})" for f in favorites
@@ -792,7 +877,7 @@ Rules:
             contents=user_query,
             config=types.GenerateContentConfig(
                 system_instruction=system_instruction,
-                tools=[geocode_location, query_forecast_data, query_historical_data],
+                tools=[geocode_location, query_forecast_data, query_favorites_forecast, query_historical_data],
                 automatic_function_calling=types.AutomaticFunctionCallingConfig(
                     maximum_remote_calls=12
                 ),
