@@ -760,6 +760,63 @@
             font-variant-numeric: tabular-nums;
         }
         .nl-usage-bar strong { color: #0f172a; }
+        /* Mobile UI polish for tabs, favorites, and Stratus AI */
+        @media (max-width: 640px) {
+            .tabs-nav {
+                display: grid !important;
+                grid-template-columns: repeat(2, 1fr) !important;
+                gap: 0.45rem !important;
+                border-bottom: none !important;
+                margin-bottom: 1rem !important;
+            }
+            .tab-btn {
+                width: 100% !important;
+                margin-bottom: 0 !important;
+                padding: 0.55rem 0.4rem !important;
+                font-size: 0.9rem !important;
+                line-height: 1.2 !important;
+                border-radius: 6px !important;
+                border: 2px solid #000000 !important;
+                text-align: center;
+                white-space: nowrap;
+            }
+            .tab-btn.active {
+                background: #003399 !important;
+                color: #ffffff !important;
+                border-color: #000000 !important;
+            }
+
+            /* Keep Favorites dropdown + Remove button tidy on one row */
+            .favorites-bar {
+                display: flex !important;
+                flex-wrap: wrap !important;
+                align-items: center !important;
+                gap: 0.45rem !important;
+            }
+            .favorites-label {
+                flex: 1 1 100%;
+                margin-bottom: -0.15rem;
+            }
+            #favSelect {
+                flex: 1 1 auto !important;
+                min-width: 0 !important;
+                font-size: 16px !important;
+            }
+            #favDeleteBtn {
+                flex: 0 0 auto !important;
+                width: auto !important;
+                padding: 0 0.75rem !important;
+                font-size: 0.9rem !important;
+            }
+
+            /* Stack Stratus AI search box cleanly on phones */
+            .nl-search-box {
+                flex-direction: column;
+            }
+            .nl-search-box input {
+                font-size: 16px !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -807,7 +864,7 @@
             Historical (30 Days)
         </button>
         <button class="tab-btn" id="btn-tab-nl-search" onclick="switchTab('nl-search')">
-            Ask Weather AI
+            Stratus AI
         </button>
     </div>
 
@@ -954,7 +1011,7 @@
 
     <!-- TAB 4: Natural Language Search across Forecast & Historical Datasets -->
     <div id="tab-nl-search" class="tab-panel">
-        <h2>Ask About Forecast or Historical Weather</h2>
+        <h2>Ask Stratus AI</h2>
         <div class="nl-search-box">
             <input
                 type="text"
