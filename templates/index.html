@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WeatherNext 3 Stats Dashboard</title>
+    <title>WeatherNext 3 Forecast & NOAA Historical Stats Dashboard</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -761,7 +761,7 @@
         </div>
     </div>
 
-    <h1>WeatherNext 3 Forecast Statistics</h1>
+    <h1>WeatherNext 3 Forecast & NOAA Historical Statistics</h1>
 
     <div class="favorites-bar" id="favoritesBar">
         <label class="favorites-label" for="favSelect" id="favCountLabel">Favorites (0/10):</label>
@@ -1443,7 +1443,7 @@
                 btn.disabled = false;
             }
         }
-        
+
         async function loadStats() {
             const overlay = document.getElementById("loadingOverlay");
             const fetchBtn = document.getElementById("fetchBtn");
