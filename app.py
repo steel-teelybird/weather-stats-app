@@ -14,6 +14,9 @@ import urllib.request
 from google import genai
 from google.genai import types
 import re
+import urllib.error
+
+
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-change-this-secret-key")
@@ -125,6 +128,38 @@ def wind_uv_to_dir(u, v):
     dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
     cardinal = dirs[int((deg + 22.5) // 45) % 8]
     return round(deg), cardinal
+
+def estimate_severe_prob_pct(wind_mean, wind_p90, precip_mean, precip_p90, temp_f):
+    """Estimate hourly severe weather risk (0-100%) from WeatherNext 3 ensemble stats."""
+    w_mean = wind_mean or 0.0
+    w_p90 = wind_p90 or w_mean
+    p_mean = precip_mean or 0.0
+    p_p90 = precip_p90 or p_mean
+
+    # Wind risk: ramps from 25 mph (p90) toward NWS severe threshold (58 mph)
+    wind_risk = 0.0
+    if w_p90 >= 25.0:
+        wind_risk = min(1.0, (w_p90 - 25.0) / 33.0)
+    if w_mean >= 35.0:
+        wind_risk = max(wind_risk, min(1.0, (w_mean - 20.0) / 25.0))
+
+    # Heavy rain / flash-flood rate risk: ramps from 0.20 in/hr (p90) to 1.00 in/hr
+    rain_risk = 0.0
+    if p_p90 >= 0.20:
+        rain_risk = min(1.0, (p_p90 - 0.20) / 0.80)
+    if p_mean >= 0.35:
+        rain_risk = max(rain_risk, min(1.0, p_mean / 0.85))
+
+    # Combine wind and heavy-rain probabilities
+    combined = 1.0 - (1.0 - wind_risk * 0.85) * (1.0 - rain_risk * 0.80)
+
+    # Storm-combo boost: gusty heavy rain, or wintry wind + freezing precip
+    if w_p90 >= 25.0 and p_p90 >= 0.25:
+        combined += 0.15
+    elif temp_f is not None and temp_f <= 32.0 and w_p90 >= 25.0 and p_p90 >= 0.15:
+        combined += 0.15
+
+    return min(100, max(0, round(combined * 100)))
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -427,16 +462,34 @@ def weather_stats():
         deg, cardinal = wind_uv_to_dir(r.pop("wind_u", None), r.pop("wind_v", None))
         r["wind_dir_deg"] = deg
         r["wind_dir_cardinal"] = cardinal
+
         # Estimate precip % from 1-hr mean accumulation (0.10 in/hr -> 100%)
         precip = r.get("precip_1hr_in") or 0
-        r["precip_prob_pct"] = 0 if precip < 0.002 else min(100, round((precip / 0.10) * 100))
+        precip_p90 = r.get("precip_p90_in") or 0
+        if precip >= 0.002:
+            r["precip_prob_pct"] = min(100, round((precip / 0.10) * 100))
+        elif precip_p90 >= 0.005:
+            # At least 10% of ensemble members predict measurable rain
+            r["precip_prob_pct"] = 10
+        else:
+            r["precip_prob_pct"] = 0
+
+        r["severe_prob_pct"] = estimate_severe_prob_pct(
+            r.get("wind_speed_mph"),
+            r.get("wind_p90_mph"),
+            precip,
+            precip_p90,
+            r.get("temp_mean_f"),
+        )
 
     temps = [r["temp_mean_f"] for r in data]
     summary = {
         "max_temp_f": max(temps),
         "min_temp_f": min(temps),
         "total_precip_in": round(sum(r["precip_1hr_in"] for r in data), 2),
+        "max_precip_prob_pct": max((r["precip_prob_pct"] for r in data), default=0),
         "peak_wind_mph": max(r["wind_speed_mph"] for r in data),
+        "severe_weather_pct": max((r["severe_prob_pct"] for r in data), default=0),
     }
 
     tz_name = tf.timezone_at(lng=lon, lat=lat) or "UTC"
@@ -446,6 +499,94 @@ def weather_stats():
         "series": data,
         "timezone": tz_name
     })
+
+NWS_USER_AGENT = os.environ.get(
+    "NWS_USER_AGENT",
+    "StratusWeatherDashboard/1.0 (personal-use)"
+)
+
+SEVERITY_RANK = {
+    "Extreme": 0,
+    "Severe": 1,
+    "Moderate": 2,
+    "Minor": 3,
+    "Unknown": 4,
+}
+
+
+def fetch_nws_alerts(lat=None, lon=None, state_code="", include_geometry=True):
+    """Fetch active NWS alerts by U.S. lat/lon point OR 2-letter state code."""
+    state = (state_code or "").strip().upper()
+    if state:
+        url = f"https://api.weather.gov/alerts/active?area={urllib.parse.quote(state)}&status=actual"
+    else:
+        url = (
+            f"https://api.weather.gov/alerts/active"
+            f"?point={float(lat):.4f},{float(lon):.4f}&status=actual"
+        )
+
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": NWS_USER_AGENT,
+            "Accept": "application/geo+json",
+        },
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        if e.code in (400, 404):
+            return {"alerts": [], "coverage": "outside_us", "status_code": 200}
+        return {"error": f"NWS API error ({e.code})", "alerts": [], "status_code": 502}
+    except Exception as e:
+        return {"error": str(e), "alerts": [], "status_code": 502}
+
+    alerts = []
+    for feat in payload.get("features") or []:
+        props = feat.get("properties") or {}
+        if props.get("messageType") == "Cancel":
+            continue
+
+        item = {
+            "id": feat.get("id") or props.get("id"),
+            "event": props.get("event") or "Weather Alert",
+            "severity": props.get("severity") or "Unknown",
+            "urgency": props.get("urgency") or "Unknown",
+            "certainty": props.get("certainty") or "Unknown",
+            "headline": props.get("headline") or "",
+            "description": props.get("description") or "",
+            "instruction": props.get("instruction") or "",
+            "area_desc": props.get("areaDesc") or "",
+            "sender_name": props.get("senderName") or "National Weather Service",
+            "effective": props.get("effective"),
+            "onset": props.get("onset"),
+            "expires": props.get("expires"),
+            "ends": props.get("ends"),
+        }
+        if include_geometry:
+            item["geometry"] = feat.get("geometry")
+        alerts.append(item)
+
+    alerts.sort(key=lambda a: SEVERITY_RANK.get(a["severity"], 99))
+
+    return {
+        "alerts": alerts,
+        "coverage": "us",
+        "updated": payload.get("updated"),
+        "status_code": 200,
+    }
+
+
+@app.route("/api/alerts")
+@login_required
+def live_alerts():
+    lat = float(request.args.get("lat", 34.9854))
+    lon = float(request.args.get("lon", -80.5495))
+    result = fetch_nws_alerts(lat=lat, lon=lon, include_geometry=True)
+    status = result.pop("status_code", 200)
+    return jsonify(result), status
 
 @app.route("/api/historical-weather")
 @login_required
@@ -947,7 +1088,86 @@ def nl_search():
             "daily_series": daily_out,
         }
 
-    # --- Tool 4: Batch-query all saved favorite cities in ONE BigQuery scan ---
+    # --- Tool 4: Query Active Live NWS Weather Alerts (U.S. points or states) ---
+    def query_active_alerts(
+        lat: float = 0.0,
+        lon: float = 0.0,
+        state_code: str = "",
+        location_label: str = "",
+    ) -> dict:
+        """
+        Fetch live, active National Weather Service (NWS) watches, warnings, and advisories.
+        Provide EITHER a 2-letter U.S. state_code (e.g., 'NC', 'FL', 'TX') for statewide alerts,
+        OR lat and lon coordinates for a specific U.S. city/location.
+        Note: NWS coverage applies to U.S. states and territories only.
+        """
+        state = (state_code or "").strip().upper()
+        if state:
+            result = fetch_nws_alerts(state_code=state, include_geometry=False)
+            label = location_label or f"State: {state}"
+        else:
+            result = fetch_nws_alerts(lat=lat, lon=lon, include_geometry=False)
+            label = location_label or f"{lat}, {lon}"
+
+        if result.get("error"):
+            return {"error": result["error"], "location": label}
+
+        alerts = result.get("alerts") or []
+        # Cap statewide responses at 20 highest-severity alerts to keep LLM context fast
+        capped_alerts = alerts[:20]
+
+        table_rows = [
+            {
+                "event": a["event"],
+                "severity": a["severity"],
+                "urgency": a["urgency"],
+                "expires": a["ends"] or a["expires"] or "--",
+                "areas": (a["area_desc"][:120] + "...") if len(a["area_desc"]) > 120 else a["area_desc"],
+            }
+            for a in capped_alerts
+        ]
+
+        tool_trace.append({
+            "tool": "alerts",
+            "label": f"NWS Live Alerts ({label}: {len(alerts)} active)",
+            "rows": table_rows,
+        })
+
+        if result.get("coverage") == "outside_us":
+            return {
+                "dataset": "National Weather Service (api.weather.gov)",
+                "location": label,
+                "coverage": "outside_us",
+                "active_alert_count": 0,
+                "note": "NWS live alerts only cover U.S. states and territories.",
+            }
+
+        # Keep concise fields for the model
+        model_alerts = [
+            {
+                "event": a["event"],
+                "severity": a["severity"],
+                "urgency": a["urgency"],
+                "headline": a["headline"],
+                "instruction": a["instruction"],
+                "description": a["description"][:800],
+                "area_desc": a["area_desc"],
+                "sender_name": a["sender_name"],
+                "onset": a["onset"],
+                "ends": a["ends"] or a["expires"],
+            }
+            for a in capped_alerts
+        ]
+
+        return {
+            "dataset": "National Weather Service (api.weather.gov)",
+            "location": label,
+            "active_alert_count": len(alerts),
+            "returned_count": len(model_alerts),
+            "alerts": model_alerts,
+        }
+
+    # --- Tool 5: Batch-query all saved favorite cities in ONE BigQuery scan ---
     def query_favorites_forecast(days: int = 5) -> dict:
         """
         Fetch WeatherNext 3 daily forecasts for ALL saved favorite cities in a single
@@ -1038,15 +1258,17 @@ def nl_search():
     ) or "None saved"
 
     system_instruction = f"""
-You are a concise, accurate weather data analyst for a WeatherNext 3 and NOAA historical weather dashboard.
+You are Stratus AI, a concise, accurate weather data analyst for a WeatherNext 3, NOAA historical, and live NWS weather alert dashboard.
 Today's UTC date is {today_utc.isoformat()}.
 The user's currently selected city is {current_city} (lat={current_lat}, lon={current_lon}).
 The user's saved favorite cities are: {fav_text}.
 
 Rules:
-- Always call the provided tools to answer weather questions; never invent numbers.
-- If the user doesn't name a city (e.g., "here", "this weekend", "last month"), use the currently selected city ({current_city}).
-- If the user asks about "my favorite cities", query each saved favorite city and compare them.
+- Always call the provided tools to answer weather questions; never invent numbers or alerts.
+- If the user doesn't name a city (e.g., "here", "this weekend", "last month", "any alerts?"), use the currently selected city ({current_city}).
+- If the user asks about "my favorite cities", query each saved favorite city and compare or summarize them.
+- For questions about active watches, warnings, advisories, storms, severe weather, or travel safety right now, call query_active_alerts (using lat/lon for cities or a 2-letter state_code like 'NC' for statewide checks).
+- When active alerts exist, highlight the event name, severity, expiration time, affected area, and key safety instructions. Note clearly if a location is outside U.S. NWS coverage.
 - Use Fahrenheit (°F), inches (in), and mph.
 - When citing forecast uncertainty, mention the 10th–90th percentile (p10/p90) spread when relevant.
 - Present clear, scannable answers with exact dates and numbers.
@@ -1058,9 +1280,15 @@ Rules:
             contents=user_query,
             config=types.GenerateContentConfig(
                 system_instruction=system_instruction,
-                tools=[geocode_location, query_forecast_data, query_favorites_forecast, query_historical_data],
+                tools=[
+                    geocode_location,
+                    query_forecast_data,
+                    query_historical_data,
+                    query_active_alerts,
+                    query_favorites_forecast
+                ],
                 automatic_function_calling=types.AutomaticFunctionCallingConfig(
-                    maximum_remote_calls=12
+                    maximum_remote_calls=15
                 ),
                 temperature=0.2,
             ),

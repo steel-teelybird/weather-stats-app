@@ -746,6 +746,11 @@
             color: #92400e;
             border-color: #fde68a;
         }
+        .nl-source-badge.alerts {
+            background: #fee2e2;
+            color: #b91c1c;
+            border-color: #fecaca;
+        }
         .nl-usage-bar {
             display: none;
             flex-wrap: wrap;
@@ -964,6 +969,145 @@
                 font-size: 16px !important;
             }
         }
+
+        .cards-five {
+            grid-template-columns: repeat(5, 1fr);
+        }
+        @media (max-width: 900px) {
+            .cards-five { grid-template-columns: repeat(3, 1fr); }
+        }
+        @media (max-width: 640px) {
+            .cards-five { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .severe-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.22rem;
+            padding: 0.14rem 0.45rem;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            margin-top: 0.15rem;
+        }
+        .severe-low  { background: #e2e8f0; color: #334155; }
+        .severe-mod  { background: #fef3c7; color: #b45309; }
+        .severe-high { background: #fee2e2; color: #b91c1c; }
+
+        .alerts-banner {
+            margin: 0.75rem 0 1rem;
+        }
+        .alerts-clear {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.42rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+        .alerts-muted {
+            background: #f1f5f9;
+            color: #475569;
+            border-color: #cbd5e1;
+        }
+        .alert-card {
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.6rem;
+            border-left: 5px solid #64748b;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .alert-card.sev-extreme,
+        .alert-card.sev-severe {
+            background: #fef2f2;
+            border-left-color: #dc2626;
+            border-color: #fecaca;
+            border-left-width: 5px;
+        }
+        .alert-card.sev-moderate {
+            background: #fffbeb;
+            border-left-color: #d97706;
+            border-color: #fde68a;
+            border-left-width: 5px;
+        }
+        .alert-card.sev-minor {
+            background: #eff6ff;
+            border-left-color: #2563eb;
+            border-color: #bfdbfe;
+            border-left-width: 5px;
+        }
+        .alert-card summary {
+            cursor: pointer;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            list-style: none;
+        }
+        .alert-card summary::-webkit-details-marker { display: none; }
+        .alert-title-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .alert-event {
+            font-weight: 700;
+            font-size: 0.98rem;
+            color: #0f172a;
+        }
+        .alert-sev-badge {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 0.14rem 0.5rem;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: #334155;
+        }
+        .sev-extreme .alert-sev-badge,
+        .sev-severe .alert-sev-badge { background: #dc2626; color: #fff; }
+        .sev-moderate .alert-sev-badge { background: #d97706; color: #fff; }
+        .sev-minor .alert-sev-badge { background: #2563eb; color: #fff; }
+        .alert-timing {
+            font-size: 0.8rem;
+            color: #475569;
+            font-weight: 600;
+        }
+        .alert-body {
+            margin-top: 0.65rem;
+            padding-top: 0.65rem;
+            border-top: 1px solid rgba(15, 23, 42, 0.1);
+            font-size: 0.86rem;
+            color: #1e293b;
+            line-height: 1.45;
+        }
+        .alert-body pre {
+            white-space: pre-wrap;
+            font-family: inherit;
+            margin: 0.4rem 0;
+        }
+        .alert-instruction {
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            border-radius: 6px;
+            padding: 0.5rem 0.7rem;
+            margin-top: 0.5rem;
+        }
+        .alert-meta {
+            font-size: 0.78rem;
+            color: #475569;
+            margin-top: 0.5rem;
+        }
         
     </style>
 </head>
@@ -1050,8 +1194,11 @@
         </button>
     </div> 
 
+    <!-- Live NWS Alerts Banner -->
+    <div id="liveAlertsBanner" class="alerts-banner"></div>
+
     <!-- Tab Navigation -->
-   <div class="tabs-nav" role="tablist">
+    <div class="tabs-nav" role="tablist">   
         <button class="tab-btn active" id="btn-tab-current" onclick="switchTab('current')">
             Current &amp; 6-Hour
         </button>
@@ -1102,11 +1249,29 @@
             <h2>5-Day Forecast Summary</h2>
             <span class="summary-window" id="summaryWindow">--</span>
         </div>
-        <div class="cards">
-            <div class="card"><h3>Max Temp (Mean)</h3><p id="maxTemp">--</p></div>
-            <div class="card"><h3>Min Temp (Mean)</h3><p id="minTemp">--</p></div>
-            <div class="card"><h3>Total Precip</h3><p id="totalPrecip">--</p></div>
-            <div class="card"><h3>Peak Wind</h3><p id="peakWind">--</p></div>
+        <div class="cards cards-five">
+            <div class="card">
+                <h3>Max Temp (Mean)</h3>
+                <p id="maxTemp">--</p>
+            </div>
+            <div class="card">
+                <h3>Min Temp (Mean)</h3>
+                <p id="minTemp">--</p>
+            </div>
+            <div class="card">
+                <h3>Total Precip</h3>
+                <p id="totalPrecip">--</p>
+                <div class="card-sub" id="summaryPrecipPct">Peak Chance: --</div>
+            </div>
+            <div class="card">
+                <h3>Peak Wind</h3>
+                <p id="peakWind">--</p>
+            </div>
+            <div class="card">
+                <h3>Severe Weather</h3>
+                <p id="severeRiskPct">--</p>
+                <span class="severe-pill severe-low" id="severeRiskBadge">--</span>
+            </div>
         </div>
 
         <h2>Temperature Forecast (5 Days)</h2>
@@ -1220,7 +1385,7 @@
             <input
                 type="text"
                 id="nlQueryInput"
-                placeholder="e.g., Will it rain in Monroe this weekend? Or compare last 30 days vs normal..."
+                placeholder="e.g., Any active weather alerts for my favorite cities? Or will it rain this weekend?"
                 onkeydown="if (event.key === 'Enter') runNlSearch();"
             >
             <button class="btn-primary" id="nlSearchBtn" onclick="runNlSearch()">Ask</button>
@@ -1239,6 +1404,12 @@
             <button class="nl-example-chip" onclick="askExample(this.textContent)">
                 What was the coldest and windiest day here in January 2026?
             </button>
+            <button class="nl-example-chip" onclick="askExample(this.textContent)">
+                Are there any active weather alerts for my favorite cities?
+            </button>
+            <button class="nl-example-chip" onclick="askExample(this.textContent)">
+                Any severe weather warnings in NC right now?
+            </button>
         </div>
 
         <div id="nlSources" class="nl-sources"></div>
@@ -1254,6 +1425,7 @@
             <span><strong>Live &amp; Recent Actuals:</strong> Open-Meteo Weather &amp; Historical Archive APIs</span>
             <span><strong>10-Year Normals (2015–2024):</strong> NOAA GSOD (BigQuery Public Datasets)</span>
             <span><strong>Stratus AI:</strong> Gemini on Vertex AI</span>
+            <span><strong>Live Alerts (U.S.):</strong> National Weather Service (api.weather.gov)</span>
         </div>
     </footer>
 
@@ -1321,6 +1493,15 @@
             }
         }
 
+        function getSevereMeta(pct) {
+            const val = pct ?? 0;
+            if (val >= 50) return { label: "High", cls: "severe-high" };
+            if (val >= 20) return { label: "Moderate", cls: "severe-mod" };
+            return { label: "Low", cls: "severe-low" };
+        }
+
+        const boltSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`;
+
         function getWeatherSvg(slot) {
             // Heavy rain or snow
             if (slot.precip_prob_pct >= 50) {
@@ -1341,6 +1522,11 @@
             }
             // Clear / Sunny
             return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+        
+            // High severe weather risk (storm / lightning)
+            if ((slot.severe_prob_pct || 0) >= 50) {
+                return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/></svg>`;
+            }        
         }
 
         function getWindArrowSvg(deg) {
@@ -1392,6 +1578,150 @@
                 `);
             } catch (err) {
                 console.error("Live map weather failed:", err);
+            }
+        }
+
+        let latestAlertFeatures = [];
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function updateMapAlertPolygons(alerts) {
+            latestAlertFeatures = (alerts || [])
+                .filter(a => a.geometry && a.geometry.type)
+                .map(a => ({
+                    type: "Feature",
+                    properties: {
+                        event: a.event,
+                        severity: a.severity
+                    },
+                    geometry: a.geometry
+                }));
+
+            if (!map) return;
+
+            const applySource = () => {
+                const fc = { type: "FeatureCollection", features: latestAlertFeatures };
+                if (map.getSource("nws-alerts")) {
+                    map.getSource("nws-alerts").setData(fc);
+                    return;
+                }
+                map.addSource("nws-alerts", { type: "geojson", data: fc });
+                map.addLayer({
+                    id: "nws-alerts-fill",
+                    type: "fill",
+                    source: "nws-alerts",
+                    paint: {
+                        "fill-color": [
+                            "match", ["get", "severity"],
+                            "Extreme", "#dc2626",
+                            "Severe", "#dc2626",
+                            "Moderate", "#d97706",
+                            "#2563eb"
+                        ],
+                        "fill-opacity": 0.18
+                    }
+                });
+                map.addLayer({
+                    id: "nws-alerts-line",
+                    type: "line",
+                    source: "nws-alerts",
+                    paint: {
+                        "line-color": [
+                            "match", ["get", "severity"],
+                            "Extreme", "#b91c1c",
+                            "Severe", "#dc2626",
+                            "Moderate", "#b45309",
+                            "#1d4ed8"
+                        ],
+                        "line-width": 2
+                    }
+                });
+            };
+
+            if (map.isStyleLoaded()) {
+                applySource();
+            } else {
+                map.once("load", applySource);
+            }
+        }
+
+        async function loadLiveAlerts(lat, lon) {
+            const banner = document.getElementById("liveAlertsBanner");
+            if (!banner) return;
+
+            try {
+                const res = await fetch(`/api/alerts?lat=${lat}&lon=${lon}`);
+                const contentType = res.headers.get("content-type") || "";
+                if (!contentType.includes("application/json")) return;
+
+                const data = await res.json();
+                const alerts = data.alerts || [];
+                updateMapAlertPolygons(alerts);
+
+                if (data.coverage === "outside_us") {
+                    banner.innerHTML = `<div class="alerts-clear alerts-muted">NWS live alerts apply to U.S. locations only</div>`;
+                    return;
+                }
+
+                if (!res.ok) {
+                    banner.innerHTML = `<div class="alerts-clear alerts-muted">Live NWS alerts temporarily unavailable</div>`;
+                    return;
+                }
+
+                if (alerts.length === 0) {
+                    const checkSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+                    banner.innerHTML = `<div class="alerts-clear">${checkSvg} No active NWS alerts for this location</div>`;
+                    return;
+                }
+
+                const warnSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+                const timeFmt = new Intl.DateTimeFormat("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                    hour12: true,
+                    timeZoneName: "short"
+                });
+
+                banner.innerHTML = alerts.map((a, idx) => {
+                    const sevKey = (a.severity || "unknown").toLowerCase();
+                    const endIso = a.ends || a.expires;
+                    const untilStr = endIso ? `Until ${timeFmt.format(new Date(endIso))}` : "Active now";
+                    const openAttr = (idx === 0 && (sevKey === "extreme" || sevKey === "severe")) ? "open" : "";
+
+                    return `
+                        <details class="alert-card sev-${escapeHtml(sevKey)}" ${openAttr}>
+                            <summary>
+                                <div class="alert-title-row">
+                                    ${warnSvg}
+                                    <span class="alert-event">${escapeHtml(a.event)}</span>
+                                    <span class="alert-sev-badge">${escapeHtml(a.severity)}</span>
+                                </div>
+                                <span class="alert-timing">${escapeHtml(untilStr)} ▾</span>
+                            </summary>
+                            <div class="alert-body">
+                                ${a.headline ? `<div><strong>${escapeHtml(a.headline)}</strong></div>` : ""}
+                                ${a.instruction ? `<div class="alert-instruction"><strong>Action:</strong><pre>${escapeHtml(a.instruction)}</pre></div>` : ""}
+                                ${a.description ? `<pre>${escapeHtml(a.description)}</pre>` : ""}
+                                <div class="alert-meta">
+                                    <strong>Issued by:</strong> ${escapeHtml(a.sender_name)}
+                                    ${a.area_desc ? ` • <strong>Areas:</strong> ${escapeHtml(a.area_desc)}` : ""}
+                                </div>
+                            </div>
+                        </details>
+                    `;
+                }).join("");
+            } catch (err) {
+                console.error("Live NWS alerts failed:", err);
+                banner.innerHTML = `<div class="alerts-clear alerts-muted">Live NWS alerts temporarily unavailable</div>`;
             }
         }
 
@@ -1662,7 +1992,7 @@
             const loadingText = document.querySelector(".loading-text");
             const prevText = loadingText ? loadingText.textContent : "";
 
-            if (loadingText) loadingText.textContent = "Searching forecast & historical datasets...";
+            if (loadingText) loadingText.textContent = "Searching forecasts, historical data & live NWS alerts...";
             if (overlay) overlay.classList.add("active");
             btn.disabled = true;
 
@@ -1757,6 +2087,14 @@
         }
 
         async function loadStats() {
+            const parsedLat = parseFloat(lat);
+            const parsedLon = parseFloat(lon);
+            if (!isNaN(parsedLat) && !isNaN(parsedLon)) {
+                updateMapPin(parsedLat, parsedLon, true);
+                loadCurrentMapWeather(parsedLat, parsedLon);
+                loadLiveAlerts(parsedLat, parsedLon);
+            }
+
             const overlay = document.getElementById("loadingOverlay");
             const fetchBtn = document.getElementById("fetchBtn");
 
@@ -1846,6 +2184,8 @@
 
                     stripEl.innerHTML = nextSix.map(slot => {
                         const slotDate = new Date(slot.forecast_time);
+                        const sevPct = slot.severe_prob_pct ?? 0;
+                        const sev = getSevereMeta(sevPct);
                         return `
                             <div class="strip-tile">
                                 <div class="strip-time">${hourOnlyFmt.format(slotDate)}</div>
@@ -1855,7 +2195,8 @@
                                     <span style="color:#2563eb;">▼</span>${slot.temp_p10_f.toFixed(0)}°
                                     <span style="color:#dc2626;">▲</span>${slot.temp_p90_f.toFixed(0)}°
                                 </div>
-                                <div class="strip-meta">${dropSvg} ${slot.precip_prob_pct}%</div>
+                                <div class="strip-meta">${dropSvg} Precip ${slot.precip_prob_pct ?? 0}%</div>
+                                <div class="severe-pill ${sev.cls}">${boltSvg} Severe ${sevPct}%</div>
                                 <div class="strip-meta">${getWindArrowSvg(slot.wind_dir_deg)} ${slot.wind_speed_mph.toFixed(0)} mph ${slot.wind_dir_cardinal}</div>
                             </div>
                         `;
@@ -1895,6 +2236,7 @@
                     const avgTemp = slots.reduce((sum, s) => sum + s.temp_mean_f, 0) / slots.length;
 
                     const maxPrecipProb = Math.max(...slots.map(s => s.precip_prob_pct || 0));
+                    const maxSevereProb = Math.max(...slots.map(s => s.severe_prob_pct || 0));
                     const totalPrecip = slots.reduce((sum, s) => sum + (s.precip_1hr_in || 0), 0);
 
                     // Use the peak-wind hour for daily peak wind speed and direction
@@ -1910,13 +2252,14 @@
                         lowP10,
                         highP90,
                         maxPrecipProb,
+                        maxSevereProb,
                         totalPrecip,
                         peakWindMph: peakWindSlot.wind_speed_mph,
                         windDirDeg: peakWindSlot.wind_dir_deg,
                         windDirCardinal: peakWindSlot.wind_dir_cardinal,
-                        // Representative object for getWeatherSvg()
                         iconSlot: {
                             precip_prob_pct: maxPrecipProb,
+                            severe_prob_pct: maxSevereProb,
                             temp_mean_f: avgTemp,
                             wind_speed_mph: peakWindSlot.wind_speed_mph
                         }
@@ -1930,19 +2273,23 @@
 
                     const dropSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`;
 
-                    fiveDayEl.innerHTML = dailySummaries.map(d => `
-                        <div class="strip-tile">
-                            <div class="strip-time">${d.label}</div>
-                            <div class="strip-icon">${getWeatherSvg(d.iconSlot)}</div>
-                            <div class="strip-temp">${d.highMean.toFixed(0)}° / ${d.lowMean.toFixed(0)}°F</div>
-                            <div class="strip-range">
-                                <span style="color:#2563eb;">▼</span>${d.lowP10.toFixed(0)}°
-                                <span style="color:#dc2626;">▲</span>${d.highP90.toFixed(0)}°
+                    fiveDayEl.innerHTML = dailySummaries.map(d => {
+                        const sev = getSevereMeta(d.maxSevereProb);
+                        return `
+                            <div class="strip-tile">
+                                <div class="strip-time">${d.label}</div>
+                                <div class="strip-icon">${getWeatherSvg(d.iconSlot)}</div>
+                                <div class="strip-temp">${d.highMean.toFixed(0)}° / ${d.lowMean.toFixed(0)}°F</div>
+                                <div class="strip-range">
+                                    <span style="color:#2563eb;">▼</span>${d.lowP10.toFixed(0)}°
+                                    <span style="color:#dc2626;">▲</span>${d.highP90.toFixed(0)}°
+                                </div>
+                                <div class="strip-meta">${dropSvg} ${d.maxPrecipProb}% (${d.totalPrecip.toFixed(2)}")</div>
+                                <div class="severe-pill ${sev.cls}">${boltSvg} Severe ${d.maxSevereProb}%</div>
+                                <div class="strip-meta">${getWindArrowSvg(d.windDirDeg)} ${d.peakWindMph.toFixed(0)} mph ${d.windDirCardinal}</div>
                             </div>
-                            <div class="strip-meta">${dropSvg} ${d.maxPrecipProb}% (${d.totalPrecip.toFixed(2)}")</div>
-                            <div class="strip-meta">${getWindArrowSvg(d.windDirDeg)} ${d.peakWindMph.toFixed(0)} mph ${d.windDirCardinal}</div>
-                        </div>
-                    `).join("");
+                        `;
+                    }).join("");
                 }
 
                 
@@ -1951,7 +2298,16 @@
                 document.getElementById("maxTemp").textContent = `${summary.max_temp_f} °F`;
                 document.getElementById("minTemp").textContent = `${summary.min_temp_f} °F`;
                 document.getElementById("totalPrecip").textContent = `${summary.total_precip_in} in`;
+                document.getElementById("summaryPrecipPct").textContent =
+                    `Peak Chance: ${summary.max_precip_prob_pct ?? 0}%`;
                 document.getElementById("peakWind").textContent = `${summary.peak_wind_mph} mph`;
+
+                const sevSummaryPct = summary.severe_weather_pct ?? 0;
+                const sevSummary = getSevereMeta(sevSummaryPct);
+                document.getElementById("severeRiskPct").textContent = `${sevSummaryPct}%`;
+                const sevBadge = document.getElementById("severeRiskBadge");
+                sevBadge.className = `severe-pill ${sevSummary.cls}`;
+                sevBadge.textContent = `${sevSummary.label} Risk`;
 
                 if (series.length > 0) {
                     const summaryDateFmt = new Intl.DateTimeFormat("en-US", {
