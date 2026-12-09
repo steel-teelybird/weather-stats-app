@@ -1109,8 +1109,14 @@
             <div class="card"><h3>Peak Wind</h3><p id="peakWind">--</p></div>
         </div>
 
+        <h2>Temperature Forecast (5 Days)</h2>
         <div class="chart-container">
             <canvas id="tempChart"></canvas>
+        </div>
+
+        <h2>Precipitation &amp; Wind Forecast (5 Days)</h2>
+        <div class="chart-container">
+            <canvas id="precipWindChart"></canvas>
         </div>
 
         <h2>Hourly Forecast Data</h2>
@@ -1252,7 +1258,8 @@
     </footer>
 
     <script>
-        let chartInstance = null;
+        let chartInstance = null;        
+        let precipWindChartInstance = null;
         let map = null;
         let marker = null;
         let mapPopup = null;
@@ -1398,8 +1405,9 @@
             if (tabName === "current" && map) {
                 setTimeout(() => map.resize(), 50);
             }
-            if (tabName === "five-day" && chartInstance) {
-                setTimeout(() => chartInstance.resize(), 50);
+            if (tabName === "five-day") {
+                if (chartInstance) setTimeout(() => chartInstance.resize(), 50);
+                if (precipWindChartInstance) setTimeout(() => precipWindChartInstance.resize(), 50);
             }
             if (tabName === "historical") {
                 const targetKey = `${currentLat},${currentLon}`;
@@ -2035,6 +2043,125 @@
                                 title: {
                                     display: true,
                                     text: "Temperature (°F)"
+                                }
+                            }
+                        }
+                    }
+                });
+
+                if (precipWindChartInstance) precipWindChartInstance.destroy();
+
+                precipWindChartInstance = new Chart(document.getElementById("precipWindChart"), {
+                    type: "bar",
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                type: "bar",
+                                label: "Mean Precip (in/hr)",
+                                data: series.map(d => d.precip_1hr_in ?? 0),
+                                backgroundColor: "rgba(37, 99, 235, 0.75)",
+                                borderColor: "rgb(37, 99, 235)",
+                                borderWidth: 1,
+                                yAxisID: "yPrecip",
+                                grouped: false,
+                                order: 3
+                            },
+                            {
+                                type: "bar",
+                                label: "Precip 90th Pct (in/hr)",
+                                data: series.map(d => d.precip_p90_in ?? 0),
+                                backgroundColor: "rgba(147, 197, 253, 0.45)",
+                                borderColor: "rgba(59, 130, 246, 0.5)",
+                                borderWidth: 1,
+                                yAxisID: "yPrecip",
+                                grouped: false,
+                                order: 4
+                            },
+                            {
+                                type: "line",
+                                label: "Mean Wind (mph)",
+                                data: series.map(d => d.wind_speed_mph ?? 0),
+                                borderColor: "rgb(234, 88, 12)",
+                                backgroundColor: "rgba(234, 88, 12, 0.15)",
+                                borderWidth: 2,
+                                tension: 0.25,
+                                pointRadius: 0,
+                                fill: false,
+                                yAxisID: "yWind",
+                                order: 1
+                            },
+                            {
+                                type: "line",
+                                label: "Wind 90th Pct (mph)",
+                                data: series.map(d => d.wind_p90_mph ?? 0),
+                                borderColor: "rgba(234, 88, 12, 0.55)",
+                                borderWidth: 1.5,
+                                borderDash: [4, 4],
+                                tension: 0.25,
+                                pointRadius: 0,
+                                fill: false,
+                                yAxisID: "yWind",
+                                order: 2
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: "index",
+                            intersect: false
+                        },
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: (ctx) => {
+                                        const slot = series[ctx.dataIndex];
+                                        const val = ctx.parsed.y;
+                                        if (ctx.dataset.label === "Mean Precip (in/hr)") {
+                                            return `${ctx.dataset.label}: ${val.toFixed(3)} in (${slot.precip_prob_pct ?? 0}% chance)`;
+                                        }
+                                        if (ctx.dataset.label === "Precip 90th Pct (in/hr)") {
+                                            return `${ctx.dataset.label}: ${val.toFixed(3)} in`;
+                                        }
+                                        if (ctx.dataset.label === "Mean Wind (mph)") {
+                                            const dir = slot.wind_dir_cardinal ? ` ${slot.wind_dir_cardinal}` : "";
+                                            return `${ctx.dataset.label}: ${val.toFixed(1)} mph${dir}`;
+                                        }
+                                        return `${ctx.dataset.label}: ${val.toFixed(1)} mph`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                ticks: {
+                                    maxTicksLimit: 12,
+                                    maxRotation: 45
+                                }
+                            },
+                            yPrecip: {
+                                type: "linear",
+                                position: "left",
+                                beginAtZero: true,
+                                suggestedMax: 0.1,
+                                title: {
+                                    display: true,
+                                    text: "Precipitation (in/hr)"
+                                }
+                            },
+                            yWind: {
+                                type: "linear",
+                                position: "right",
+                                beginAtZero: true,
+                                suggestedMax: 20,
+                                grid: {
+                                    drawOnChartArea: false
+                                },
+                                title: {
+                                    display: true,
+                                    text: "Wind Speed (mph)"
                                 }
                             }
                         }
