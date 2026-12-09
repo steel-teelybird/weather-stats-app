@@ -1108,6 +1108,179 @@
             color: #475569;
             margin-top: 0.5rem;
         }
+        /* Map wrapper & Radar overlay controls */
+        .map-wrap {
+            position: relative;
+            width: 100%;
+            margin-bottom: 1.5rem;
+        }
+        .map-wrap #map {
+            margin-bottom: 0;
+        }
+        .radar-controls {
+            position: absolute;
+            left: 10px;
+            bottom: 10px;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 0.3rem 0.45rem;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+            font-size: 0.8rem;
+        }
+        .radar-controls button {
+            padding: 0.25rem 0.55rem !important;
+            font-size: 0.78rem !important;
+            font-weight: 600 !important;
+            border-radius: 5px !important;
+            border: 1px solid #cbd5e1 !important;
+            background: #f8fafc !important;
+            color: #0f172a !important;
+            cursor: pointer;
+            line-height: 1.2 !important;
+            white-space: nowrap;
+        }
+        .radar-controls button.active {
+            background: #1d4ed8 !important;
+            color: #ffffff !important;
+            border-color: #1d4ed8 !important;
+        }
+        .radar-controls button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .radar-timestamp {
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+            color: #334155;
+            padding: 0 0.25rem;
+            min-width: 58px;
+            text-align: center;
+        }
+
+        /* Floating Stratus AI quick-launcher & drawer */
+        .stratus-fab {
+            position: fixed;
+            right: 18px;
+            bottom: 18px;
+            z-index: 900;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.65rem 1rem !important;
+            border-radius: 999px !important;
+            border: 1px solid #1e40af !important;
+            background: linear-gradient(135deg, #0f172a, #1d4ed8) !important;
+            color: #ffffff !important;
+            font-size: 0.9rem !important;
+            font-weight: 700 !important;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.28);
+            cursor: pointer;
+        }
+        .stratus-fab:hover {
+            filter: brightness(1.08);
+        }
+        .stratus-fab.hidden {
+            display: none !important;
+        }
+
+        .stratus-drawer {
+            position: fixed;
+            right: 18px;
+            bottom: 70px;
+            z-index: 910;
+            width: 340px;
+            max-width: calc(100vw - 24px);
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+            padding: 0.85rem;
+            display: none;
+        }
+        .stratus-drawer.open {
+            display: block;
+        }
+        .stratus-drawer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.55rem;
+        }
+        .stratus-drawer-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .stratus-drawer-close {
+            background: none !important;
+            border: none !important;
+            padding: 0.1rem 0.4rem !important;
+            font-size: 1.1rem !important;
+            color: #64748b !important;
+            cursor: pointer;
+        }
+        .stratus-drawer-row {
+            display: flex;
+            gap: 0.4rem;
+            margin-bottom: 0.55rem;
+        }
+        .stratus-drawer-row input {
+            flex: 1;
+            min-width: 0;
+            padding: 0.5rem 0.65rem;
+            font-size: 0.9rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+        .stratus-drawer-row button {
+            padding: 0.5rem 0.85rem !important;
+            font-size: 0.88rem !important;
+            font-weight: 600 !important;
+            border-radius: 6px !important;
+            border: none !important;
+            background: #1d4ed8 !important;
+            color: #ffffff !important;
+            cursor: pointer;
+        }
+        .stratus-drawer-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+        .stratus-drawer-chips button {
+            padding: 0.25rem 0.55rem !important;
+            font-size: 0.76rem !important;
+            border-radius: 999px !important;
+            border: 1px solid #cbd5e1 !important;
+            background: #f4f6f8 !important;
+            color: #334155 !important;
+            cursor: pointer;
+        }
+        .stratus-drawer-chips button:hover {
+            background: #e0f2fe !important;
+            border-color: #1d4ed8 !important;
+        }
+
+        @media (max-width: 640px) {
+            .stratus-fab {
+                right: 12px;
+                bottom: 12px;
+                padding: 0.55rem 0.85rem !important;
+                font-size: 0.85rem !important;
+            }
+            .stratus-drawer {
+                right: 12px;
+                bottom: 62px;
+            }
+            .stratus-drawer-row input {
+                font-size: 16px !important;
+            }
+        }
         
     </style>
 </head>
@@ -1217,8 +1390,15 @@
 
     <!-- TAB 1: Current (Map + Live Weather) & Next 6 Hours -->
     <div id="tab-current" class="tab-panel active">
-        <p class="map-hint">Click anywhere on the map to pick a location and fetch its forecast.</p>
-        <div id="map"></div>
+        <p class="map-hint">Click anywhere on the map to pick a location and fetch its forecast.</p>       
+        <div class="map-wrap">
+            <div id="map"></div>
+            <div class="radar-controls" aria-label="Precipitation radar controls">
+                <button id="radarToggleBtn" class="active" onclick="toggleRadar()">Radar: On</button>
+                <button id="radarPlayBtn" onclick="toggleRadarPlay()">▶ Loop</button>
+                <span id="radarTimestamp" class="radar-timestamp">Live</span>
+            </div>
+        </div>
 
         <div class="strip-panel" id="stripPanel">
             <div class="strip-header">
@@ -1418,6 +1598,35 @@
         <div id="nlTables"></div>
     </div>
 
+    <!-- Floating Stratus AI Quick-Launcher (visible on all non-AI tabs) -->
+    <div id="stratusDrawer" class="stratus-drawer" role="dialog" aria-label="Quick ask Stratus AI">
+        <div class="stratus-drawer-header">
+            <span class="stratus-drawer-title">Ask Stratus AI</span>
+            <button class="stratus-drawer-close" onclick="toggleStratusDrawer(false)" aria-label="Close">✕</button>
+        </div>
+        <div class="stratus-drawer-row">
+            <input
+                type="text"
+                id="stratusQuickInput"
+                placeholder="Ask about forecasts, history, or alerts..."
+                onkeydown="if (event.key === 'Enter') submitQuickStratus();"
+            >
+            <button onclick="submitQuickStratus()">Ask</button>
+        </div>
+        <div class="stratus-drawer-chips">
+            <button onclick="submitQuickStratus('Any active weather alerts here?')">Alerts here?</button>
+            <button onclick="submitQuickStratus('Will it rain here in the next 5 days?')">5-day rain?</button>
+            <button onclick="submitQuickStratus('Are there any active weather alerts for my favorite cities?')">Favorite alerts</button>
+        </div>
+    </div>
+
+    <button id="stratusFab" class="stratus-fab" onclick="toggleStratusDrawer()" title="Quick ask Stratus AI">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+        </svg>
+        Ask Stratus
+    </button>
+
     <footer class="data-sources-footer">
         <strong>Data Sources</strong>
         <div class="source-list">
@@ -1426,6 +1635,7 @@
             <span><strong>10-Year Normals (2015–2024):</strong> NOAA GSOD (BigQuery Public Datasets)</span>
             <span><strong>Stratus AI:</strong> Gemini on Vertex AI</span>
             <span><strong>Live Alerts (U.S.):</strong> National Weather Service (api.weather.gov)</span>
+            <span><strong>Live Radar (U.S.):</strong> Iowa Environmental Mesonet (NEXRAD)</span>
         </div>
     </footer>
 
@@ -1482,6 +1692,117 @@
         } else {
             document.getElementById("map").innerHTML =
                 '<p style="padding:1rem;color:#666;">Map failed to load. You can still use city search or coordinates above.</p>';
+        }
+
+        // --- Free Live & Animated NEXRAD Radar (IEM) ---
+        const RADAR_FRAMES = [
+            { id: "radar-m50m", suffix: "-m50m", label: "-50m" },
+            { id: "radar-m40m", suffix: "-m40m", label: "-40m" },
+            { id: "radar-m30m", suffix: "-m30m", label: "-30m" },
+            { id: "radar-m20m", suffix: "-m20m", label: "-20m" },
+            { id: "radar-m10m", suffix: "-m10m", label: "-10m" },
+            { id: "radar-live", suffix: "",      label: "Live" }
+        ];
+        let radarEnabled = true;
+        let radarPlaying = false;
+        let radarTimer = null;
+        let radarFrameIdx = RADAR_FRAMES.length - 1; // start on Live
+        let radarAllFramesLoaded = false;
+
+        function ensureRadarLayer(frame) {
+            if (!map || map.getSource(frame.id)) return;
+            const tileUrl = `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913${frame.suffix}/{z}/{x}/{y}.png`;
+            map.addSource(frame.id, {
+                type: "raster",
+                tiles: [tileUrl],
+                tileSize: 256,
+                attribution: "NEXRAD © IEM"
+            });
+
+            // Keep radar below NWS alert polygons if those layers exist
+            const beforeId = map.getLayer("nws-alerts-fill") ? "nws-alerts-fill" : undefined;
+            map.addLayer({
+                id: frame.id,
+                type: "raster",
+                source: frame.id,
+                paint: {
+                    "raster-opacity": 0,
+                    "raster-opacity-transition": { duration: 0 },
+                    "raster-fade-duration": 0
+                }
+            }, beforeId);
+        }
+
+        function renderRadarFrame() {
+            if (!map || !map.isStyleLoaded()) return;
+            RADAR_FRAMES.forEach((frame, idx) => {
+                if (map.getLayer(frame.id)) {
+                    const opacity = (radarEnabled && idx === radarFrameIdx) ? 0.65 : 0;
+                    map.setPaintProperty(frame.id, "raster-opacity", opacity);
+                }
+            });
+            const tsEl = document.getElementById("radarTimestamp");
+            if (tsEl) tsEl.textContent = radarEnabled ? RADAR_FRAMES[radarFrameIdx].label : "Off";
+        }
+
+        function toggleRadar() {
+            radarEnabled = !radarEnabled;
+            const toggleBtn = document.getElementById("radarToggleBtn");
+            const playBtn = document.getElementById("radarPlayBtn");
+
+            if (!radarEnabled && radarPlaying) {
+                toggleRadarPlay();
+            }
+            if (toggleBtn) {
+                toggleBtn.textContent = radarEnabled ? "Radar: On" : "Radar: Off";
+                toggleBtn.classList.toggle("active", radarEnabled);
+            }
+            if (playBtn) playBtn.disabled = !radarEnabled;
+
+            if (radarEnabled) {
+                ensureRadarLayer(RADAR_FRAMES[radarFrameIdx]);
+            }
+            renderRadarFrame();
+        }
+
+        function toggleRadarPlay() {
+            if (!radarEnabled) return;
+            radarPlaying = !radarPlaying;
+            const playBtn = document.getElementById("radarPlayBtn");
+
+            if (radarPlaying) {
+                if (!radarAllFramesLoaded) {
+                    RADAR_FRAMES.forEach(ensureRadarLayer);
+                    radarAllFramesLoaded = true;
+                }
+                if (playBtn) {
+                    playBtn.textContent = "⏸ Pause";
+                    playBtn.classList.add("active");
+                }
+                radarFrameIdx = 0;
+                renderRadarFrame();
+                radarTimer = setInterval(() => {
+                    radarFrameIdx = (radarFrameIdx + 1) % RADAR_FRAMES.length;
+                    renderRadarFrame();
+                }, 700);
+            } else {
+                clearInterval(radarTimer);
+                radarTimer = null;
+                if (playBtn) {
+                    playBtn.textContent = "▶ Loop";
+                    playBtn.classList.remove("active");
+                }
+                radarFrameIdx = RADAR_FRAMES.length - 1;
+                renderRadarFrame();
+            }
+        }
+
+        if (map) {
+            map.on("load", () => {
+                // Load only the live radar frame initially for fast startup
+                ensureRadarLayer(RADAR_FRAMES[RADAR_FRAMES.length - 1]);
+                renderRadarFrame();
+            });
         }
 
         function updateMapPin(lat, lon, shouldFly = true) {
@@ -1748,6 +2069,11 @@
                     if (histPrecipWindChartInstance) setTimeout(() => histPrecipWindChartInstance.resize(), 50);
                 }
             }
+            
+            const fab = document.getElementById("stratusFab");
+            if (fab) fab.classList.toggle("hidden", tabName === "nl-search");
+            if (tabName === "nl-search") toggleStratusDrawer(false);
+            if (tabName !== "current" && radarPlaying) toggleRadarPlay();
         }        
 
         function formatDelta(val, unit, posLabel, negLabel) {
@@ -2084,6 +2410,37 @@
                 if (overlay) overlay.classList.remove("active");
                 btn.disabled = false;
             }
+        }
+
+        function toggleStratusDrawer(forceState) {
+            const drawer = document.getElementById("stratusDrawer");
+            if (!drawer) return;
+            const nextState = typeof forceState === "boolean"
+                ? forceState
+                : !drawer.classList.contains("open");
+            drawer.classList.toggle("open", nextState);
+
+            if (nextState) {
+                const input = document.getElementById("stratusQuickInput");
+                if (input) {
+                    input.placeholder = `Ask about ${currentCityName || "weather"}...`;
+                    input.focus();
+                }
+            }
+        }
+
+        function submitQuickStratus(presetQuery) {
+            const quickInput = document.getElementById("stratusQuickInput");
+            const query = (presetQuery || (quickInput ? quickInput.value : "")).trim();
+            if (!query) return;
+
+            if (quickInput) quickInput.value = "";
+            toggleStratusDrawer(false);
+            switchTab("nl-search");
+
+            const mainInput = document.getElementById("nlQueryInput");
+            if (mainInput) mainInput.value = query;
+            runNlSearch();
         }
 
         async function loadStats() {
