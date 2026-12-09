@@ -1781,7 +1781,7 @@
         }
 
         function renderRadarFrame() {
-            if (!map || !map.isStyleLoaded()) return;
+            if (!map) return;
             RADAR_FRAMES.forEach((frame, idx) => {
                 if (map.getLayer(frame.id)) {
                     const opacity = (radarEnabled && idx === radarFrameIdx) ? 0.65 : 0;
@@ -1845,11 +1845,15 @@
         }
 
         if (map) {
-            map.on("load", () => {
-                // Load only the live radar frame initially for fast startup
+            const initLiveRadar = () => {
                 ensureRadarLayer(RADAR_FRAMES[RADAR_FRAMES.length - 1]);
                 renderRadarFrame();
-            });
+            };
+            if (map.loaded()) {
+                initLiveRadar();
+            } else {
+                map.on("load", initLiveRadar);
+            }
         }
 
         function updateMapPin(lat, lon, shouldFly = true) {
