@@ -1697,13 +1697,6 @@
             console.warn("Could not read saved city:", e);
         }
 
-        const initialSearchInput = document.getElementById("citySearch");
-        if (initialSearchInput) {
-            initialSearchInput.value = (typeof formatShortCity === "function")
-                ? formatShortCity(currentCityName)
-                : currentCityName;
-        }
-
         let histTempChartInstance = null;
         let histPrecipWindChartInstance = null;
         let histLoadedKey = null;
@@ -3161,6 +3154,7 @@
                 loadStats();
             }
         });
+        
 
         async function loadFavorites() {
             try {
@@ -3314,6 +3308,11 @@
             } catch (err) {
                 alert(`Failed to remove favorite: ${err.message}`);
             }
+        }
+
+        const initialSearchInput = document.getElementById("citySearch");
+        if (initialSearchInput) {
+            initialSearchInput.value = formatShortCity(currentCityName);
         }
 
         loadFavorites();
