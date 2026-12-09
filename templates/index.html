@@ -2087,19 +2087,12 @@
         }
 
         async function loadStats() {
-            const parsedLat = parseFloat(lat);
-            const parsedLon = parseFloat(lon);
-            if (!isNaN(parsedLat) && !isNaN(parsedLon)) {
-                updateMapPin(parsedLat, parsedLon, true);
-                loadCurrentMapWeather(parsedLat, parsedLon);
-                loadLiveAlerts(parsedLat, parsedLon);
-            }
-
             const overlay = document.getElementById("loadingOverlay");
             const fetchBtn = document.getElementById("fetchBtn");
 
             updateMapPin(currentLat, currentLon, true);
             loadCurrentMapWeather(currentLat, currentLon);
+            loadLiveAlerts(currentLat, currentLon);
 
             if (document.getElementById("tab-historical").classList.contains("active")) {
                 loadHistoricalStats(currentLat, currentLon, currentCityName);
