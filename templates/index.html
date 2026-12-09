@@ -1282,6 +1282,28 @@
             }
         }
         
+        /* 6-Hour Rain & Wind Sparkline */
+        .sparkline-wrap {
+            margin-top: 0.85rem;
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 0.65rem 0.85rem 0.5rem;
+        }
+        .sparkline-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.35rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #334155;
+        }
+        .sparkline-canvas-box {
+            position: relative;
+            width: 100%;
+            height: 145px;
+        }
     </style>
 </head>
 <body>
@@ -1407,6 +1429,15 @@
             </div>
             <div class="strip-grid" id="sixHourStrip">
                 <div class="strip-tile">Loading...</div>
+            </div>
+            <div class="sparkline-wrap">
+                <div class="sparkline-header">
+                    <span>6-Hour Rain &amp; Wind Trend</span>
+                    <span style="font-weight: 400; color: #64748b;">Bars: Precip (in/hr) · Lines: Wind (mph)</span>
+                </div>
+                <div class="sparkline-canvas-box">
+                    <canvas id="sixHourSparkChart"></canvas>
+                </div>
             </div>
         </div>
     </div>
@@ -1640,20 +1671,43 @@
     </footer>
 
     <script>
+        
         let chartInstance = null;        
         let precipWindChartInstance = null;
+        let sixHourSparkChartInstance = null;
         let map = null;
         let marker = null;
         let mapPopup = null;
 
+        const LAST_CITY_KEY = "weathernext_last_city";
         let currentLat = 34.9854;
         let currentLon = -80.5495;
         let currentCityName = "Monroe, NC";
         let favorites = [];
+        let lastLoadedAt = 0;
+
+        try {
+            const saved = JSON.parse(localStorage.getItem(LAST_CITY_KEY) || "null");
+            if (saved && typeof saved.lat === "number" && typeof saved.lon === "number" && saved.name) {
+                currentLat = saved.lat;
+                currentLon = saved.lon;
+                currentCityName = saved.name;
+            }
+        } catch (e) {
+            console.warn("Could not read saved city:", e);
+        }
+
+        const initialSearchInput = document.getElementById("citySearch");
+        if (initialSearchInput) {
+            initialSearchInput.value = (typeof formatShortCity === "function")
+                ? formatShortCity(currentCityName)
+                : currentCityName;
+        }
 
         let histTempChartInstance = null;
         let histPrecipWindChartInstance = null;
         let histLoadedKey = null;
+        
 
         if (typeof maplibregl !== "undefined") {
             map = new maplibregl.Map({
@@ -2053,8 +2107,9 @@
             document.getElementById(`tab-${tabName}`).classList.add("active");
             document.getElementById(`btn-tab-${tabName}`).classList.add("active");
 
-            if (tabName === "current" && map) {
-                setTimeout(() => map.resize(), 50);
+            if (tabName === "current") {
+                if (map) setTimeout(() => map.resize(), 50);
+                if (sixHourSparkChartInstance) setTimeout(() => sixHourSparkChartInstance.resize(), 50);
             }
             if (tabName === "five-day") {
                 if (chartInstance) setTimeout(() => chartInstance.resize(), 50);
@@ -2069,7 +2124,7 @@
                     if (histPrecipWindChartInstance) setTimeout(() => histPrecipWindChartInstance.resize(), 50);
                 }
             }
-            
+
             const fab = document.getElementById("stratusFab");
             if (fab) fab.classList.toggle("hidden", tabName === "nl-search");
             if (tabName === "nl-search") toggleStratusDrawer(false);
@@ -2443,15 +2498,33 @@
             runNlSearch();
         }
 
+        document.addEventListener("visibilitychange", () => {
+            const staleMs = 15 * 60 * 1000; // 15 minutes
+            if (document.visibilityState === "visible" && Date.now() - lastLoadedAt > staleMs) {
+                loadStats();
+            }
+        });
+        
+        
+
         async function loadStats() {
             const overlay = document.getElementById("loadingOverlay");
             const fetchBtn = document.getElementById("fetchBtn");
+
+            lastLoadedAt = Date.now();
+            try {
+                localStorage.setItem(LAST_CITY_KEY, JSON.stringify({
+                    name: currentCityName,
+                    lat: currentLat,
+                    lon: currentLon
+                }));
+            } catch (e) {}
 
             updateMapPin(currentLat, currentLon, true);
             loadCurrentMapWeather(currentLat, currentLon);
             loadLiveAlerts(currentLat, currentLon);
 
-            if (document.getElementById("tab-historical").classList.contains("active")) {
+            if (document.getElementById("tab-historical")?.classList.contains("active")) {
                 loadHistoricalStats(currentLat, currentLon, currentCityName);
             }
 
@@ -2459,8 +2532,14 @@
             if (fetchBtn) fetchBtn.disabled = true;
 
             try {
-                const res = await fetch(`/api/weather-stats?lat=${currentLat}&lon=${currentLon}&hours=120`);
-                // ... keep the rest of your existing loadStats() code unchanged ...
+                const res = await fetch(
+                    `/api/weather-stats?lat=${currentLat}&lon=${currentLon}`,
+                    { cache: "no-store" }
+                );
+                if (res.status === 401) {
+                    window.location.href = "/login";
+                    return;
+                }
                 const payload = await res.json();
 
                 if (!res.ok) {
@@ -2551,6 +2630,131 @@
                             </div>
                         `;
                     }).join("");
+
+                    const sparkLabels = nextSix.map(slot => hourOnlyFmt.format(new Date(slot.forecast_time)));
+                    const sparkCanvas = document.getElementById("sixHourSparkChart");
+
+                    if (sparkCanvas) {
+                        if (sixHourSparkChartInstance) sixHourSparkChartInstance.destroy();
+
+                        sixHourSparkChartInstance = new Chart(sparkCanvas, {
+                            type: "bar",
+                            data: {
+                                labels: sparkLabels,
+                                datasets: [
+                                    {
+                                        type: "bar",
+                                        label: "Mean Precip (in/hr)",
+                                        data: nextSix.map(d => d.precip_1hr_in ?? 0),
+                                        backgroundColor: "rgba(37, 99, 235, 0.78)",
+                                        borderColor: "rgb(37, 99, 235)",
+                                        borderWidth: 1,
+                                        borderRadius: 3,
+                                        yAxisID: "yPrecip",
+                                        grouped: false,
+                                        order: 3
+                                    },
+                                    {
+                                        type: "bar",
+                                        label: "Precip 90th Pct (in/hr)",
+                                        data: nextSix.map(d => d.precip_p90_in ?? 0),
+                                        backgroundColor: "rgba(147, 197, 253, 0.45)",
+                                        borderColor: "rgba(59, 130, 246, 0.5)",
+                                        borderWidth: 1,
+                                        borderRadius: 3,
+                                        yAxisID: "yPrecip",
+                                        grouped: false,
+                                        order: 4
+                                    },
+                                    {
+                                        type: "line",
+                                        label: "Mean Wind (mph)",
+                                        data: nextSix.map(d => d.wind_speed_mph ?? 0),
+                                        borderColor: "rgb(234, 88, 12)",
+                                        backgroundColor: "rgb(234, 88, 12)",
+                                        borderWidth: 2,
+                                        tension: 0.3,
+                                        pointRadius: 2.5,
+                                        fill: false,
+                                        yAxisID: "yWind",
+                                        order: 1
+                                    },
+                                    {
+                                        type: "line",
+                                        label: "Wind 90th Pct (mph)",
+                                        data: nextSix.map(d => d.wind_p90_mph ?? 0),
+                                        borderColor: "rgba(234, 88, 12, 0.55)",
+                                        borderWidth: 1.5,
+                                        borderDash: [4, 3],
+                                        tension: 0.3,
+                                        pointRadius: 0,
+                                        fill: false,
+                                        yAxisID: "yWind",
+                                        order: 2
+                                    }
+                                ]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                interaction: {
+                                    mode: "index",
+                                    intersect: false
+                                },
+                                plugins: {
+                                    legend: {
+                                        display: true,
+                                        position: "bottom",
+                                        labels: {
+                                            boxWidth: 10,
+                                            padding: 8,
+                                            font: { size: 11 }
+                                        }
+                                    },
+                                    tooltip: {
+                                        callbacks: {
+                                            label: (ctx) => {
+                                                const slot = nextSix[ctx.dataIndex];
+                                                const val = ctx.parsed.y;
+                                                if (ctx.dataset.label === "Mean Precip (in/hr)") {
+                                                    return `Mean Precip: ${val.toFixed(3)} in (${slot.precip_prob_pct ?? 0}% chance)`;
+                                                }
+                                                if (ctx.dataset.label === "Precip 90th Pct (in/hr)") {
+                                                    return `90th Pct Precip: ${val.toFixed(3)} in`;
+                                                }
+                                                if (ctx.dataset.label === "Mean Wind (mph)") {
+                                                    const dir = slot.wind_dir_cardinal ? ` ${slot.wind_dir_cardinal}` : "";
+                                                    return `Mean Wind: ${val.toFixed(1)} mph${dir}`;
+                                                }
+                                                return `90th Pct Wind: ${val.toFixed(1)} mph`;
+                                            }
+                                        }
+                                    }
+                                },
+                                scales: {
+                                    x: {
+                                        grid: { display: false },
+                                        ticks: { font: { size: 11 } }
+                                    },
+                                    yPrecip: {
+                                        type: "linear",
+                                        position: "left",
+                                        beginAtZero: true,
+                                        suggestedMax: 0.1,
+                                        ticks: { maxTicksLimit: 4, font: { size: 10 } }
+                                    },
+                                    yWind: {
+                                        type: "linear",
+                                        position: "right",
+                                        beginAtZero: true,
+                                        suggestedMax: 15,
+                                        grid: { drawOnChartArea: false },
+                                        ticks: { maxTicksLimit: 4, font: { size: 10 } }
+                                    }
+                                }
+                            }
+                        });
+                    }
                 }
 
                 // Build the 5-day daily forecast strip grouped by local calendar day
@@ -2948,6 +3152,13 @@
         document.addEventListener("click", (e) => {
             if (!e.target.closest(".search-wrap")) {
                 cityResults.style.display = "none";
+            }
+        });
+
+        document.addEventListener("visibilitychange", () => {
+            const staleMs = 15 * 60 * 1000; // 15 minutes
+            if (document.visibilityState === "visible" && Date.now() - lastLoadedAt > staleMs) {
+                loadStats();
             }
         });
 
