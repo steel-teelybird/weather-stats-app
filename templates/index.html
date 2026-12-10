@@ -2092,15 +2092,6 @@
         </div>
     </div>
 
-        <div id="aiThread" class="ai-thread"></div>
-        <div id="nlSources" class="nl-sources"></div>
-        <div id="nlAnswer" class="nl-answer-card" style="display:none;"></div>
-        <div id="nlUsage" class="nl-usage-bar"></div>
-        <div id="nlTables"></div>
-    </div> 
-    
-    
-
     <footer class="data-sources-footer">
         <strong>Data Sources</strong>
         <div class="source-list">
@@ -2582,6 +2573,8 @@
                 }
             }
             if (tabName === "notebook") {
+                const hubResp = document.getElementById("hubResponse");
+                if (hubResp) hubResp.style.display = "none"; // or hubResp.classList.remove("active")
                 loadNotebook();
             }
 
