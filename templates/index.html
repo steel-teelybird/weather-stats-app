@@ -1512,6 +1512,41 @@
             width: 100%;
             height: 145px;
         }
+        /* Fix city search dropdown text color & positioning inside dark Command Hub */
+        .stratus-hub .search-wrap {
+            position: relative;
+        }
+        .stratus-hub #cityResults {
+            background: #ffffff !important;
+            color: #0f172a !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 8px !important;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.25) !important;
+            z-index: 200 !important;
+        }
+        .stratus-hub #cityResults li {
+            color: #0f172a !important;
+            background: #ffffff !important;
+            font-size: 0.92rem !important;
+            padding: 0.55rem 0.75rem !important;
+            cursor: pointer;
+        }
+        .stratus-hub #cityResults li:hover {
+            background: #eff6ff !important;
+            color: #1d4ed8 !important;
+        }
+
+        /* Fix white background overriding the Stratus AI input */
+        .hub-ai-box input#hubQueryInput {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            color: #ffffff !important;
+            font-size: 0.98rem !important;
+        }
+        .hub-ai-box input#hubQueryInput::placeholder {
+            color: #94a3b8 !important;
+        }
     </style>
 </head>
 <body>
@@ -1861,36 +1896,7 @@
         <div id="nlAnswer" class="nl-answer-card" style="display:none;"></div>
         <div id="nlUsage" class="nl-usage-bar"></div>
         <div id="nlTables"></div>
-    </div>
-
-    <!-- Floating Stratus AI Quick-Launcher (visible on all non-AI tabs) -->
-    <div id="stratusDrawer" class="stratus-drawer" role="dialog" aria-label="Quick ask Stratus AI">
-        <div class="stratus-drawer-header">
-            <span class="stratus-drawer-title">Ask Stratus AI</span>
-            <button class="stratus-drawer-close" onclick="toggleStratusDrawer(false)" aria-label="Close">✕</button>
-        </div>
-        <div class="stratus-drawer-row">
-            <input
-                type="text"
-                id="stratusQuickInput"
-                placeholder="Ask about forecasts, history, or alerts..."
-                onkeydown="if (event.key === 'Enter') submitQuickStratus();"
-            >
-            <button onclick="submitQuickStratus()">Ask</button>
-        </div>
-        <div class="stratus-drawer-chips">
-            <button onclick="submitQuickStratus('Any active weather alerts here?')">Alerts here?</button>
-            <button onclick="submitQuickStratus('Will it rain here in the next 5 days?')">5-day rain?</button>
-            <button onclick="submitQuickStratus('Are there any active weather alerts for my favorite cities?')">Favorite alerts</button>
-        </div>
-    </div>
-
-    <button id="stratusFab" class="stratus-fab" onclick="toggleStratusDrawer()" title="Quick ask Stratus AI">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
-        </svg>
-        Ask Stratus
-    </button>
+    </div>    
 
     <footer class="data-sources-footer">
         <strong>Data Sources</strong>
@@ -3562,44 +3568,69 @@
         }
 
         function renderFavorites() {
-            const select = document.getElementById("favSelect");
-            const toggleBtn = document.getElementById("favToggleBtn");
-
+            const bar = document.getElementById("favoritesBar");
+            const favBtn = document.getElementById("favBtn");
             const isAlreadySaved = favorites.some(
                 f => f.name.toLowerCase() === currentCityName.toLowerCase()
             );
 
-            if (toggleBtn) {
+            if (favBtn) {
                 if (isAlreadySaved) {
-                    toggleBtn.textContent = "★ Saved";
-                    toggleBtn.classList.add("is-saved");
-                    toggleBtn.disabled = false;
-                    toggleBtn.title = "Click to remove from favorites";
+                    favBtn.textContent = "★ Saved";
+                    favBtn.disabled = true;
                 } else if (favorites.length >= 10) {
-                    toggleBtn.textContent = "★ Full (10/10)";
-                    toggleBtn.classList.remove("is-saved");
-                    toggleBtn.disabled = true;
-                    toggleBtn.title = "Maximum 10 favorites reached";
+                    favBtn.textContent = "★ Full (10/10)";
+                    favBtn.disabled = true;
                 } else {
-                    toggleBtn.textContent = "☆ Save";
-                    toggleBtn.classList.remove("is-saved");
-                    toggleBtn.disabled = false;
-                    toggleBtn.title = "Save current city to favorites";
+                    favBtn.textContent = "★ Add Favorite";
+                    favBtn.disabled = false;
                 }
             }
 
-            if (select) {
-                select.innerHTML = `<option value="">★ Favorites (${favorites.length}/10)</option>`;
-                favorites.forEach((fav, idx) => {
-                    const opt = document.createElement("option");
-                    opt.value = idx;
-                    opt.textContent = `★ ${formatShortCity(fav.name)}`;
-                    if (fav.name.toLowerCase() === currentCityName.toLowerCase()) {
-                        opt.selected = true;
-                    }
-                    select.appendChild(opt);
-                });
+            if (!bar) return;
+            bar.innerHTML = `<span class="favorites-label">Favorites (${favorites.length}/10):</span>`;
+
+            if (favorites.length === 0) {
+                const empty = document.createElement("span");
+                empty.style.cssText = "color:#94a3b8; font-size:0.8rem;";
+                empty.textContent = "Search or click a city, then click ★ Add Favorite.";
+                bar.appendChild(empty);
+                return;
             }
+
+            favorites.forEach(fav => {
+                const chip = document.createElement("div");
+                chip.className = "fav-chip" + (
+                    fav.name.toLowerCase() === currentCityName.toLowerCase() ? " active" : ""
+                );
+
+                const label = document.createElement("span");
+                label.textContent = (typeof formatShortCity === "function")
+                    ? formatShortCity(fav.name)
+                    : fav.name;
+                label.onclick = () => {
+                    currentLat = fav.lat;
+                    currentLon = fav.lon;
+                    currentCityName = fav.name;
+                    const searchEl = document.getElementById("citySearch");
+                    if (searchEl) searchEl.value = label.textContent;
+                    renderFavorites();
+                    loadStats();
+                };
+
+                const removeBtn = document.createElement("button");
+                removeBtn.className = "fav-remove";
+                removeBtn.title = `Remove ${fav.name}`;
+                removeBtn.textContent = "×";
+                removeBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    removeFavorite(fav.name);
+                };
+
+                chip.appendChild(label);
+                chip.appendChild(removeBtn);
+                bar.appendChild(chip);
+            });
         }
 
         function selectFavoriteDropdown() {
