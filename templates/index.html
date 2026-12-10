@@ -1745,6 +1745,23 @@
                 grid-template-columns: repeat(2, 1fr) !important;
             }
         }
+        .nb-btn-del {
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            padding: 0.35rem 0.75rem !important;
+            font-size: 0.82rem !important;
+            font-weight: 700 !important;
+            border-radius: 6px !important;
+            background: #fee2e2 !important;
+            color: #b91c1c !important;
+            border: 1px solid #f87171 !important;
+            cursor: pointer !important;
+            flex-shrink: 0;
+        }
+        .nb-btn-del:hover {
+            background: #fecaca !important;
+        }
     </style>
 </head>
 <body>
@@ -4137,7 +4154,7 @@
                                 </h3>
                                 <div class="nb-meta">${e.city || "Unknown location"} · ${dt}</div>
                             </div>
-                            <button class="hub-link-btn nb-btn-del" onclick="deleteNotebookEntry('${e.id}')">Delete</button>
+                            <button type="button" class="nb-btn-del" onclick="deleteNotebookEntry('${e.id}')">✕ Delete</button>
                         </div>
 
                         ${sourcesHtml ? `<div class="nl-sources">${sourcesHtml}</div>` : ""}
@@ -4149,7 +4166,7 @@
 
                         <div class="nb-notes-box">
                             <textarea id="nb-note-${e.id}" placeholder="Add personal weather notes (e.g., storm damage, travel impact)...">${(e.notes || "").replace(/</g, "&lt;")}</textarea>
-                            <button class="hub-link-btn" onclick="saveNotebookNote('${e.id}')">Save Note</button>
+                            <button type="button" class="nb-btn-save" onclick="saveNotebookNote('${e.id}')">Save Note</button>
                         </div>
                     </article>
                 `;

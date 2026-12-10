@@ -381,18 +381,24 @@ def admin_update_role():
     return redirect(url_for("admin_panel"))
 
 
+def _delete_user_notebook(username):
+    for doc in _notebook_ref(username).stream():
+        doc.reference.delete()
+
+
 @app.route("/admin/delete-user", methods=["POST"])
 @login_required
 @admin_required
 def admin_delete_user():
     target_user = request.form.get("username", "").strip()
 
-    if target_user in ("scott", session.get("user")):
+    if not target_user or target_user in ("scott", session.get("user")):
         flash("You cannot delete 'scott' or your own active account.", "error")
         return redirect(url_for("admin_panel"))
 
+    _delete_user_notebook(target_user)
     users_ref.document(target_user).delete()
-    flash(f"Deleted user '{target_user}'.", "success")
+    flash(f"Deleted user '{target_user}' and their notebook entries.", "success")
     return redirect(url_for("admin_panel"))
 
 
