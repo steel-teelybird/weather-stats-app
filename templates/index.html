@@ -2131,7 +2131,13 @@
             </div>
             <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
                 <input type="text" id="nbSearchInput" class="nb-search" placeholder="Filter by city, prompt, or note..." oninput="renderNotebook()">
-                <button class="btn-primary" onclick="saveDaySnapshot()">📸 Snapshot Today</button>
+                <button class="btn-primary" onclick="saveDaySnapshot()" style="display:inline-flex; align-items:center; gap:0.4rem;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                        <circle cx="12" cy="13" r="4"/>
+                    </svg>
+                    Snapshot Today
+                </button>
             </div>
         </div>
         <div id="notebookList" class="nb-list">
@@ -3999,12 +4005,95 @@
                 ctx.fillRect(0, 0, off.width, off.height);
                 ctx.drawImage(srcCanvas, 0, 0, off.width, off.height);
 
+                // Overlay the blue pin & Open-Meteo "NOW" badge onto the snapshot
+                if (typeof currentLat === "number" && typeof currentLon === "number") {
+                    const pt = map.project([currentLon, currentLat]);
+                    const sx = off.width / (srcCanvas.clientWidth || srcCanvas.width);
+                    const sy = off.height / (srcCanvas.clientHeight || srcCanvas.height);
+                    const px = pt.x * sx;
+                    const py = pt.y * sy;
+
+                    // 1. Draw blue map pin
+                    ctx.save();
+                    ctx.fillStyle = "#1a73e8";
+                    ctx.strokeStyle = "#ffffff";
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(px, py - 12, 8, Math.PI, 0, false);
+                    ctx.lineTo(px, py);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = "#ffffff";
+                    ctx.beginPath();
+                    ctx.arc(px, py - 12, 3, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // 2. Draw Open-Meteo live weather pill above the pin
+                    if (lastCurrentWx && lastCurrentWx.temperature_2m != null) {
+                        const c = lastCurrentWx;
+                        const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+                        const cardinal = dirs[Math.round((c.wind_direction_10m || 0) / 45) % 8];
+                        const tempTxt = `${Number(c.temperature_2m).toFixed(0)}°F`;
+                        const metaTxt = `${Number(c.precipitation || 0).toFixed(2)} in  ·  ${Number(c.wind_speed_10m || 0).toFixed(0)} mph ${cardinal}`;
+
+                        ctx.font = "700 11px system-ui, sans-serif";
+                        const tagW = 36;
+                        ctx.font = "700 14px system-ui, sans-serif";
+                        const tempW = ctx.measureText(tempTxt).width;
+                        ctx.font = "500 12px system-ui, sans-serif";
+                        const metaW = ctx.measureText(metaTxt).width;
+
+                        const boxW = Math.ceil(tagW + tempW + metaW + 34);
+                        const boxH = 30;
+                        const boxX = Math.max(8, Math.min(off.width - boxW - 8, px - boxW / 2));
+                        const boxY = Math.max(8, py - 28 - boxH);
+
+                        // White card with subtle shadow & border
+                        ctx.shadowColor = "rgba(15, 23, 42, 0.22)";
+                        ctx.shadowBlur = 8;
+                        ctx.shadowOffsetY = 2;
+                        ctx.fillStyle = "#ffffff";
+                        ctx.beginPath();
+                        ctx.roundRect(boxX, boxY, boxW, boxH, 7);
+                        ctx.fill();
+
+                        ctx.shadowColor = "transparent";
+                        ctx.strokeStyle = "#cbd5e1";
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+
+                        // "NOW" pill
+                        ctx.fillStyle = "#e0f2fe";
+                        ctx.beginPath();
+                        ctx.roundRect(boxX + 8, boxY + 6, tagW, 18, 4);
+                        ctx.fill();
+
+                        ctx.fillStyle = "#0369a1";
+                        ctx.font = "700 10px system-ui, sans-serif";
+                        ctx.textBaseline = "middle";
+                        ctx.fillText("NOW", boxX + 14, boxY + 15.5);
+
+                        // Temperature
+                        ctx.fillStyle = "#0f172a";
+                        ctx.font = "700 14px system-ui, sans-serif";
+                        ctx.fillText(tempTxt, boxX + 8 + tagW + 8, boxY + 15.5);
+
+                        // Precip & Wind
+                        ctx.fillStyle = "#334155";
+                        ctx.font = "500 12px system-ui, sans-serif";
+                        ctx.fillText(metaTxt, boxX + 8 + tagW + 8 + tempW + 10, boxY + 15.5);
+                    }
+                    ctx.restore();
+                }
+
                 const frame = (typeof RADAR_FRAMES !== "undefined" && RADAR_FRAMES[radarFrameIdx])
                     ? RADAR_FRAMES[radarFrameIdx].label
                     : "Live";
                 const center = map.getCenter();
                 return {
-                    image: off.toDataURL("image/jpeg", 0.72),
+                    image: off.toDataURL("image/jpeg", 0.78),
                     meta: {
                         radar_enabled: !!radarEnabled,
                         radar_frame: radarEnabled ? frame : "Off",
