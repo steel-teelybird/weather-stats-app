@@ -2324,6 +2324,10 @@
         const boltSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`;
 
         function getWeatherSvg(slot) {
+            // High severe weather risk (storm / lightning)
+            if ((slot.severe_prob_pct || 0) >= 50) {
+                return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/></svg>`;
+            }     
             // Heavy rain or snow
             if (slot.precip_prob_pct >= 50) {
                 if (slot.temp_mean_f <= 32) {
@@ -2344,10 +2348,6 @@
             // Clear / Sunny
             return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
         
-            // High severe weather risk (storm / lightning)
-            if ((slot.severe_prob_pct || 0) >= 50) {
-                return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/></svg>`;
-            }        
         }
 
         function getWindArrowSvg(deg) {
@@ -2485,7 +2485,7 @@
 
                 const data = await res.json();
                 const alerts = data.alerts || [];
-                lastLiveAlerts = payload.alerts || []
+                lastLiveAlerts = alerts;
                 updateMapAlertPolygons(alerts);
 
                 if (data.coverage === "outside_us") {
@@ -2574,10 +2574,9 @@
             }
             if (tabName === "notebook") {
                 const hubResp = document.getElementById("hubResponse");
-                if (hubResp) hubResp.style.display = "none"; // or hubResp.classList.remove("active")
+                if (hubResp) hubResp.classList.remove("open");
                 loadNotebook();
             }
-
             const fab = document.getElementById("stratusFab");
             if (fab) fab.classList.toggle("hidden", tabName === "nl-search");
             if (tabName === "nl-search") toggleStratusDrawer(false);
@@ -3086,12 +3085,12 @@
             runNlSearch();
         }
 
-        document.addEventListener("visibilitychange", () => {
-            const staleMs = 15 * 60 * 1000; // 15 minutes
-            if (document.visibilityState === "visible" && Date.now() - lastLoadedAt > staleMs) {
-                loadStats();
-            }
-        });
+        // document.addEventListener("visibilitychange", () => {
+        //     const staleMs = 15 * 60 * 1000; // 15 minutes
+        //     if (document.visibilityState === "visible" && Date.now() - lastLoadedAt > staleMs) {
+        //         loadStats();
+        //     }
+        // });
         
         
 
