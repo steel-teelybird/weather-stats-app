@@ -4166,26 +4166,54 @@
 
                         <div class="nb-notes-box">
                             <textarea id="nb-note-${e.id}" placeholder="Add personal weather notes (e.g., storm damage, travel impact)...">${(e.notes || "").replace(/</g, "&lt;")}</textarea>
-                            <button type="button" class="nb-btn-save" onclick="saveNotebookNote('${e.id}')">Save Note</button>
+                            <button type="button" class="hub-link-btn" onclick="saveNotebookNote('${e.id}', this)">Save Note</button>
                         </div>
                     </article>
                 `;
             }).join("");
         }
 
-        async function saveNotebookNote(entryId) {
+        async function saveNotebookNote(entryId, btnEl) {
             const el = document.getElementById(`nb-note-${entryId}`);
             if (!el) return;
-            const res = await fetch(`/api/notebook/${entryId}`, {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ notes: el.value })
-            });
-            if (res.ok) {
+
+            const prevLabel = btnEl ? btnEl.textContent : "Save Note";
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.textContent = "Saving...";
+            }
+
+            try {
+                const res = await fetch(`/api/notebook/${encodeURIComponent(entryId)}`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ notes: el.value })
+                });
+
+                if (res.status === 401) {
+                    window.location.href = "/login";
+                    return;
+                }
+
+                if (!res.ok) {
+                    const errText = await res.text();
+                    alert(`Save Note failed (${res.status}): ${errText.slice(0, 180)}`);
+                    if (btnEl) btnEl.textContent = prevLabel;
+                    return;
+                }
+
                 const entry = notebookEntries.find(e => e.id === entryId);
                 if (entry) entry.notes = el.value;
-            } else {
-                alert("Failed to save note.");
+
+                if (btnEl) {
+                    btnEl.textContent = "✓ Saved";
+                    setTimeout(() => { btnEl.textContent = prevLabel; }, 1800);
+                }
+            } catch (err) {
+                alert(`Save Note request error: ${err.message}`);
+                if (btnEl) btnEl.textContent = prevLabel;
+            } finally {
+                if (btnEl) btnEl.disabled = false;
             }
         }
 
