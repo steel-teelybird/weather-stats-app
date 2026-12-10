@@ -1762,6 +1762,33 @@
         .nb-btn-del:hover {
             background: #fecaca !important;
         }
+        /* Clean icon alignment & button hierarchy for Save / Hide controls */
+        .hub-link-btn {
+            display: inline-flex !important;
+            align-items: center;
+            gap: 0.35rem;
+            line-height: 1.2;
+        }
+        .hub-link-btn:hover {
+            background: #dbeafe !important;
+        }
+        .hub-btn-primary {
+            background: #1d4ed8 !important;
+            color: #ffffff !important;
+            border-color: #1d4ed8 !important;
+        }
+        .hub-btn-primary:hover {
+            background: #1e40af !important;
+        }
+        .hub-btn-hide {
+            background: #f8fafc !important;
+            color: #475569 !important;
+            border-color: #cbd5e1 !important;
+        }
+        .hub-btn-hide:hover {
+            background: #f1f5f9 !important;
+            color: #0f172a !important;
+        }
     </style>
 </head>
 <body>
@@ -1830,7 +1857,13 @@
                 </div>
                 <button id="favBtn" class="hub-chip" onclick="addCurrentFavorite()">★ Add Favorite</button>
                 <button id="fetchBtn" class="hub-chip" onclick="loadStats()">↻ Refresh</button>
-                <button id="snapshotBtn" class="hub-chip" onclick="saveDaySnapshot()">📸 Snapshot Day</button>
+                <button id="snapshotBtn" class="hub-chip" onclick="saveDaySnapshot()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                    <circle cx="12" cy="13" r="4"/>
+                </svg>
+    Snapshot Day
+</button>
             </div>
         </div>
 
@@ -1859,15 +1892,25 @@
         </div>
 
         <!-- Inline AI Answer Drawer -->
-        <div id="hubResponse" class="hub-response">
-            <div class="hub-response-head">
-                <div id="hubSources" class="nl-sources" style="margin-bottom:0;"></div>
-                <div class="hub-response-actions">
-                    <button class="hub-link-btn" onclick="document.getElementById('hubResponse').classList.remove('open')">✕ Hide</button>
-                    <button class="hub-link-btn" onclick="savePromptToNotebook(true)">📓 Save + Radar</button>
-                    <button class="hub-link-btn" onclick="savePromptToNotebook(false)">📓 Save Prompt</button>
-                </div>
-            </div>
+        <div class="hub-response-actions">
+            <button class="hub-link-btn" onclick="savePromptToNotebook(false)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                    <polyline points="17 21 17 13 7 13 7 21"/>
+                    <polyline points="7 3 7 8 15 8"/>
+                </svg>
+                Save Prompt
+            </button>
+            <button class="hub-link-btn hub-btn-primary" onclick="savePromptToNotebook(true)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 12l5-5"/>
+                    <circle cx="12" cy="12" r="2"/>
+                </svg>
+                Save + Radar
+            </button>
+            <button class="hub-link-btn hub-btn-hide" onclick="document.getElementById('hubResponse').classList.remove('open')">✕ Hide</button>
+        </div>
             <div id="hubAnswer" class="ai-turn-a" style="margin-bottom:0.75rem;"></div>
             <div id="hubUsage" class="nl-usage-bar" style="margin-bottom:0.6rem;"></div>
             <div id="hubTables"></div>
