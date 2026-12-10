@@ -1266,6 +1266,214 @@
             border-color: #1d4ed8 !important;
         }
 
+        /* Stratus AI Command Hub (Hero) */
+        .stratus-hub {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1d4ed8 100%);
+            color: #f8fafc;
+            border-radius: 14px;
+            padding: 1.15rem 1.25rem;
+            margin-bottom: 1.25rem;
+            box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
+        }
+        .hub-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 0.85rem;
+        }
+        .hub-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+        .hub-brand h1 {
+            margin: 0;
+            font-size: 1.35rem;
+            color: #ffffff;
+            line-height: 1.15;
+        }
+        .hub-brand p {
+            margin: 0.15rem 0 0;
+            font-size: 0.8rem;
+            color: #cbd5e1;
+        }
+        .hub-location-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+        }
+        .hub-location-controls .search-wrap {
+            margin-bottom: 0;
+            width: 240px;
+            max-width: 100%;
+        }
+        .hub-location-controls #citySearch {
+            background: rgba(255, 255, 255, 0.96);
+            color: #0f172a;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 8px;
+            padding: 0.45rem 0.65rem;
+            font-size: 0.9rem;
+        }
+        .hub-fav-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-bottom: 0.9rem;
+        }
+        .hub-fav-row .favorites-label {
+            color: #cbd5e1;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .hub-fav-row .fav-chip {
+            background: rgba(255, 255, 255, 0.12);
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 999px;
+            padding: 0.22rem 0.65rem;
+            font-size: 0.82rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            cursor: pointer;
+        }
+        .hub-fav-row .fav-chip.active {
+            background: #38bdf8;
+            color: #0f172a;
+            border-color: #7dd3fc;
+            font-weight: 700;
+        }
+        .hub-fav-row .fav-remove {
+            background: none !important;
+            border: none !important;
+            color: inherit !important;
+            padding: 0 0.15rem !important;
+            font-size: 0.95rem !important;
+            cursor: pointer;
+        }
+
+        /* Glowing AI Input */
+        .hub-ai-box {
+            display: flex;
+            gap: 0.5rem;
+            background: rgba(15, 23, 42, 0.55);
+            border: 1.5px solid rgba(125, 211, 252, 0.55);
+            border-radius: 10px;
+            padding: 0.35rem;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+            margin-bottom: 0.65rem;
+        }
+        .hub-ai-box input {
+            flex: 1;
+            min-width: 0;
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-size: 0.98rem;
+            padding: 0.45rem 0.65rem;
+            outline: none;
+        }
+        .hub-ai-box input::placeholder { color: #94a3b8; }
+        .hub-ai-btn {
+            background: linear-gradient(135deg, #38bdf8, #2563eb) !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 8px !important;
+            padding: 0.55rem 1.05rem !important;
+            font-weight: 700 !important;
+            font-size: 0.9rem !important;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .hub-ai-btn:disabled { opacity: 0.6; cursor: wait; }
+
+        .hub-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+        .hub-chip {
+            background: rgba(255, 255, 255, 0.1) !important;
+            color: #e2e8f0 !important;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            border-radius: 999px !important;
+            padding: 0.26rem 0.7rem !important;
+            font-size: 0.78rem !important;
+            cursor: pointer;
+        }
+        .hub-chip:hover {
+            background: rgba(56, 189, 248, 0.25) !important;
+            border-color: #7dd3fc !important;
+        }
+
+        /* Inline Hub Response Drawer */
+        .hub-response {
+            display: none;
+            margin-top: 0.9rem;
+            background: #ffffff;
+            color: #0f172a;
+            border-radius: 10px;
+            padding: 1rem 1.1rem;
+        }
+        .hub-response.open { display: block; }
+        .hub-response-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.6rem;
+        }
+        .hub-response-actions {
+            display: flex;
+            gap: 0.45rem;
+            align-items: center;
+        }
+        .hub-link-btn {
+            background: #eff6ff !important;
+            color: #1d4ed8 !important;
+            border: 1px solid #bfdbfe !important;
+            border-radius: 6px !important;
+            padding: 0.25rem 0.6rem !important;
+            font-size: 0.78rem !important;
+            font-weight: 600 !important;
+            cursor: pointer;
+        }
+
+        /* Stratus AI Tab Thread */
+        .ai-thread {
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            margin-bottom: 1.25rem;
+        }
+        .ai-turn {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 1rem 1.1rem;
+        }
+        .ai-turn-q {
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 0.5rem;
+            font-size: 0.96rem;
+        }
+        .ai-turn-a {
+            white-space: pre-wrap;
+            line-height: 1.55;
+            color: #1e293b;
+        }
+        @media (max-width: 640px) {
+            .hub-ai-box { flex-direction: column; }
+            .hub-ai-box input { font-size: 16px !important; }
+            .hub-location-controls .search-wrap { width: 100%; }
+        }
+
         @media (max-width: 640px) {
             .stratus-fab {
                 right: 12px;
@@ -1329,65 +1537,90 @@
         {% endfor %}
     {% endwith %}
 
-    <div class="page-title">
-        <svg class="title-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stratus Weather Dashboard icon">
-            <defs>
-                <linearGradient id="wxBadgeBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#0f172a"/>
-                    <stop offset="100%" stop-color="#1d4ed8"/>
-                </linearGradient>
-                <linearGradient id="wxFanGrad" x1="31" y1="45" x2="54" y2="45" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.45"/>
-                    <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.12"/>
-                </linearGradient>
-            </defs>
+<!-- STRATUS AI COMMAND HUB -->
+    <section class="stratus-hub" aria-label="Stratus Weather AI Command Hub">
+        <div class="hub-top">
+            <div class="hub-brand">
+                <!-- Reuse your existing inline Stratus SVG icon -->
+                <svg class="title-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stratus Weather AI">
+                    <defs>
+                        <linearGradient id="wxBadgeBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#0f172a"/>
+                            <stop offset="100%" stop-color="#1d4ed8"/>
+                        </linearGradient>
+                        <linearGradient id="wxFanGrad" x1="31" y1="45" x2="54" y2="45" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.45"/>
+                            <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.12"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#wxBadgeBg)"/>
+                    <circle cx="45" cy="18" r="6.5" fill="#fbbf24"/>
+                    <path d="M17 31.5 H41 A6 6 0 0 0 41 19.5 A8.5 8.5 0 0 0 25 16.5 A7.5 7.5 0 0 0 17 31.5 Z" fill="#ffffff"/>
+                    <line x1="15" y1="35" x2="36" y2="35" stroke="#bae6fd" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+                    <rect x="11" y="48" width="3.5" height="7" rx="1" fill="#7dd3fc" opacity="0.65"/>
+                    <rect x="17" y="44" width="3.5" height="11" rx="1" fill="#7dd3fc" opacity="0.8"/>
+                    <rect x="23" y="46" width="3.5" height="9" rx="1" fill="#7dd3fc" opacity="0.95"/>
+                    <line x1="31" y1="39" x2="31" y2="55" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="2 2" opacity="0.45"/>
+                    <path d="M31 46 L53 38.5 L53 52 Z" fill="url(#wxFanGrad)"/>
+                    <polyline points="12.75,47.5 18.75,43.5 24.75,45.5 31,46" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <polyline points="31,46 42,45 52,43" stroke="#fbbf24" stroke-width="2.2" stroke-dasharray="3 2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="31" cy="46" r="2.7" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+                    <circle cx="52" cy="43" r="2.2" fill="#fbbf24"/>
+                </svg>
+                <div>
+                    <h1>Stratus Weather AI</h1>
+                    <p>WeatherNext 3 Ensemble · NOAA 10-Yr Normals · Live NWS Alerts</p>
+                </div>
+            </div>
 
-            <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#wxBadgeBg)"/>
-
-            <circle cx="45" cy="18" r="6.5" fill="#fbbf24"/>
-            <g stroke="#fbbf24" stroke-width="2" stroke-linecap="round">
-                <line x1="45" y1="7.5" x2="45" y2="9.5"/>
-                <line x1="55.5" y1="18" x2="53.5" y2="18"/>
-                <line x1="52.4" y1="10.6" x2="51" y2="12"/>
-                <line x1="52.4" y1="25.4" x2="51" y2="24"/>
-            </g>
-
-            <path d="M17 31.5 H41 A6 6 0 0 0 41 19.5 A8.5 8.5 0 0 0 25 16.5 A7.5 7.5 0 0 0 17 31.5 Z" fill="#ffffff"/>
-            <line x1="15" y1="35" x2="36" y2="35" stroke="#bae6fd" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
-
-            <rect x="11" y="48" width="3.5" height="7" rx="1" fill="#7dd3fc" opacity="0.65"/>
-            <rect x="17" y="44" width="3.5" height="11" rx="1" fill="#7dd3fc" opacity="0.8"/>
-            <rect x="23" y="46" width="3.5" height="9" rx="1" fill="#7dd3fc" opacity="0.95"/>
-
-            <line x1="31" y1="39" x2="31" y2="55" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="2 2" opacity="0.45"/>
-
-            <path d="M31 46 L53 38.5 L53 52 Z" fill="url(#wxFanGrad)"/>
-            <polyline points="12.75,47.5 18.75,43.5 24.75,45.5 31,46" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <polyline points="31,46 42,45 52,43" stroke="#fbbf24" stroke-width="2.2" stroke-dasharray="3 2.5" stroke-linecap="round" stroke-linejoin="round"/>
-
-            <circle cx="31" cy="46" r="2.7" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
-            <circle cx="52" cy="43" r="2.2" fill="#fbbf24"/>
-        </svg>
-        <div class="page-title-text">
-            <h1>Stratus Weather Dashboard</h1>
-            <p class="page-subtitle">Probabilistic Forecasts, Live Observations &amp; 10-Year Climate Normals</p>
-        </div>
-    </div>
-
-    <div class="location-toolbar">
-        <select id="favSelect" aria-label="Favorite cities" onchange="selectFavoriteDropdown()">
-            <option value="">★ Favorites (0/10)</option>
-        </select>
-
-        <div class="search-wrap">
-            <input type="text" id="citySearch" value="Monroe, NC" placeholder="Search city (e.g., Monroe, Denver, Tokyo)..." autocomplete="off">
-            <ul id="cityResults"></ul>
+            <div class="hub-location-controls">
+                <div class="search-wrap">
+                    <input type="text" id="citySearch" placeholder="Search city..." autocomplete="off">
+                    <ul id="cityResults"></ul>
+                </div>
+                <button id="favBtn" class="hub-chip" onclick="addCurrentFavorite()">★ Add Favorite</button>
+                <button id="fetchBtn" class="hub-chip" onclick="loadStats()">↻ Refresh</button>
+            </div>
         </div>
 
-        <button id="favToggleBtn" class="btn-fav" onclick="toggleCurrentFavorite()" title="Save or remove city from favorites">
-            ☆ Save
-        </button>
-    </div> 
+        <!-- Favorite city pills populated by your existing renderFavorites() -->
+        <div id="favoritesBar" class="hub-fav-row">
+            <span class="favorites-label">Favorites:</span>
+        </div>
+
+        <!-- Primary Stratus AI Search Input -->
+        <div class="hub-ai-box">
+            <input
+                type="text"
+                id="hubQueryInput"
+                placeholder="Ask Stratus about forecasts, 30-day normals, or active NWS alerts..."
+                onkeydown="if (event.key === 'Enter') runStratusQuery('hub');"
+            >
+            <button id="hubAskBtn" class="hub-ai-btn" onclick="runStratusQuery('hub')">Ask Stratus</button>
+        </div>
+
+        <div class="hub-chips">
+            <button class="hub-chip" onclick="askStratusPrompt(this.textContent)">Any active weather alerts for my favorite cities?</button>
+            <button class="hub-chip" onclick="askStratusPrompt(this.textContent)">Will it rain here in the next 5 days?</button>
+            <button class="hub-chip" onclick="askStratusPrompt(this.textContent)">Compare the 5-day forecast across my favorite cities</button>
+            <button class="hub-chip" onclick="askStratusPrompt(this.textContent)">Was the past 30 days warmer or wetter than normal?</button>
+            <button class="hub-chip" onclick="askStratusPrompt(this.textContent)">Any severe weather warnings in NC right now?</button>
+        </div>
+
+        <!-- Inline AI Answer Drawer -->
+        <div id="hubResponse" class="hub-response">
+            <div class="hub-response-head">
+                <div id="hubSources" class="nl-sources" style="margin-bottom:0;"></div>
+                <div class="hub-response-actions">
+                    <button class="hub-link-btn" onclick="switchTab('nl-search')">Open Full Thread →</button>
+                    <button class="hub-link-btn" onclick="document.getElementById('hubResponse').classList.remove('open')">✕ Hide</button>
+                </div>
+            </div>
+            <div id="hubAnswer" class="ai-turn-a" style="margin-bottom:0.75rem;"></div>
+            <div id="hubUsage" class="nl-usage-bar" style="margin-bottom:0.6rem;"></div>
+            <div id="hubTables"></div>
+        </div>
+    </section>
 
     <!-- Live NWS Alerts Banner -->
     <div id="liveAlertsBanner" class="alerts-banner"></div>
@@ -1623,6 +1856,7 @@
             </button>
         </div>
 
+        <div id="aiThread" class="ai-thread"></div>
         <div id="nlSources" class="nl-sources"></div>
         <div id="nlAnswer" class="nl-answer-card" style="display:none;"></div>
         <div id="nlUsage" class="nl-usage-bar"></div>
@@ -2349,7 +2583,7 @@
             }
         }
 
-        let sessionTokens = { prompt: 0, output: 0, thoughts: 0, total: 0, queries: 0 };
+        // let sessionTokens = { prompt: 0, output: 0, thoughts: 0, total: 0, queries: 0 };
 
         function askExample(text) {
             document.getElementById("nlQueryInput").value = text.trim();
@@ -2461,6 +2695,131 @@
                 if (loadingText && prevText) loadingText.textContent = prevText;
                 if (overlay) overlay.classList.remove("active");
                 btn.disabled = false;
+            }
+        }
+
+        let sessionTokens = 0;
+
+        function askStratusPrompt(text) {
+            const hubInput = document.getElementById("hubQueryInput");
+            if (hubInput) hubInput.value = text.trim();
+            runStratusQuery("hub");
+        }
+
+        function renderTablesHtml(tables) {
+            return (tables || []).map(tbl => {
+                if (!tbl.rows || !tbl.rows.length) return "";
+                const cols = Object.keys(tbl.rows[0]);
+                const headerHtml = cols.map(c => `<th>${c.replace(/_/g, " ")}</th>`).join("");
+                const bodyHtml = tbl.rows.map(r =>
+                    `<tr>${cols.map(c => `<td>${r[c] ?? "--"}</td>`).join("")}</tr>`
+                ).join("");
+                return `
+                    <details style="margin-bottom: 0.65rem;">
+                        <summary style="cursor:pointer; font-weight:600; margin-bottom:0.4rem;">
+                            View Data: ${tbl.title} (${tbl.rows.length} rows)
+                        </summary>
+                        <div class="table-container">
+                            <table>
+                                <thead><tr>${headerHtml}</tr></thead>
+                                <tbody>${bodyHtml}</tbody>
+                            </table>
+                        </div>
+                    </details>
+                `;
+            }).join("");
+        }
+
+        async function runStratusQuery(source = "hub") {
+            const input = document.getElementById(source === "hub" ? "hubQueryInput" : "nlQueryInput");
+            const btn = document.getElementById(source === "hub" ? "hubAskBtn" : "nlSearchBtn");
+            const query = (input ? input.value : "").trim();
+            if (!query) return;
+
+            const overlay = document.getElementById("loadingOverlay");
+            const loadingText = document.querySelector(".loading-text");
+            const prevText = loadingText ? loadingText.textContent : "";
+
+            if (loadingText) loadingText.textContent = "Stratus AI is querying forecasts, history & live NWS alerts...";
+            if (overlay) overlay.classList.add("active");
+            if (btn) btn.disabled = true;
+
+            try {
+                const res = await fetch("/api/nl-search", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        query,
+                        current_city: currentCityName,
+                        current_lat: currentLat,
+                        current_lon: currentLon,
+                        favorites
+                    })
+                });
+
+                if (res.status === 401) {
+                    window.location.href = "/login";
+                    return;
+                }
+
+                const payload = await res.json();
+                if (!res.ok) {
+                    alert(`Stratus AI Error (${res.status}): ${payload.error || "Unknown error"}`);
+                    return;
+                }
+
+                const sourcesHtml = (payload.sources || []).map(s =>
+                    `<span class="nl-source-badge ${s.tool}">${s.label}</span>`
+                ).join("");
+
+                const u = payload.usage || {};
+                sessionTokens += (u.total_tokens || 0);
+                const usageHtml = u.total_tokens ? `
+                    <span><strong>Model:</strong> ${u.model || "Gemini"}</span>
+                    <span><strong>In:</strong> ${(u.prompt_tokens || 0).toLocaleString()}</span>
+                    <span><strong>Out:</strong> ${(u.output_tokens || 0).toLocaleString()}</span>
+                    ${u.thoughts_tokens ? `<span><strong>Thinking:</strong> ${u.thoughts_tokens.toLocaleString()}</span>` : ""}
+                    <span><strong>Total:</strong> ${u.total_tokens.toLocaleString()}</span>
+                    <span><strong>Session:</strong> ${sessionTokens.toLocaleString()}</span>
+                ` : "";
+
+                const tablesHtml = renderTablesHtml(payload.tables);
+
+                // 1. Update inline Command Hub drawer
+                const hubResp = document.getElementById("hubResponse");
+                if (hubResp) {
+                    document.getElementById("hubSources").innerHTML = sourcesHtml;
+                    document.getElementById("hubAnswer").textContent = payload.answer;
+                    const hubUsage = document.getElementById("hubUsage");
+                    hubUsage.innerHTML = usageHtml;
+                    hubUsage.style.display = usageHtml ? "flex" : "none";
+                    document.getElementById("hubTables").innerHTML = tablesHtml;
+                    hubResp.classList.add("open");
+                }
+
+                // 2. Append to Stratus AI tab conversation thread
+                const thread = document.getElementById("aiThread");
+                if (thread) {
+                    const card = document.createElement("div");
+                    card.className = "ai-turn";
+                    card.innerHTML = `
+                        <div class="ai-turn-q">You (${currentCityName}): ${query.replace(/</g, "&lt;")}</div>
+                        <div class="nl-sources">${sourcesHtml}</div>
+                        <div class="ai-turn-a"></div>
+                        ${usageHtml ? `<div class="nl-usage-bar" style="display:flex; margin-top:0.65rem;">${usageHtml}</div>` : ""}
+                        ${tablesHtml}
+                    `;
+                    card.querySelector(".ai-turn-a").textContent = payload.answer;
+                    thread.prepend(card);
+                }
+
+                if (input) input.value = "";
+            } catch (err) {
+                alert(`Stratus AI request failed: ${err.message}`);
+            } finally {
+                if (loadingText && prevText) loadingText.textContent = prevText;
+                if (overlay) overlay.classList.remove("active");
+                if (btn) btn.disabled = false;
             }
         }
 
