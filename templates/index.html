@@ -1601,6 +1601,150 @@
                 max-width: none !important;
             }
         }
+        /* Stratus Notebook */
+        .nb-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 0.75rem 0.9rem;
+            margin-bottom: 1rem;
+        }
+        .nb-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            align-items: center;
+        }
+        .nb-filter-btn {
+            background: #ffffff;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            border-radius: 999px;
+            padding: 0.3rem 0.75rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .nb-filter-btn.active {
+            background: #1d4ed8;
+            color: #ffffff;
+            border-color: #1d4ed8;
+        }
+        .nb-search {
+            flex: 1 1 200px;
+            max-width: 280px;
+            padding: 0.4rem 0.65rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.88rem;
+        }
+        .nb-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .nb-card {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 1rem 1.1rem;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+        }
+        .nb-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.6rem;
+        }
+        .nb-card-title {
+            margin: 0;
+            font-size: 1.02rem;
+            color: #0f172a;
+        }
+        .nb-meta {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 0.15rem;
+        }
+        .nb-type-badge {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 0.16rem 0.55rem;
+            border-radius: 999px;
+            margin-right: 0.4rem;
+        }
+        .nb-type-badge.ai_prompt { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .nb-type-badge.day_snapshot { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        .nb-radar-wrap {
+            margin: 0.65rem 0;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #f8fafc;
+        }
+        .nb-radar-wrap img {
+            display: block;
+            width: 100%;
+            max-height: 320px;
+            object-fit: cover;
+            cursor: zoom-in;
+        }
+        .nb-radar-caption {
+            padding: 0.35rem 0.65rem;
+            font-size: 0.76rem;
+            color: #475569;
+            background: #f1f5f9;
+            border-top: 1px solid #e2e8f0;
+        }
+        .nb-stats-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin: 0.55rem 0;
+        }
+        .nb-stat-chip {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 0.25rem 0.55rem;
+            font-size: 0.8rem;
+            color: #1e293b;
+        }
+        .nb-notes-box {
+            margin-top: 0.7rem;
+            display: flex;
+            gap: 0.45rem;
+            align-items: flex-start;
+        }
+        .nb-notes-box textarea {
+            flex: 1;
+            min-height: 44px;
+            padding: 0.45rem 0.6rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            resize: vertical;
+        }
+        .nb-btn-del {
+            background: #fee2e2 !important;
+            color: #b91c1c !important;
+            border: 1px solid #fecaca !important;
+        }
+        @media (max-width: 640px) {
+            .tabs-nav {
+                grid-template-columns: repeat(2, 1fr) !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -1669,6 +1813,7 @@
                 </div>
                 <button id="favBtn" class="hub-chip" onclick="addCurrentFavorite()">★ Add Favorite</button>
                 <button id="fetchBtn" class="hub-chip" onclick="loadStats()">↻ Refresh</button>
+                <button id="snapshotBtn" class="hub-chip" onclick="saveDaySnapshot()">📸 Snapshot Day</button>
             </div>
         </div>
 
@@ -1702,6 +1847,8 @@
                 <div id="hubSources" class="nl-sources" style="margin-bottom:0;"></div>
                 <div class="hub-response-actions">
                     <button class="hub-link-btn" onclick="document.getElementById('hubResponse').classList.remove('open')">✕ Hide</button>
+                    <button class="hub-link-btn" onclick="savePromptToNotebook(true)">📓 Save + Radar</button>
+                    <button class="hub-link-btn" onclick="savePromptToNotebook(false)">📓 Save Prompt</button>
                 </div>
             </div>
             <div id="hubAnswer" class="ai-turn-a" style="margin-bottom:0.75rem;"></div>
@@ -1723,6 +1870,9 @@
         </button>
         <button class="tab-btn" id="btn-tab-historical" onclick="switchTab('historical')">
             Historical (30 Days)
+        </button>
+        <button class="tab-btn" id="btn-tab-notebook" onclick="switchTab('notebook')">
+            Notebook
         </button>
     </div>
 
@@ -1905,14 +2055,34 @@
                 </tbody>
             </table>
         </div>
-    </div>   
+    </div>  
+    
+    <!-- TAB 4: Stratus Notebook -->
+    <div id="tab-notebook" class="tab-panel">
+        <div class="nb-toolbar">
+            <div class="nb-filters">
+                <button class="nb-filter-btn active" data-filter="all" onclick="setNotebookFilter('all', this)">All</button>
+                <button class="nb-filter-btn" data-filter="ai_prompt" onclick="setNotebookFilter('ai_prompt', this)">AI Prompts</button>
+                <button class="nb-filter-btn" data-filter="day_snapshot" onclick="setNotebookFilter('day_snapshot', this)">Weather Snapshots</button>
+            </div>
+            <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                <input type="text" id="nbSearchInput" class="nb-search" placeholder="Filter by city, prompt, or note..." oninput="renderNotebook()">
+                <button class="btn-primary" onclick="saveDaySnapshot()">📸 Snapshot Today</button>
+            </div>
+        </div>
+        <div id="notebookList" class="nb-list">
+            <p style="color:#64748b;">Open this tab to load your saved prompts and weather day snapshots.</p>
+        </div>
+    </div>
 
         <div id="aiThread" class="ai-thread"></div>
         <div id="nlSources" class="nl-sources"></div>
         <div id="nlAnswer" class="nl-answer-card" style="display:none;"></div>
         <div id="nlUsage" class="nl-usage-bar"></div>
         <div id="nlTables"></div>
-    </div>    
+    </div> 
+    
+    
 
     <footer class="data-sources-footer">
         <strong>Data Sources</strong>
@@ -1926,7 +2096,13 @@
         </div>
     </footer>
 
+    
+
+    
+
     <script>
+
+        
         
         let chartInstance = null;        
         let precipWindChartInstance = null;
@@ -1942,6 +2118,14 @@
         let favorites = [];
         let lastLoadedAt = 0;
 
+        let lastStratusTurn = null;
+        let lastForecastSummary = null;
+        let lastSixHourSlots = [];
+        let lastCurrentWx = null;
+        let lastLiveAlerts = [];
+        let notebookEntries = [];
+        let notebookFilter = "all";
+        
         try {
             const saved = JSON.parse(localStorage.getItem(LAST_CITY_KEY) || "null");
             if (saved && typeof saved.lat === "number" && typeof saved.lon === "number" && saved.name) {
@@ -1963,7 +2147,8 @@
                 container: "map",
                 style: "https://tiles.openfreemap.org/styles/positron",
                 center: [currentLon, currentLat],
-                zoom: 9
+                zoom: 9,
+                preserveDrawingBuffer: true
             });
 
             map.addControl(new maplibregl.NavigationControl(), "top-right");
@@ -2189,6 +2374,7 @@
                 const res = await fetch(url);
                 const data = await res.json();
                 const c = data.current;
+                lastCurrentWx = c;
                 if (!c) return;
 
                 const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
@@ -2291,6 +2477,7 @@
 
                 const data = await res.json();
                 const alerts = data.alerts || [];
+                lastLiveAlerts = payload.alerts || []
                 updateMapAlertPolygons(alerts);
 
                 if (data.coverage === "outside_us") {
@@ -2376,6 +2563,9 @@
                     if (histTempChartInstance) setTimeout(() => histTempChartInstance.resize(), 50);
                     if (histPrecipWindChartInstance) setTimeout(() => histPrecipWindChartInstance.resize(), 50);
                 }
+            }
+            if (tabName === "notebook") {
+                loadNotebook();
             }
 
             const fab = document.getElementById("stratusFab");
@@ -2785,6 +2975,16 @@
                 }
 
                 const payload = await res.json();
+                lastStratusTurn = {
+                    prompt: query,
+                    answer: payload.answer,
+                    sources: payload.sources || [],
+                    tables: payload.tables || [],
+                    usage: payload.usage || {},
+                    city: currentCityName,
+                    lat: currentLat,
+                    lon: currentLon
+                };
                 if (!res.ok) {
                     alert(`Stratus AI Error (${res.status}): ${payload.error || "Unknown error"}`);
                     return;
@@ -2928,6 +3128,8 @@
                 const { summary, series, timezone } = payload;
                 const cityTz = timezone || "UTC";
 
+                lastForecastSummary = summary;
+
                 document.getElementById("timeHeader").textContent = `Forecast Time (${cityTz})`;
 
                 // Compact 12-hour format for chart x-axis (e.g., "Dec 7, 11 AM")
@@ -2963,6 +3165,7 @@
                 if (startIdx === -1) startIdx = 0;
 
                 const nextSix = series.slice(startIdx, startIdx + 6);
+                lastSixHourSlots = nextSix;
                 const stripEl = document.getElementById("sixHourStrip");
 
                 if (nextSix.length > 0) {
@@ -3723,6 +3926,259 @@
         const initialSearchInput = document.getElementById("citySearch");
         if (initialSearchInput) {
             initialSearchInput.value = formatShortCity(currentCityName);
+        }
+
+        function captureRadarSnapshot() {
+            if (!map || !map.getCanvas) return { image: "", meta: {} };
+            try {
+                map.triggerRepaint();
+                const srcCanvas = map.getCanvas();
+                const maxW = 800;
+                const scale = Math.min(1, maxW / srcCanvas.width);
+                const off = document.createElement("canvas");
+                off.width = Math.round(srcCanvas.width * scale);
+                off.height = Math.round(srcCanvas.height * scale);
+                const ctx = off.getContext("2d");
+                ctx.fillStyle = "#f8fafc";
+                ctx.fillRect(0, 0, off.width, off.height);
+                ctx.drawImage(srcCanvas, 0, 0, off.width, off.height);
+
+                const frame = (typeof RADAR_FRAMES !== "undefined" && RADAR_FRAMES[radarFrameIdx])
+                    ? RADAR_FRAMES[radarFrameIdx].label
+                    : "Live";
+                const center = map.getCenter();
+                return {
+                    image: off.toDataURL("image/jpeg", 0.72),
+                    meta: {
+                        radar_enabled: !!radarEnabled,
+                        radar_frame: radarEnabled ? frame : "Off",
+                        zoom: Number(map.getZoom().toFixed(2)),
+                        center_lat: Number(center.lat.toFixed(4)),
+                        center_lon: Number(center.lng.toFixed(4)),
+                        captured_at: new Date().toISOString()
+                    }
+                };
+            } catch (err) {
+                console.warn("Radar canvas capture failed (CORS or hidden tab):", err);
+                return { image: "", meta: { error: "Map hidden or unavailable during capture" } };
+            }
+        }
+
+        async function saveDaySnapshot() {
+            const radar = captureRadarSnapshot();
+            const todayLabel = new Date().toLocaleDateString("en-US", {
+                weekday: "short", month: "short", day: "numeric", year: "numeric"
+            });
+
+            const payload = {
+                entry_type: "day_snapshot",
+                title: `${currentCityName} — ${todayLabel}`,
+                city: currentCityName,
+                lat: currentLat,
+                lon: currentLon,
+                sources: [
+                    { tool: "forecast", label: "WeatherNext 3" },
+                    { tool: "historical", label: "Open-Meteo Live" },
+                    { tool: "alerts", label: `NWS Alerts (${lastLiveAlerts.length})` },
+                    ...(radar.meta.radar_enabled ? [{ tool: "forecast", label: `NEXRAD Radar (${radar.meta.radar_frame})` }] : [])
+                ],
+                weather_snapshot: {
+                    current: lastCurrentWx || {},
+                    summary_5day: lastForecastSummary || {},
+                    next_6hr: lastSixHourSlots.slice(0, 6).map(s => ({
+                        time: s.forecast_time,
+                        temp_f: s.temp_mean_f,
+                        precip_pct: s.precip_prob_pct,
+                        severe_pct: s.severe_prob_pct,
+                        wind_mph: s.wind_speed_mph,
+                        wind_dir: s.wind_dir_cardinal
+                    })),
+                    alerts: lastLiveAlerts.map(a => ({
+                        event: a.event,
+                        severity: a.severity,
+                        headline: a.headline,
+                        expires: a.expires
+                    }))
+                },
+                radar_image: radar.image,
+                radar_meta: radar.meta
+            };
+
+            const res = await fetch("/api/notebook", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                alert(`Could not save snapshot: ${err.error || res.status}`);
+                return;
+            }
+            alert(`Saved weather day snapshot for ${currentCityName} to Stratus Notebook.`);
+            if (document.getElementById("tab-notebook").classList.contains("active")) {
+                loadNotebook();
+            }
+        }
+
+        async function savePromptToNotebook(includeRadar = true) {
+            if (!lastStratusTurn) {
+                alert("Run a Stratus AI question first.");
+                return;
+            }
+            const radar = includeRadar ? captureRadarSnapshot() : { image: "", meta: {} };
+
+            const payload = {
+                entry_type: "ai_prompt",
+                title: lastStratusTurn.prompt.slice(0, 90),
+                city: lastStratusTurn.city,
+                lat: lastStratusTurn.lat,
+                lon: lastStratusTurn.lon,
+                prompt: lastStratusTurn.prompt,
+                answer: lastStratusTurn.answer,
+                sources: lastStratusTurn.sources,
+                tables: lastStratusTurn.tables,
+                usage: lastStratusTurn.usage,
+                weather_snapshot: {
+                    current: lastCurrentWx || {},
+                    alerts: lastLiveAlerts.map(a => ({ event: a.event, severity: a.severity }))
+                },
+                radar_image: radar.image,
+                radar_meta: radar.meta
+            };
+
+            const res = await fetch("/api/notebook", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                alert(`Could not save prompt: ${err.error || res.status}`);
+                return;
+            }
+            alert("Saved prompt & sources to Stratus Notebook.");
+        }
+
+        async function loadNotebook() {
+            const listEl = document.getElementById("notebookList");
+            if (listEl) listEl.innerHTML = `<p style="color:#64748b;">Loading notebook...</p>`;
+
+            const res = await fetch("/api/notebook");
+            if (res.status === 401) { window.location.href = "/login"; return; }
+            const data = await res.json();
+            notebookEntries = data.entries || [];
+            renderNotebook();
+        }
+
+        function setNotebookFilter(filter, btnEl) {
+            notebookFilter = filter;
+            document.querySelectorAll(".nb-filter-btn").forEach(b => b.classList.remove("active"));
+            if (btnEl) btnEl.classList.add("active");
+            renderNotebook();
+        }
+
+        function renderNotebook() {
+            const listEl = document.getElementById("notebookList");
+            if (!listEl) return;
+
+            const q = (document.getElementById("nbSearchInput")?.value || "").trim().toLowerCase();
+            const filtered = notebookEntries.filter(e => {
+                if (notebookFilter !== "all" && e.entry_type !== notebookFilter) return false;
+                if (!q) return true;
+                return [e.title, e.city, e.prompt, e.answer, e.notes]
+                    .some(v => (v || "").toLowerCase().includes(q));
+            });
+
+            if (!filtered.length) {
+                listEl.innerHTML = `<p style="color:#64748b;">No saved entries match your filter yet.</p>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(e => {
+                const dt = e.created_at ? new Date(e.created_at).toLocaleString() : "";
+                const typeLabel = e.entry_type === "ai_prompt" ? "AI Prompt" : "Day Snapshot";
+                const sourcesHtml = (e.sources || []).map(s =>
+                    `<span class="nl-source-badge ${s.tool || ""}">${s.label}</span>`
+                ).join("");
+
+                const wx = e.weather_snapshot || {};
+                const cur = wx.current || {};
+                const sum = wx.summary_5day || {};
+                const alerts = wx.alerts || [];
+
+                const statsChips = [];
+                if (cur.temperature_2m != null) statsChips.push(`Now: ${Number(cur.temperature_2m).toFixed(0)}°F`);
+                if (cur.wind_speed_10m != null) statsChips.push(`Wind: ${Number(cur.wind_speed_10m).toFixed(0)} mph`);
+                if (sum.max_temp_f != null) statsChips.push(`5-Day High/Low: ${sum.max_temp_f}° / ${sum.min_temp_f}°F`);
+                if (sum.total_precip_in != null) statsChips.push(`5-Day Precip: ${sum.total_precip_in}"`);
+                if (sum.severe_weather_pct != null) statsChips.push(`Severe Risk: ${sum.severe_weather_pct}%`);
+                if (alerts.length) statsChips.push(`Alerts: ${alerts.map(a => a.event).join(", ")}`);
+
+                const radarHtml = e.radar_image ? `
+                    <div class="nb-radar-wrap">
+                        <img src="${e.radar_image}" alt="Radar snapshot for ${e.city}" onclick="window.open(this.src, '_blank')">
+                        <div class="nb-radar-caption">
+                            Radar: ${e.radar_meta?.radar_frame || "Live"} · Zoom ${e.radar_meta?.zoom ?? "--"} · Captured ${dt}
+                        </div>
+                    </div>
+                ` : "";
+
+                const tablesHtml = (typeof renderTablesHtml === "function") ? renderTablesHtml(e.tables) : "";
+
+                return `
+                    <article class="nb-card" data-id="${e.id}">
+                        <div class="nb-card-head">
+                            <div>
+                                <h3 class="nb-card-title">
+                                    <span class="nb-type-badge ${e.entry_type}">${typeLabel}</span>
+                                    ${(e.title || "").replace(/</g, "&lt;")}
+                                </h3>
+                                <div class="nb-meta">${e.city || "Unknown location"} · ${dt}</div>
+                            </div>
+                            <button class="hub-link-btn nb-btn-del" onclick="deleteNotebookEntry('${e.id}')">Delete</button>
+                        </div>
+
+                        ${sourcesHtml ? `<div class="nl-sources">${sourcesHtml}</div>` : ""}
+                        ${statsChips.length ? `<div class="nb-stats-row">${statsChips.map(c => `<span class="nb-stat-chip">${c}</span>`).join("")}</div>` : ""}
+                        ${radarHtml}
+                        ${e.prompt ? `<div class="ai-turn-q">Prompt: ${e.prompt.replace(/</g, "&lt;")}</div>` : ""}
+                        ${e.answer ? `<div class="ai-turn-a" style="margin-bottom:0.6rem;">${e.answer.replace(/</g, "&lt;")}</div>` : ""}
+                        ${tablesHtml}
+
+                        <div class="nb-notes-box">
+                            <textarea id="nb-note-${e.id}" placeholder="Add personal weather notes (e.g., storm damage, travel impact)...">${(e.notes || "").replace(/</g, "&lt;")}</textarea>
+                            <button class="hub-link-btn" onclick="saveNotebookNote('${e.id}')">Save Note</button>
+                        </div>
+                    </article>
+                `;
+            }).join("");
+        }
+
+        async function saveNotebookNote(entryId) {
+            const el = document.getElementById(`nb-note-${entryId}`);
+            if (!el) return;
+            const res = await fetch(`/api/notebook/${entryId}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ notes: el.value })
+            });
+            if (res.ok) {
+                const entry = notebookEntries.find(e => e.id === entryId);
+                if (entry) entry.notes = el.value;
+            } else {
+                alert("Failed to save note.");
+            }
+        }
+
+        async function deleteNotebookEntry(entryId) {
+            if (!confirm("Delete this notebook entry?")) return;
+            const res = await fetch(`/api/notebook/${entryId}`, { method: "DELETE" });
+            if (res.ok) {
+                notebookEntries = notebookEntries.filter(e => e.id !== entryId);
+                renderNotebook();
+            }
         }
 
         loadFavorites();

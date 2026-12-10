@@ -1318,5 +1318,115 @@ Rules:
         ],
     })
 
+from datetime import datetime, timezone
+
+NOTEBOOK_MAX_BYTES = 900_000  # Keep safely under Firestore's 1 MiB doc limit
+
+
+def _notebook_ref(username):
+    return db.collection("users").document(username).collection("notebook_entries")
+
+
+@app.route("/api/notebook", methods=["GET"])
+@login_required
+def list_notebook_entries():
+    username = session["user"]
+    entry_type = request.args.get("type", "").strip()
+
+    query = (
+        _notebook_ref(username)
+        .order_by("created_at", direction=firestore.Query.DESCENDING)
+        .limit(60)
+    )
+
+    entries = []
+    for doc in query.stream():
+        item = doc.to_dict() or {}
+        item["id"] = doc.id
+        if entry_type and item.get("entry_type") != entry_type:
+            continue
+        entries.append(item)
+
+    return jsonify({"entries": entries})
+
+
+@app.route("/api/notebook", methods=["POST"])
+@login_required
+def create_notebook_entry():
+    username = session["user"]
+    body = request.get_json(silent=True) or {}
+
+    entry_type = body.get("entry_type", "day_snapshot")
+    if entry_type not in ("ai_prompt", "day_snapshot"):
+        return jsonify({"error": "Invalid entry_type"}), 400
+
+    # Trim oversized tables to keep document compact
+    tables = body.get("tables") or []
+    compact_tables = [
+        {"title": t.get("title", "Data"), "rows": (t.get("rows") or [])[:40]}
+        for t in tables[:4]
+    ]
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    doc_data = {
+        "entry_type": entry_type,
+        "title": (body.get("title") or "Untitled Weather Entry").strip()[:140],
+        "city": (body.get("city") or "").strip(),
+        "lat": body.get("lat"),
+        "lon": body.get("lon"),
+        "notes": (body.get("notes") or "").strip()[:2000],
+        "tags": [str(t).strip()[:30] for t in (body.get("tags") or [])[:8] if str(t).strip()],
+        "created_at": now_iso,
+        "updated_at": now_iso,
+        # AI Prompt fields
+        "prompt": (body.get("prompt") or "").strip(),
+        "answer": (body.get("answer") or "").strip(),
+        "sources": body.get("sources") or [],
+        "tables": compact_tables,
+        "usage": body.get("usage") or {},
+        # Weather Day + Radar Snapshot fields
+        "weather_snapshot": body.get("weather_snapshot") or {},
+        "radar_image": body.get("radar_image") or "",
+        "radar_meta": body.get("radar_meta") or {},
+    }
+
+    encoded_size = len(json.dumps(doc_data).encode("utf-8"))
+    if encoded_size > NOTEBOOK_MAX_BYTES:
+        return jsonify({"error": "Entry too large (try saving without full tables)."}), 413
+
+    _, doc_ref = _notebook_ref(username).add(doc_data)
+    doc_data["id"] = doc_ref.id
+    return jsonify({"entry": doc_data}), 201
+
+
+@app.route("/api/notebook/<entry_id>", methods=["PATCH"])
+@login_required
+def update_notebook_entry(entry_id):
+    username = session["user"]
+    body = request.get_json(silent=True) or {}
+    updates = {"updated_at": datetime.now(timezone.utc).isoformat()}
+
+    if "title" in body:
+        updates["title"] = (body["title"] or "").strip()[:140]
+    if "notes" in body:
+        updates["notes"] = (body["notes"] or "").strip()[:2000]
+    if "tags" in body:
+        updates["tags"] = [str(t).strip()[:30] for t in (body["tags"] or [])[:8] if str(t).strip()]
+
+    ref = _notebook_ref(username).document(entry_id)
+    if not ref.get().exists:
+        return jsonify({"error": "Entry not found"}), 404
+
+    ref.update(updates)
+    return jsonify({"ok": True, "id": entry_id, "updates": updates})
+
+
+@app.route("/api/notebook/<entry_id>", methods=["DELETE"])
+@login_required
+def delete_notebook_entry(entry_id):
+    username = session["user"]
+    _notebook_ref(username).document(entry_id).delete()
+    return jsonify({"ok": True, "id": entry_id})
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)), debug=True)
