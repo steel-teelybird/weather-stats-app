@@ -1847,6 +1847,113 @@
                 white-space: nowrap;
             }
         }
+
+        /* Slimmer Command Hub & Compact Icon Controls */
+        .stratus-hub {
+            padding: 0.95rem 1.15rem 0.75rem !important;
+        }
+        .hub-top {
+            margin-bottom: 0.7rem !important;
+        }
+        .hub-icon-btn {
+            width: 36px !important;
+            height: 36px !important;
+            padding: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background: rgba(255, 255, 255, 0.1) !important;
+            color: #e2e8f0 !important;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            border-radius: 8px !important;
+            font-size: 1.05rem !important;
+            line-height: 1 !important;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+        .hub-icon-btn:hover {
+            background: rgba(56, 189, 248, 0.22) !important;
+            border-color: #7dd3fc !important;
+            color: #ffffff !important;
+        }
+        .hub-icon-btn.is-saved {
+            color: #fbbf24 !important;
+            border-color: rgba(251, 191, 36, 0.55) !important;
+            background: rgba(251, 191, 36, 0.14) !important;
+        }
+        .hub-icon-btn.is-saved:hover {
+            background: rgba(239, 68, 68, 0.22) !important;
+            border-color: #fca5a5 !important;
+            color: #fecaca !important;
+        }
+        .hub-icon-btn:disabled {
+            opacity: 0.45 !important;
+            cursor: not-allowed;
+        }
+
+        /* Stratus AI bar spacing above favorites */
+        .hub-ai-box {
+            margin-bottom: 0.55rem !important;
+        }
+
+        /* Favorites Underline Tab Strip (replaces bubbles) */
+        .hub-fav-strip {
+            display: flex !important;
+            align-items: center !important;
+            flex-wrap: nowrap !important;
+            gap: 1.15rem !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+            padding: 0 0.15rem !important;
+            margin: 0 !important;
+        }
+        .hub-fav-strip::-webkit-scrollbar {
+            display: none;
+        }
+        .fav-tab {
+            flex: 0 0 auto !important;
+            background: none !important;
+            border: none !important;
+            border-bottom: 2px solid transparent !important;
+            border-radius: 0 !important;
+            padding: 0.45rem 0.1rem 0.5rem !important;
+            margin: 0 0 -1px 0 !important;
+            color: #94a3b8 !important;
+            font-size: 0.84rem !important;
+            font-weight: 500 !important;
+            white-space: nowrap !important;
+            cursor: pointer;
+            transition: color 0.15s ease, border-color 0.15s ease;
+        }
+        .fav-tab:hover {
+            color: #e2e8f0 !important;
+        }
+        .fav-tab.active {
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            border-bottom-color: #38bdf8 !important;
+        }
+        .fav-empty-strip {
+            padding: 0.45rem 0;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 640px) {
+            .stratus-hub {
+                padding: 0.8rem 0.9rem 0.65rem !important;
+            }
+            .hub-fav-strip {
+                gap: 1rem !important;
+            }
+            .fav-tab {
+                padding: 0.5rem 0.1rem 0.55rem !important;
+                font-size: 0.86rem !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -1874,76 +1981,54 @@
 
 <!-- STRATUS AI COMMAND HUB -->
     <section class="stratus-hub" aria-label="Stratus Weather AI Command Hub">
+        <!-- Row 1: Slim Brand + City Search & Compact Icon Controls -->
         <div class="hub-top">
             <div class="hub-brand">
-                <!-- Reuse your existing inline Stratus SVG icon -->
-                <svg class="title-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stratus Weather AI">
-                    <defs>
-                        <linearGradient id="wxBadgeBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stop-color="#0f172a"/>
-                            <stop offset="100%" stop-color="#1d4ed8"/>
-                        </linearGradient>
-                        <linearGradient id="wxFanGrad" x1="31" y1="45" x2="54" y2="45" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.45"/>
-                            <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.12"/>
-                        </linearGradient>
-                    </defs>
-                    <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#wxBadgeBg)"/>
-                    <circle cx="45" cy="18" r="6.5" fill="#fbbf24"/>
-                    <path d="M17 31.5 H41 A6 6 0 0 0 41 19.5 A8.5 8.5 0 0 0 25 16.5 A7.5 7.5 0 0 0 17 31.5 Z" fill="#ffffff"/>
-                    <line x1="15" y1="35" x2="36" y2="35" stroke="#bae6fd" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
-                    <rect x="11" y="48" width="3.5" height="7" rx="1" fill="#7dd3fc" opacity="0.65"/>
-                    <rect x="17" y="44" width="3.5" height="11" rx="1" fill="#7dd3fc" opacity="0.8"/>
-                    <rect x="23" y="46" width="3.5" height="9" rx="1" fill="#7dd3fc" opacity="0.95"/>
-                    <line x1="31" y1="39" x2="31" y2="55" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="2 2" opacity="0.45"/>
-                    <path d="M31 46 L53 38.5 L53 52 Z" fill="url(#wxFanGrad)"/>
-                    <polyline points="12.75,47.5 18.75,43.5 24.75,45.5 31,46" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                    <polyline points="31,46 42,45 52,43" stroke="#fbbf24" stroke-width="2.2" stroke-dasharray="3 2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                    <circle cx="31" cy="46" r="2.7" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
-                    <circle cx="52" cy="43" r="2.2" fill="#fbbf24"/>
-                </svg>
-                <div>
-                    <h1>Stratus Weather AI</h1>
-                    <p>WeatherNext 3 Ensemble · NOAA 10-Yr Normals · Live NWS Alerts</p>
-                </div>
+                <!-- Keep your existing Stratus SVG icon here -->
+                <h1>Stratus Weather AI</h1>
             </div>
 
             <div class="hub-location-controls">
                 <div class="search-wrap">
-                    <input type="text" id="citySearch" placeholder="Search city..." autocomplete="off">
+                    <input type="text" id="citySearch" value="Monroe, NC" placeholder="Search city..." autocomplete="off">
                     <ul id="cityResults"></ul>
                 </div>
-                <button id="favBtn" class="hub-chip" onclick="addCurrentFavorite()">★ Add Favorite</button>
-                <button id="fetchBtn" class="hub-chip" onclick="loadStats()">↻ Refresh</button>
-                <button id="snapshotBtn" class="hub-chip" onclick="saveDaySnapshot()">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;">
-                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-                    <circle cx="12" cy="13" r="4"/>
-                </svg>
-    Snapshot Day
-</button>
+
+                <button id="favBtn" class="hub-icon-btn" onclick="toggleCurrentFavorite()" title="Save or remove city from favorites" aria-label="Toggle favorite city">
+                    ☆
+                </button>
+
+                <button id="fetchBtn" class="hub-icon-btn" onclick="loadStats()" title="Refresh forecast" aria-label="Refresh forecast">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="23 4 23 10 17 10"/>
+                        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                    </svg>
+                </button>
+
+                <button id="snapshotBtn" class="hub-icon-btn" onclick="saveDaySnapshot()" title="Snapshot Day to Notebook" aria-label="Snapshot Day">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                        <circle cx="12" cy="13" r="4"/>
+                    </svg>
+                </button>
             </div>
         </div>
 
-        <!-- Favorite city pills populated by your existing renderFavorites() -->
-        <div id="favoritesBar" class="hub-fav-row">
-            <span class="favorites-label">Favorites:</span>
-        </div>
-
-        <!-- Primary Stratus AI Search Input -->
+        <!-- Row 2: Stratus AI Search Bar -->
         <div class="hub-ai-box">
             <input
                 type="text"
                 id="hubQueryInput"
-                placeholder="Ask Stratus about forecasts, history, or alerts..."
+                placeholder="Ask Stratus about 5-day rain, 30-day normals, alerts, or favorite cities..."
                 onkeydown="if (event.key === 'Enter') runStratusQuery('hub');"
             >
             <button id="hubAskBtn" class="hub-ai-btn" onclick="runStratusQuery('hub')">Ask Stratus</button>
         </div>
 
-        <p class="hub-ai-hint">
-            Tip: Ask about 5-day rain or wind, 30-day vs. 10-year normals, live NWS alerts, or compare your favorite cities.
-        </p>
+        <!-- Row 3: Underline Tab Strip for Favorites -->
+        <div class="hub-fav-strip" id="favoritesBar" role="tablist" aria-label="Favorite cities">
+            <span class="fav-empty-strip">Loading favorites...</span>
+        </div>
 
         <!-- Inline AI Answer Drawer (hidden until an answer is open) -->
         <div id="hubResponse" class="hub-response">
@@ -3921,61 +4006,76 @@
 
             if (favBtn) {
                 if (isAlreadySaved) {
-                    favBtn.textContent = "★ Saved";
-                    favBtn.disabled = true;
-                } else if (favorites.length >= 10) {
-                    favBtn.textContent = "★ Full (10/10)";
-                    favBtn.disabled = true;
-                } else {
-                    favBtn.textContent = "★ Add Favorite";
+                    favBtn.textContent = "★";
+                    favBtn.classList.add("is-saved");
                     favBtn.disabled = false;
+                    favBtn.title = `Remove ${formatShortCity(currentCityName)} from favorites`;
+                } else if (favorites.length >= 10) {
+                    favBtn.textContent = "☆";
+                    favBtn.classList.remove("is-saved");
+                    favBtn.disabled = true;
+                    favBtn.title = "Favorites full (10/10)";
+                } else {
+                    favBtn.textContent = "☆";
+                    favBtn.classList.remove("is-saved");
+                    favBtn.disabled = false;
+                    favBtn.title = `Save ${formatShortCity(currentCityName)} to favorites (${favorites.length}/10)`;
                 }
             }
 
             if (!bar) return;
-            bar.innerHTML = `<span class="favorites-label">Favorites (${favorites.length}/10):</span>`;
+            bar.innerHTML = "";
 
             if (favorites.length === 0) {
                 const empty = document.createElement("span");
-                empty.style.cssText = "color:#94a3b8; font-size:0.8rem;";
-                empty.textContent = "Search or click a city, then click ★ Add Favorite.";
+                empty.className = "fav-empty-strip";
+                empty.textContent = "No saved cities yet — click ☆ to favorite the current city.";
                 bar.appendChild(empty);
                 return;
             }
 
             favorites.forEach(fav => {
-                const chip = document.createElement("div");
-                chip.className = "fav-chip" + (
-                    fav.name.toLowerCase() === currentCityName.toLowerCase() ? " active" : ""
-                );
+                const isActive = fav.name.toLowerCase() === currentCityName.toLowerCase();
+                const tab = document.createElement("button");
+                tab.type = "button";
+                tab.className = "fav-tab" + (isActive ? " active" : "");
+                tab.setAttribute("role", "tab");
+                tab.setAttribute("aria-selected", isActive ? "true" : "false");
 
-                const label = document.createElement("span");
-                label.textContent = (typeof formatShortCity === "function")
+                const shortName = (typeof formatShortCity === "function")
                     ? formatShortCity(fav.name)
                     : fav.name;
-                label.onclick = () => {
+                tab.textContent = shortName;
+                tab.title = fav.name;
+
+                tab.onclick = () => {
                     currentLat = fav.lat;
                     currentLon = fav.lon;
                     currentCityName = fav.name;
                     const searchEl = document.getElementById("citySearch");
-                    if (searchEl) searchEl.value = label.textContent;
+                    if (searchEl) searchEl.value = shortName;
                     renderFavorites();
                     loadStats();
                 };
 
-                const removeBtn = document.createElement("button");
-                removeBtn.className = "fav-remove";
-                removeBtn.title = `Remove ${fav.name}`;
-                removeBtn.textContent = "×";
-                removeBtn.onclick = (e) => {
-                    e.stopPropagation();
-                    removeFavorite(fav.name);
-                };
-
-                chip.appendChild(label);
-                chip.appendChild(removeBtn);
-                bar.appendChild(chip);
+                bar.appendChild(tab);
             });
+        }
+
+        function toggleCurrentFavorite() {
+            const existing = favorites.find(
+                f => f.name.toLowerCase() === currentCityName.toLowerCase()
+            );
+            if (existing) {
+                const label = (typeof formatShortCity === "function")
+                    ? formatShortCity(existing.name)
+                    : existing.name;
+                if (confirm(`Remove ${label} from favorites?`)) {
+                    removeFavorite(existing.name);
+                }
+            } else {
+                addCurrentFavorite();
+            }
         }
 
         function selectFavoriteDropdown() {
@@ -3989,20 +4089,7 @@
             document.getElementById("citySearch").value = formatShortCity(fav.name);
             renderFavorites();
             loadStats();
-        }
-
-        function toggleCurrentFavorite() {
-            const existing = favorites.find(
-                f => f.name.toLowerCase() === currentCityName.toLowerCase()
-            );
-            if (existing) {
-                if (confirm(`Remove ${formatShortCity(existing.name)} from favorites?`)) {
-                    removeFavorite(existing.name);
-                }
-            } else {
-                addCurrentFavorite();
-            }
-        }
+        }        
 
         async function addCurrentFavorite() {
             let name = currentCityName.trim();
