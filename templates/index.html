@@ -2178,20 +2178,38 @@
         #alertBanner {
             margin-bottom: 0.45rem !important;
         }
+        /* Larger Weather Dashboard Eyebrow */
         .dashboard-eyebrow {
-            margin: 0.1rem 0 0.4rem !important;
+            margin: 0.45rem 0 0.7rem !important;
             padding: 0 0.15rem !important;
-            line-height: 1.15;
+        }
+        .eyebrow-left {
+            gap: 0.5rem;
         }
         .eyebrow-tag {
-            font-size: 0.66rem !important;
-            letter-spacing: 0.05em;
+            font-size: 0.92rem !important;
+            font-weight: 800 !important;
+            letter-spacing: 0.06em;
+            color: #334155 !important;
+        }
+        .eyebrow-dot {
+            font-size: 1.05rem !important;
+            color: #94a3b8;
         }
         .eyebrow-city {
-            font-size: 0.76rem !important;
+            font-size: 1.12rem !important;
+            font-weight: 700 !important;
+            color: #0f172a !important;
         }
         .eyebrow-meta {
-            font-size: 0.68rem !important;
+            font-size: 0.84rem !important;
+            color: #64748b !important;
+        }
+
+        @media (max-width: 640px) {
+            .eyebrow-tag { font-size: 0.82rem !important; }
+            .eyebrow-city { font-size: 0.98rem !important; }
+            .eyebrow-meta { font-size: 0.76rem !important; }
         }
         
     </style>
