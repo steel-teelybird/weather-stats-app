@@ -2211,6 +2211,57 @@
             .eyebrow-city { font-size: 0.98rem !important; }
             .eyebrow-meta { font-size: 0.76rem !important; }
         }
+
+        .obs-form-card {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+        .obs-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+        @media (max-width: 800px) {
+            .obs-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        .obs-field label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 0.25rem;
+        }
+        .obs-field input,
+        .obs-field select {
+            width: 100%;
+            padding: 0.45rem 0.55rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 0.9rem;
+            background: #fff;
+        }
+        .obs-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .obs-del-btn {
+            background: transparent;
+            border: 1px solid #fca5a5;
+            color: #b91c1c;
+            border-radius: 4px;
+            padding: 0.2rem 0.45rem;
+            cursor: pointer;
+            font-size: 0.78rem;
+        }
+        .obs-del-btn:hover { background: #fee2e2; }
         
     </style>
 </head>
@@ -2358,6 +2409,9 @@
         </button>
         <button class="tab-btn" id="btn-tab-notebook" onclick="switchTab('notebook')">
             Notebook
+        </button>
+        <button class="tab-btn" id="btn-tab-observations" onclick="switchTab('observations')">
+            Observations
         </button>
     </div>
 
@@ -2563,6 +2617,83 @@
         </div>
         <div id="notebookList" class="nb-list">
             <p style="color:#64748b;">Open this tab to load your saved prompts and weather day snapshots.</p>
+        </div>
+    </div>
+
+    <!-- TAB 5: Manual Weather Observations -->
+    <div id="tab-observations" class="tab-panel">
+        <div class="obs-form-card">
+            <h2 style="margin-top:0; margin-bottom:0.75rem;">Log Surface Observation</h2>
+            <div class="obs-grid">
+                <div class="obs-field">
+                    <label for="obsTemp">Temperature (°F)</label>
+                    <input type="number" id="obsTemp" step="0.1" placeholder="e.g., 54.5">
+                </div>
+                <div class="obs-field">
+                    <label for="obsWindDir">Wind Dir (deg 0–360)</label>
+                    <input type="number" id="obsWindDir" min="0" max="360" step="10" placeholder="e.g., 240">
+                </div>
+                <div class="obs-field">
+                    <label for="obsWindSpeed">Wind Speed (mph)</label>
+                    <input type="number" id="obsWindSpeed" min="0" step="1" placeholder="e.g., 8">
+                </div>
+                <div class="obs-field">
+                    <label for="obsWindGust">Wind Gust (mph, opt)</label>
+                    <input type="number" id="obsWindGust" min="0" step="1" placeholder="e.g., 14">
+                </div>
+                <div class="obs-field">
+                    <label for="obsPrecip">Precipitation (in)</label>
+                    <input type="number" id="obsPrecip" min="0" step="0.01" placeholder="e.g., 0.05">
+                </div>
+                <div class="obs-field">
+                    <label for="obsSkyCode">Sky Condition (Oktas)</label>
+                    <select id="obsSkyCode">
+                        <option value="">-- Select --</option>
+                        <option value="SKC">SKC — Clear (0/8)</option>
+                        <option value="FEW">FEW — Few (1–2/8)</option>
+                        <option value="SCT">SCT — Scattered (3–4/8)</option>
+                        <option value="BKN">BKN — Broken (5–7/8)</option>
+                        <option value="OVC">OVC — Overcast (8/8)</option>
+                    </select>
+                </div>
+                <div class="obs-field">
+                    <label for="obsPresentWx">Present Wx (opt)</label>
+                    <input type="text" id="obsPresentWx" placeholder="e.g., -RA, BR, TS, FG">
+                </div>
+                <div class="obs-field">
+                    <label for="obsNotes">Remarks (RMK)</label>
+                    <input type="text" id="obsNotes" placeholder="e.g., Cumulus building W">
+                </div>
+            </div>
+            <div class="obs-actions">
+                <span id="obsLocationMeta" style="font-size:0.85rem; color:#475569;">
+                    Location: Monroe, NC
+                </span>
+                <button class="btn-primary" id="obsSaveBtn" onclick="submitManualObservation()">
+                    Save Observation
+                </button>
+            </div>
+        </div>
+
+        <h2>Observation Log</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Observed (Local)</th>
+                        <th>Location</th>
+                        <th class="num">Temp (°F)</th>
+                        <th>Wind</th>
+                        <th class="num">Precip (in)</th>
+                        <th>Sky / Wx</th>
+                        <th>Remarks</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="obsTableBody">
+                    <tr><td colspan="8">Open this tab to load your observations.</td></tr>
+                </tbody>
+            </table>
         </div>
     </div>
 
@@ -3061,6 +3192,10 @@
                 if (hubResp) hubResp.classList.remove("open");
                 loadNotebook();
             }
+            if (tabName === "observations") {
+                loadObservations();
+            }
+
             const fab = document.getElementById("stratusFab");
             if (fab) fab.classList.toggle("hidden", tabName === "nl-search");
             if (tabName === "nl-search") toggleStratusDrawer(false);
@@ -4831,6 +4966,104 @@
                 notebookEntries = notebookEntries.filter(e => e.id !== entryId);
                 renderNotebook();
             }
+        }
+
+        async function loadObservations() {
+            const locEl = document.getElementById("obsLocationMeta");
+            if (locEl) locEl.textContent = `Location: ${currentCityName || "Monroe, NC"}`;
+
+            const tbody = document.getElementById("obsTableBody");
+            try {
+                const res = await fetch("/api/observations?limit=50");
+                const data = await res.json();
+                if (!res.ok) {
+                    tbody.innerHTML = `<tr><td colspan="8">${data.error || "Failed to load observations."}</td></tr>`;
+                    return;
+                }
+
+                const rows = data.observations || [];
+                if (!rows.length) {
+                    tbody.innerHTML = `<tr><td colspan="8">No observations logged yet.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = rows.map(o => {
+                    const dt = new Date(o.observed_at).toLocaleString("en-US", {
+                        month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+                    });
+                    const windDir = o.wind_dir_deg != null
+                        ? `${String(o.wind_dir_deg).padStart(3, "0")}° (${o.wind_dir_cardinal || ""})`
+                        : "--";
+                    const windSpd = o.wind_speed_mph != null
+                        ? `${o.wind_speed_mph} mph${o.wind_gust_mph != null ? ` G${o.wind_gust_mph}` : ""}`
+                        : "";
+                    const skyWx = [o.sky_code, o.present_wx].filter(Boolean).join(" / ") || "--";
+
+                    return `
+                        <tr>
+                            <td>${dt}</td>
+                            <td>${o.city || "--"}</td>
+                            <td class="num">${o.temp_f != null ? o.temp_f.toFixed(1) : "--"}</td>
+                            <td>${windSpd ? `${windDir} @ ${windSpd}` : windDir}</td>
+                            <td class="num">${o.precip_in != null ? o.precip_in.toFixed(2) : "--"}</td>
+                            <td>${skyWx}</td>
+                            <td>${o.notes || ""}</td>
+                            <td><button class="obs-del-btn" onclick="deleteObservation('${o.id}')">✕</button></td>
+                        </tr>
+                    `;
+                }).join("");
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="8">Error: ${err.message}</td></tr>`;
+            }
+        }
+
+        async function submitManualObservation() {
+            const btn = document.getElementById("obsSaveBtn");
+            btn.disabled = true;
+
+            const payload = {
+                city: currentCityName || "Monroe, NC",
+                lat: currentLat,
+                lon: currentLon,
+                temp_f: document.getElementById("obsTemp").value,
+                wind_dir_deg: document.getElementById("obsWindDir").value,
+                wind_speed_mph: document.getElementById("obsWindSpeed").value,
+                wind_gust_mph: document.getElementById("obsWindGust").value,
+                precip_in: document.getElementById("obsPrecip").value,
+                sky_code: document.getElementById("obsSkyCode").value,
+                present_wx: document.getElementById("obsPresentWx").value,
+                notes: document.getElementById("obsNotes").value
+            };
+
+            try {
+                const res = await fetch("/api/observations", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    alert(data.error || "Could not save observation.");
+                    return;
+                }
+
+                // Clear form fields after save
+                ["obsTemp", "obsWindDir", "obsWindSpeed", "obsWindGust",
+                 "obsPrecip", "obsSkyCode", "obsPresentWx", "obsNotes"]
+                    .forEach(id => { document.getElementById(id).value = ""; });
+
+                loadObservations();
+            } catch (err) {
+                alert(`Save failed: ${err.message}`);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function deleteObservation(id) {
+            if (!confirm("Delete this observation?")) return;
+            const res = await fetch(`/api/observations/${id}`, { method: "DELETE" });
+            if (res.ok) loadObservations();
         }
 
         loadFavorites();

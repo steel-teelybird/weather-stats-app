@@ -1647,5 +1647,103 @@ def delete_notebook_entry(entry_id):
     _notebook_ref(username).document(entry_id).delete()
     return jsonify({"ok": True, "id": entry_id})
 
+SKY_COVER_MAP = {
+    "SKC": {"label": "SKC (Clear, 0/8)", "pct": 0},
+    "FEW": {"label": "FEW (1-2/8)", "pct": 20},
+    "SCT": {"label": "SCT (3-4/8)", "pct": 45},
+    "BKN": {"label": "BKN (5-7/8)", "pct": 75},
+    "OVC": {"label": "OVC (8/8)", "pct": 100},
+}
+
+
+def _observations_ref(username):
+    return db.collection("users").document(username).collection("observations")
+
+
+def _to_float(val):
+    try:
+        return float(val) if val not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _deg_to_cardinal(deg):
+    if deg is None:
+        return None
+    dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+            "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
+    return dirs[int((deg + 11.25) // 22.5) % 16]
+
+
+@app.route("/api/observations", methods=["GET"])
+@login_required
+def list_observations():
+    username = session["user"]
+    limit = min(int(request.args.get("limit", 50)), 200)
+
+    query = (
+        _observations_ref(username)
+        .order_by("observed_at", direction=firestore.Query.DESCENDING)
+        .limit(limit)
+    )
+    items = []
+    for doc in query.stream():
+        row = doc.to_dict() or {}
+        row["id"] = doc.id
+        items.append(row)
+
+    return jsonify({"observations": items})
+
+
+@app.route("/api/observations", methods=["POST"])
+@login_required
+def create_manual_observation():
+    username = session["user"]
+    body = request.get_json(silent=True) or {}
+
+    temp_f = _to_float(body.get("temp_f"))
+    wind_speed = _to_float(body.get("wind_speed_mph"))
+    wind_gust = _to_float(body.get("wind_gust_mph"))
+    wind_dir = _to_float(body.get("wind_dir_deg"))
+    precip_in = _to_float(body.get("precip_in"))
+    sky_code = (body.get("sky_code") or "").strip().upper()
+    sky_info = SKY_COVER_MAP.get(sky_code)
+
+    if all(v is None for v in (temp_f, wind_speed, precip_in)) and not sky_info:
+        return jsonify({"error": "Enter at least one weather measurement."}), 400
+
+    wind_deg_int = round(wind_dir) % 360 if wind_dir is not None else None
+
+    obs = {
+        "observed_at": body.get("observed_at") or datetime.now(timezone.utc).isoformat(),
+        "source": "manual",
+        "device_name": "Manual Observer",
+        "city": (body.get("city") or "").strip()[:80],
+        "lat": _to_float(body.get("lat")),
+        "lon": _to_float(body.get("lon")),
+        "temp_f": temp_f,
+        "wind_speed_mph": wind_speed,
+        "wind_gust_mph": wind_gust,
+        "wind_dir_deg": wind_deg_int,
+        "wind_dir_cardinal": _deg_to_cardinal(wind_deg_int),
+        "precip_in": precip_in,
+        "sky_code": sky_code if sky_info else None,
+        "cloud_cover_pct": sky_info["pct"] if sky_info else None,
+        "cloud_cover_label": sky_info["label"] if sky_info else None,
+        "present_wx": (body.get("present_wx") or "").strip()[:40],
+        "notes": (body.get("notes") or "").strip()[:500],
+    }
+
+    _, doc_ref = _observations_ref(username).add(obs)
+    obs["id"] = doc_ref.id
+    return jsonify({"observation": obs}), 201
+
+
+@app.route("/api/observations/<obs_id>", methods=["DELETE"])
+@login_required
+def delete_observation(obs_id):
+    _observations_ref(session["user"]).document(obs_id).delete()
+    return jsonify({"ok": True, "id": obs_id})
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)), debug=True)
