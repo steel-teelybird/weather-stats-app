@@ -401,6 +401,129 @@ def admin_delete_user():
     flash(f"Deleted user '{target_user}' and their notebook entries.", "success")
     return redirect(url_for("admin_panel"))
 
+@app.route("/admin/users/<target_user>", methods=["GET"])
+@login_required
+@admin_required
+def admin_edit_user(target_user):
+    doc = users_ref.document(target_user).get()
+    if not doc.exists:
+        flash(f"User '{target_user}' not found.", "error")
+        return redirect(url_for("admin_panel"))
+
+    user_data = doc.to_dict() or {}
+    user_data.setdefault("username", target_user)
+    user_data.setdefault("role", "admin" if target_user == "scott" else "user")
+    favorites = user_data.get("favorites", [])
+
+    # Collect available roles
+    discovered_roles = set(DEFAULT_ROLES)
+    for udoc in users_ref.stream():
+        ud = udoc.to_dict() or {}
+        if ud.get("role"):
+            discovered_roles.add(ud["role"])
+    available_roles = DEFAULT_ROLES + sorted(r for r in discovered_roles if r not in DEFAULT_ROLES)
+
+    # Load user's notebook entries
+    notebook_entries = []
+    query = (
+        _notebook_ref(target_user)
+        .order_by("created_at", direction=firestore.Query.DESCENDING)
+        .limit(100)
+    )
+    for ndoc in query.stream():
+        item = ndoc.to_dict() or {}
+        item["id"] = ndoc.id
+        notebook_entries.append(item)
+
+    return render_template(
+        "admin_edit_user.html",
+        username=session["user"],
+        target=user_data,
+        favorites=favorites,
+        notebook_entries=notebook_entries,
+        available_roles=available_roles,
+    )
+
+
+@app.route("/admin/users/<target_user>/password", methods=["POST"])
+@login_required
+@admin_required
+def admin_reset_user_password(target_user):
+    new_password = request.form.get("new_password", "")
+    confirm_password = request.form.get("confirm_password", "")
+
+    if len(new_password) < 6:
+        flash("New password must be at least 6 characters.", "error")
+        return redirect(url_for("admin_edit_user", target_user=target_user))
+
+    if new_password != confirm_password:
+        flash("Passwords do not match.", "error")
+        return redirect(url_for("admin_edit_user", target_user=target_user))
+
+    doc_ref = users_ref.document(target_user)
+    if not doc_ref.get().exists:
+        flash("User not found.", "error")
+        return redirect(url_for("admin_panel"))
+
+    doc_ref.update({"password_hash": generate_password_hash(new_password)})
+    flash(f"Updated password for '{target_user}'.", "success")
+    return redirect(url_for("admin_edit_user", target_user=target_user))
+
+
+@app.route("/admin/users/<target_user>/favorites/delete", methods=["POST"])
+@login_required
+@admin_required
+def admin_delete_user_favorite(target_user):
+    city_name = request.form.get("name", "").strip()
+    clear_all = request.form.get("clear_all") == "1"
+
+    doc_ref = users_ref.document(target_user)
+    doc = doc_ref.get()
+    if not doc.exists:
+        flash("User not found.", "error")
+        return redirect(url_for("admin_panel"))
+
+    if clear_all:
+        doc_ref.set({"favorites": []}, merge=True)
+        flash(f"Cleared all favorites for '{target_user}'.", "success")
+    else:
+        favorites = (doc.to_dict() or {}).get("favorites", [])
+        updated = [f for f in favorites if f.get("name", "").lower() != city_name.lower()]
+        doc_ref.set({"favorites": updated}, merge=True)
+        flash(f"Removed '{city_name}' from {target_user}'s favorites.", "success")
+
+    return redirect(url_for("admin_edit_user", target_user=target_user))
+
+
+@app.route("/admin/users/<target_user>/notebook/<entry_id>/update", methods=["POST"])
+@login_required
+@admin_required
+def admin_update_user_notebook(target_user, entry_id):
+    title = (request.form.get("title") or "").strip()[:140]
+    notes = (request.form.get("notes") or "").strip()[:2000]
+
+    ref = _notebook_ref(target_user).document(entry_id)
+    if not ref.get().exists:
+        flash("Notebook entry not found.", "error")
+        return redirect(url_for("admin_edit_user", target_user=target_user))
+
+    ref.update({
+        "title": title or "Untitled Weather Entry",
+        "notes": notes,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    })
+    flash("Notebook entry updated.", "success")
+    return redirect(url_for("admin_edit_user", target_user=target_user))
+
+
+@app.route("/admin/users/<target_user>/notebook/<entry_id>/delete", methods=["POST"])
+@login_required
+@admin_required
+def admin_delete_user_notebook(target_user, entry_id):
+    _notebook_ref(target_user).document(entry_id).delete()
+    flash("Notebook entry deleted.", "success")
+    return redirect(url_for("admin_edit_user", target_user=target_user))
+
 
 @app.route("/api/weather-stats")
 @login_required

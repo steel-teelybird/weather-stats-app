@@ -257,25 +257,15 @@
                             </td>
                             <td>{{ u.favorites_count }}/10</td>
                             <td>
-                                {% if u.username == 'scott' %}
-                                    <span class="hint">Primary Admin</span>
-                                {% else %}
-                                    <form method="POST" action="{{ url_for('admin_update_role') }}" class="inline-form">
+                                <a href="{{ url_for('admin_edit_user', target_user=u.username) }}" class="btn-sm" style="text-decoration:none; color:#1d4ed8; border-color:#93c5fd; background:#eff6ff; font-weight:600; margin-right:0.35rem;">
+                                    Edit
+                                </a>
+                                {% if u.username != 'scott' and u.username != username %}
+                                    <form method="POST" action="{{ url_for('admin_delete_user') }}" class="inline-form"
+                                          onsubmit="return confirm('Delete user {{ u.username }} and all their notebook entries?');">
                                         <input type="hidden" name="username" value="{{ u.username }}">
-                                        <select name="role">
-                                            {% for r in available_roles %}
-                                                <option value="{{ r }}" {{ 'selected' if r == u.role else '' }}>{{ r }}</option>
-                                            {% endfor %}
-                                        </select>
-                                        <button type="submit" class="btn-sm">Save</button>
+                                        <button type="submit" class="btn-sm btn-danger">Delete</button>
                                     </form>
-                                    {% if u.username != username %}
-                                        <form method="POST" action="{{ url_for('admin_delete_user') }}" class="inline-form"
-                                              onsubmit="return confirm('Delete user {{ u.username }}?');">
-                                            <input type="hidden" name="username" value="{{ u.username }}">
-                                            <button type="submit" class="btn-sm btn-danger">Delete</button>
-                                        </form>
-                                    {% endif %}
                                 {% endif %}
                             </td>
                         </tr>
