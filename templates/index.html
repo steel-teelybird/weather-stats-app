@@ -1078,6 +1078,28 @@
         .sev-severe .alert-sev-badge { background: #dc2626; color: #fff; }
         .sev-moderate .alert-sev-badge { background: #d97706; color: #fff; }
         .sev-minor .alert-sev-badge { background: #2563eb; color: #fff; }
+        .alert-loc-badge {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.14rem 0.55rem;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .alert-loc-badge.loc-direct {
+            background: #ffffff;
+            color: #b91c1c;
+            border: 1.5px solid #dc2626;
+        }
+        .alert-loc-badge.loc-county {
+            background: #fffbeb;
+            color: #92400e;
+            border: 1px solid #f59e0b;
+        }
+        .alert-loc-badge.loc-wide {
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
         .alert-timing {
             font-size: 0.8rem;
             color: #475569;
@@ -2604,6 +2626,14 @@
                     const endIso = a.ends || a.expires;
                     const untilStr = endIso ? `Until ${timeFmt.format(new Date(endIso))}` : "Active now";
                     const openAttr = (idx === 0 && (sevKey === "extreme" || sevKey === "severe")) ? "open" : "";
+                    let locBadge = "";
+                    if (a.pin_status === "direct_hit") {
+                        locBadge = `<span class="alert-loc-badge loc-direct">Direct Hit (At Pin)</span>`;
+                    } else if (a.pin_status === "nearby_county") {
+                        locBadge = `<span class="alert-loc-badge loc-county">Elsewhere in County</span>`;
+                    } else if (a.pin_status === "county_wide") {
+                        locBadge = `<span class="alert-loc-badge loc-wide">County-Wide</span>`;
+                    }
 
                     return `
                         <details class="alert-card sev-${escapeHtml(sevKey)}" ${openAttr}>
@@ -2612,9 +2642,11 @@
                                     ${warnSvg}
                                     <span class="alert-event">${escapeHtml(a.event)}</span>
                                     <span class="alert-sev-badge">${escapeHtml(a.severity)}</span>
+                                    ${locBadge}
                                 </div>
                                 <span class="alert-timing">${escapeHtml(untilStr)} ▾</span>
                             </summary>
+                                                
                             <div class="alert-body">
                                 ${a.headline ? `<div><strong>${escapeHtml(a.headline)}</strong></div>` : ""}
                                 ${a.instruction ? `<div class="alert-instruction"><strong>Action:</strong><pre>${escapeHtml(a.instruction)}</pre></div>` : ""}

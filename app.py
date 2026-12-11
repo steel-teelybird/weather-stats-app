@@ -519,17 +519,64 @@ SEVERITY_RANK = {
     "Unknown": 4,
 }
 
+PIN_STATUS_RANK = {
+    "direct_hit": 0,
+    "county_wide": 1,
+    "nearby_county": 2,
+}
+
+
+def _point_in_ring(lon, lat, ring):
+    inside = False
+    n = len(ring)
+    if n < 3:
+        return False
+    j = n - 1
+    for i in range(n):
+        xi, yi = ring[i][0], ring[i][1]
+        xj, yj = ring[j][0], ring[j][1]
+        if ((yi > lat) != (yj > lat)) and (
+            lon < (xj - xi) * (lat - yi) / (yj - yi) + xi
+        ):
+            inside = not inside
+        j = i
+    return inside
+
+
+def _point_in_geojson(lon, lat, geometry):
+    if not geometry or not isinstance(geometry, dict):
+        return None
+    gtype = geometry.get("type")
+    coords = geometry.get("coordinates") or []
+
+    def _in_polygon(poly_coords):
+        if not poly_coords or not _point_in_ring(lon, lat, poly_coords[0]):
+            return False
+        for hole in poly_coords[1:]:
+            if _point_in_ring(lon, lat, hole):
+                return False
+        return True
+
+    if gtype == "Polygon":
+        return _in_polygon(coords)
+    if gtype == "MultiPolygon":
+        return any(_in_polygon(poly) for poly in coords)
+    return None
 
 def fetch_nws_alerts(lat=None, lon=None, state_code="", include_geometry=True):
-    """Fetch active NWS alerts by U.S. lat/lon point OR 2-letter state code."""
+    """Fetch active NWS alerts by U.S. county (from lat/lon) OR 2-letter state code."""
     state = (state_code or "").strip().upper()
     if state:
         url = f"https://api.weather.gov/alerts/active?area={urllib.parse.quote(state)}&status=actual"
     else:
-        url = (
-            f"https://api.weather.gov/alerts/active"
-            f"?point={float(lat):.4f},{float(lon):.4f}&status=actual"
-        )
+        county_id = get_nws_county_zone(lat, lon)
+        if county_id:
+            url = f"https://api.weather.gov/alerts/active?zone={urllib.parse.quote(county_id)}&status=actual"
+        else:
+            url = (
+                f"https://api.weather.gov/alerts/active"
+                f"?point={float(lat):.4f},{float(lon):.4f}&status=actual"
+            )
 
     req = urllib.request.Request(
         url,
@@ -553,7 +600,19 @@ def fetch_nws_alerts(lat=None, lon=None, state_code="", include_geometry=True):
     for feat in payload.get("features") or []:
         props = feat.get("properties") or {}
         if props.get("messageType") == "Cancel":
-            continue
+            continue        
+
+        geom = feat.get("geometry")
+        pin_status = None
+        if not state and lat is not None and lon is not None:
+            inside = _point_in_geojson(float(lon), float(lat), geom)
+            if inside is True:
+                pin_status = "direct_hit"
+            elif inside is False:
+                pin_status = "nearby_county"
+            else:
+                # No storm polygon (e.g., whole-county Watch or Advisory)
+                pin_status = "county_wide"
 
         item = {
             "id": feat.get("id") or props.get("id"),
@@ -561,6 +620,7 @@ def fetch_nws_alerts(lat=None, lon=None, state_code="", include_geometry=True):
             "severity": props.get("severity") or "Unknown",
             "urgency": props.get("urgency") or "Unknown",
             "certainty": props.get("certainty") or "Unknown",
+            "pin_status": pin_status,
             "headline": props.get("headline") or "",
             "description": props.get("description") or "",
             "instruction": props.get("instruction") or "",
@@ -572,10 +632,13 @@ def fetch_nws_alerts(lat=None, lon=None, state_code="", include_geometry=True):
             "ends": props.get("ends"),
         }
         if include_geometry:
-            item["geometry"] = feat.get("geometry")
+            item["geometry"] = geom
         alerts.append(item)
 
-    alerts.sort(key=lambda a: SEVERITY_RANK.get(a["severity"], 99))
+    alerts.sort(key=lambda a: (
+        SEVERITY_RANK.get(a["severity"], 99),
+        PIN_STATUS_RANK.get(a.get("pin_status"), 99),
+    ))
 
     return {
         "alerts": alerts,
@@ -583,6 +646,33 @@ def fetch_nws_alerts(lat=None, lon=None, state_code="", include_geometry=True):
         "updated": payload.get("updated"),
         "status_code": 200,
     }
+
+_COUNTY_ZONE_CACHE = {}
+
+
+def get_nws_county_zone(lat, lon):
+    """Resolve a U.S. lat/lon to its NWS County UGC (e.g., 'NCC179')."""
+    key = (round(float(lat), 3), round(float(lon), 3))
+    if key in _COUNTY_ZONE_CACHE:
+        return _COUNTY_ZONE_CACHE[key]
+
+    url = f"https://api.weather.gov/points/{float(lat):.4f},{float(lon):.4f}"
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": NWS_USER_AGENT,
+            "Accept": "application/geo+json",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        county_url = (data.get("properties") or {}).get("county") or ""
+        county_id = county_url.rstrip("/").split("/")[-1] if county_url else None
+        _COUNTY_ZONE_CACHE[key] = county_id
+        return county_id
+    except Exception:
+        return None
 
 
 @app.route("/api/alerts")
