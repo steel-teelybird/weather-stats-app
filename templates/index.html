@@ -2003,6 +2003,20 @@
                 margin: 0 0 -1px 0 !important;
             }
         }
+
+        .stratus-logo {
+            width: 36px;
+            height: 26px;
+            flex-shrink: 0;
+            display: block;
+        }
+        @media (max-width: 640px) {
+            .stratus-logo {
+                width: 32px;
+                height: 23px;
+            }
+        }
+        
     </style>
 </head>
 <body>
@@ -2033,7 +2047,22 @@
         <!-- Row 1: Slim Brand + City Search & Compact Icon Controls -->
         <div class="hub-top">
             <div class="hub-brand">
-                <!-- Keep your existing Stratus SVG icon here -->
+                <svg class="stratus-logo" viewBox="0 0 40 28" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stratus Weather AI logo">
+                    <!-- Top stratus layer (white) -->
+                    <rect x="9" y="6.5" width="16" height="4.2" rx="2.1" fill="#ffffff"/>
+                    <rect x="13" y="4.5" width="8.5" height="3.5" rx="1.75" fill="#ffffff"/>
+
+                    <!-- Middle stratus layer (light sky blue) -->
+                    <rect x="5" y="13.5" width="24" height="4.5" rx="2.25" fill="#7dd3fc"/>
+                    <rect x="10" y="11.8" width="13" height="3.2" rx="1.6" fill="#7dd3fc"/>
+
+                    <!-- Bottom stratus layer (bright sky blue) -->
+                    <rect x="2" y="20.8" width="30" height="4.8" rx="2.4" fill="#38bdf8"/>
+                    <rect x="8" y="19" width="17" height="3.4" rx="1.7" fill="#38bdf8"/>
+
+                    <!-- Gold 4-point AI sparkle -->
+                    <path d="M32.5 2.5 Q32.5 7.5 37.5 7.5 Q32.5 7.5 32.5 12.5 Q32.5 7.5 27.5 7.5 Q32.5 7.5 32.5 2.5 Z" fill="#fbbf24"/>
+                </svg>
                 <h1>Stratus Weather AI</h1>
             </div>
 
