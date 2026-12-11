@@ -1978,6 +1978,31 @@
         .nb-btn-rerun:hover {
             background: #dbeafe !important;
         }
+        /* Show all favorites cleanly on desktop without clipping */
+        .hub-fav-strip {
+            flex-wrap: wrap !important;
+            overflow-x: visible !important;
+            gap: 0.25rem 0.85rem !important;
+            border-bottom: none !important;
+        }
+        .fav-tab {
+            padding: 0.35rem 0.1rem 0.4rem !important;
+            font-size: 0.82rem !important;
+            margin: 0 !important;
+        }
+
+        /* Keep single-row horizontal swipe on phones */
+        @media (max-width: 640px) {
+            .hub-fav-strip {
+                flex-wrap: nowrap !important;
+                overflow-x: auto !important;
+                gap: 0.9rem !important;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+            }
+            .fav-tab {
+                margin: 0 0 -1px 0 !important;
+            }
+        }
     </style>
 </head>
 <body>
