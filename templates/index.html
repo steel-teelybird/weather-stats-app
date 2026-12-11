@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%231d4ed8'/%3E%3Ccircle cx='45' cy='18' r='6.5' fill='%23fbbf24'/%3E%3Cpath d='M17 31.5 H41 A6 6 0 0 0 41 19.5 A8.5 8.5 0 0 0 25 16.5 A7.5 7.5 0 0 0 17 31.5 Z' fill='%23ffffff'/%3E%3Crect x='11' y='48' width='3.5' height='7' rx='1' fill='%237dd3fc'/%3E%3Crect x='17' y='44' width='3.5' height='11' rx='1' fill='%237dd3fc'/%3E%3Crect x='23' y='46' width='3.5' height='9' rx='1' fill='%237dd3fc'/%3E%3Cpath d='M31 46 L53 38.5 L53 52 Z' fill='%23fbbf24' fill-opacity='0.35'/%3E%3Cpolyline points='12.75,47.5 18.75,43.5 24.75,45.5 31,46' fill='none' stroke='%2338bdf8' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpolyline points='31,46 42,45 52,43' fill='none' stroke='%23fbbf24' stroke-width='2.5' stroke-dasharray='3 2.5' stroke-linecap='round'/%3E%3Ccircle cx='31' cy='46' r='2.7' fill='%23ffffff'/%3E%3C/svg%3E">
-    <title>Stratus Weather Dashboard</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ccircle cx='41' cy='26' r='8.5' fill='%23fbbf24'/%3E%3Cg stroke='%23fbbf24' stroke-width='3' stroke-linecap='round'%3E%3Cline x1='41' y1='10.5' x2='41' y2='14.5'/%3E%3Cline x1='30' y1='15' x2='32.9' y2='17.9'/%3E%3Cline x1='52' y1='15' x2='49.1' y2='17.9'/%3E%3Cline x1='52.5' y1='26' x2='56.5' y2='26'/%3E%3Cline x1='49.1' y1='34.1' x2='52' y2='37'/%3E%3C/g%3E%3Cpath d='M17 49 H45 A9 9 0 0 0 45 31 A12 12 0 0 0 23 27 A10.5 10.5 0 0 0 17 49 Z' fill='%23ffffff' stroke='%230f172a' stroke-width='3' paint-order='stroke'/%3E%3Cpath d='M21 17 Q21 26 30 27 Q21 28 21 37 Q21 28 12 27 Q21 26 21 17 Z' fill='%2338bdf8'/%3E%3C/svg%3E">    <title>Stratus Weather Dashboard</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -2114,6 +2113,66 @@
                 white-space: nowrap !important;
             }
         }
+
+        /* Match Notebook typography, filters, and answer body to the rest of the site */
+        #tab-notebook {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+            font-size: 0.92rem !important;
+            color: #1e293b !important;
+        }
+        #tab-notebook .nb-filter-btn {
+            font-family: inherit !important;
+            font-size: 0.82rem !important;
+            font-weight: 600 !important;
+            padding: 0.35rem 0.8rem !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 999px !important;
+            background: #ffffff !important;
+            color: #334155 !important;
+        }
+        #tab-notebook .nb-filter-btn.active {
+            background: #1d4ed8 !important;
+            color: #ffffff !important;
+            border-color: #1d4ed8 !important;
+        }
+        #tab-notebook .nb-search {
+            font-family: inherit !important;
+            font-size: 0.88rem !important;
+            font-weight: 400 !important;
+            padding: 0.42rem 0.7rem !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 8px !important;
+            color: #0f172a !important;
+        }
+        #tab-notebook .btn-primary {
+            font-family: inherit !important;
+            font-size: 0.85rem !important;
+            font-weight: 600 !important;
+            padding: 0.45rem 0.85rem !important;
+            border: 1px solid #1d4ed8 !important;
+            border-radius: 8px !important;
+            background: #1d4ed8 !important;
+            color: #ffffff !important;
+        }
+        #tab-notebook .nb-card {
+            font-family: inherit !important;
+            font-size: 0.9rem !important;
+            line-height: 1.55 !important;
+            color: #1e293b !important;
+        }
+        #tab-notebook .nb-card pre,
+        #tab-notebook .nb-answer,
+        #tab-notebook .ai-turn-a {
+            font-family: inherit !important;
+            font-size: 0.9rem !important;
+            line-height: 1.55 !important;
+            color: #1e293b !important;
+        }
+        #tab-notebook .nb-notes-box textarea {
+            font-family: inherit !important;
+            font-size: 0.86rem !important;
+            border: 1px solid #cbd5e1 !important;
+        }
         
     </style>
 </head>
@@ -2145,21 +2204,20 @@
         <!-- Row 1: Slim Brand + City Search & Compact Icon Controls -->
         <div class="hub-top">
             <div class="hub-brand">
-                <svg class="stratus-logo" viewBox="0 0 40 28" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stratus Weather AI logo">
-                    <!-- Top stratus layer (white) -->
-                    <rect x="9" y="6.5" width="16" height="4.2" rx="2.1" fill="#ffffff"/>
-                    <rect x="13" y="4.5" width="8.5" height="3.5" rx="1.75" fill="#ffffff"/>
-
-                    <!-- Middle stratus layer (light sky blue) -->
-                    <rect x="5" y="13.5" width="24" height="4.5" rx="2.25" fill="#7dd3fc"/>
-                    <rect x="10" y="11.8" width="13" height="3.2" rx="1.6" fill="#7dd3fc"/>
-
-                    <!-- Bottom stratus layer (bright sky blue) -->
-                    <rect x="2" y="20.8" width="30" height="4.8" rx="2.4" fill="#38bdf8"/>
-                    <rect x="8" y="19" width="17" height="3.4" rx="1.7" fill="#38bdf8"/>
-
-                    <!-- Gold 4-point AI sparkle -->
-                    <path d="M32.5 2.5 Q32.5 7.5 37.5 7.5 Q32.5 7.5 32.5 12.5 Q32.5 7.5 27.5 7.5 Q32.5 7.5 32.5 2.5 Z" fill="#fbbf24"/>
+                <svg class="stratus-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stratus Weather AI logo">
+                    <!-- Sun & rays -->
+                    <circle cx="41" cy="26" r="8.5" fill="#fbbf24"/>
+                    <g stroke="#fbbf24" stroke-width="3" stroke-linecap="round">
+                        <line x1="41" y1="10.5" x2="41" y2="14.5"/>
+                        <line x1="30" y1="15" x2="32.9" y2="17.9"/>
+                        <line x1="52" y1="15" x2="49.1" y2="17.9"/>
+                        <line x1="52.5" y1="26" x2="56.5" y2="26"/>
+                        <line x1="49.1" y1="34.1" x2="52" y2="37"/>
+                    </g>
+                    <!-- White weather cloud with clean dark cutout -->
+                    <path d="M17 49 H45 A9 9 0 0 0 45 31 A12 12 0 0 0 23 27 A10.5 10.5 0 0 0 17 49 Z" fill="#ffffff" stroke="#0f172a" stroke-width="3" paint-order="stroke"/>
+                    <!-- Sky-blue 4-point AI sparkle -->
+                    <path d="M21 17 Q21 26 30 27 Q21 28 21 37 Q21 28 12 27 Q21 26 21 17 Z" fill="#38bdf8"/>
                 </svg>
                 <h1>Stratus Weather AI</h1>
             </div>
