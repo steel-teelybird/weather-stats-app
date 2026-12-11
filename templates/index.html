@@ -1954,6 +1954,30 @@
                 font-size: 0.86rem !important;
             }
         }
+        .nb-card-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex-shrink: 0;
+        }
+        .nb-btn-rerun {
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            padding: 0.35rem 0.75rem !important;
+            font-size: 0.82rem !important;
+            font-weight: 700 !important;
+            border-radius: 6px !important;
+            background: #eff6ff !important;
+            color: #1d4ed8 !important;
+            border: 1px solid #93c5fd !important;
+            cursor: pointer !important;
+            flex-shrink: 0;
+        }
+        .nb-btn-rerun:hover {
+            background: #dbeafe !important;
+        }
     </style>
 </head>
 <body>
@@ -3153,11 +3177,15 @@
             }).join("");
         }
 
-        async function runStratusQuery(source = "hub") {
+        async function runStratusQuery(source = "hub", locationOverride = null) {
             const input = document.getElementById(source === "hub" ? "hubQueryInput" : "nlQueryInput");
             const btn = document.getElementById(source === "hub" ? "hubAskBtn" : "nlSearchBtn");
             const query = (input ? input.value : "").trim();
             if (!query) return;
+
+            const queryCity = locationOverride?.city ?? currentCityName;
+            const queryLat = locationOverride?.lat ?? currentLat;
+            const queryLon = locationOverride?.lon ?? currentLon;
 
             const overlay = document.getElementById("loadingOverlay");
             const loadingText = document.querySelector(".loading-text");
@@ -3173,9 +3201,9 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         query,
-                        current_city: currentCityName,
-                        current_lat: currentLat,
-                        current_lon: currentLon,
+                        current_city: queryCity,
+                        current_lat: queryLat,
+                        current_lon: queryLon,
                         favorites
                     })
                 });
@@ -3192,9 +3220,9 @@
                     sources: payload.sources || [],
                     tables: payload.tables || [],
                     usage: payload.usage || {},
-                    city: currentCityName,
-                    lat: currentLat,
-                    lon: currentLon
+                    city: queryCity,
+                    lat: queryLat,
+                    lon: queryLon
                 };
                 if (!res.ok) {
                     alert(`Stratus AI Error (${res.status}): ${payload.error || "Unknown error"}`);
@@ -4423,6 +4451,16 @@
 
                 const tablesHtml = (typeof renderTablesHtml === "function") ? renderTablesHtml(e.tables) : "";
 
+                const rerunBtnHtml = (e.entry_type === "ai_prompt" && e.prompt) ? `
+                    <button type="button" class="nb-btn-rerun" onclick="rerunNotebookPrompt('${e.id}')">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="23 4 23 10 17 10"/>
+                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                        </svg>
+                        Rerun
+                    </button>
+                ` : "";
+
                 return `
                     <article class="nb-card" data-id="${e.id}">
                         <div class="nb-card-head">
@@ -4433,7 +4471,10 @@
                                 </h3>
                                 <div class="nb-meta">${e.city || "Unknown location"} · ${dt}</div>
                             </div>
-                            <button type="button" class="nb-btn-del" onclick="deleteNotebookEntry('${e.id}')">✕ Delete</button>
+                            <div class="nb-card-actions">
+                                ${rerunBtnHtml}
+                                <button type="button" class="nb-btn-del" onclick="deleteNotebookEntry('${e.id}')">✕ Delete</button>
+                            </div>
                         </div>
 
                         ${sourcesHtml ? `<div class="nl-sources">${sourcesHtml}</div>` : ""}
@@ -4450,6 +4491,22 @@
                     </article>
                 `;
             }).join("");
+        }
+
+        function rerunNotebookPrompt(entryId) {
+            const entry = notebookEntries.find(e => e.id === entryId);
+            if (!entry || !entry.prompt) return;
+
+            const hubInput = document.getElementById("hubQueryInput");
+            if (hubInput) hubInput.value = entry.prompt;
+
+            window.scrollTo({ top: 0, behavior: "smooth" });
+
+            const locationOverride = (entry.lat != null && entry.lon != null)
+                ? { city: entry.city || currentCityName, lat: entry.lat, lon: entry.lon }
+                : null;
+
+            runStratusQuery("hub", locationOverride);
         }
 
         async function saveNotebookNote(entryId, btnEl) {
