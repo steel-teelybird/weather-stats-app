@@ -3954,7 +3954,7 @@
                             currentLat = parseFloat(place.latitude.toFixed(4));
                             currentLon = parseFloat(place.longitude.toFixed(4));
                             currentCityName = parts.join(", ");
-                            cityInput.value = currentCityName;
+                            cityInput.value = formatShortCity(currentCityName); // Shows "Memphis, TN"
                             cityResults.style.display = "none";
                             renderFavorites();
                             loadStats();
