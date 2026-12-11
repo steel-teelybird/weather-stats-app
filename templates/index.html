@@ -1789,6 +1789,42 @@
             background: #f1f5f9 !important;
             color: #0f172a !important;
         }
+        /* Subtle prompt description below Stratus AI bar */
+        .hub-ai-hint {
+            margin: 0.4rem 0 0;
+            font-size: 0.78rem;
+            line-height: 1.35;
+            color: #cbd5e1;
+        }
+
+        /* Compact mobile Command Hub */
+        @media (max-width: 640px) {
+            .stratus-hub {
+                padding: 0.9rem 0.95rem;
+                margin-bottom: 0.9rem;
+            }
+            .hub-ai-box {
+                margin-bottom: 0.35rem;
+            }
+
+            /* Optional: keep Favorites on one swipeable row on phones */
+            .hub-fav-row {
+                flex-wrap: nowrap !important;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                padding-bottom: 0.25rem;
+                margin-bottom: 0.65rem;
+                scrollbar-width: none;
+            }
+            .hub-fav-row::-webkit-scrollbar {
+                display: none;
+            }
+            .hub-fav-row .favorites-label,
+            .hub-fav-row .fav-chip {
+                flex: 0 0 auto;
+                white-space: nowrap;
+            }
+        }
     </style>
 </head>
 <body>
@@ -1877,19 +1913,15 @@
             <input
                 type="text"
                 id="hubQueryInput"
-                placeholder="Ask Stratus about forecasts, 30-day normals, or active NWS alerts..."
+                placeholder="Ask Stratus about forecasts, history, or alerts..."
                 onkeydown="if (event.key === 'Enter') runStratusQuery('hub');"
             >
             <button id="hubAskBtn" class="hub-ai-btn" onclick="runStratusQuery('hub')">Ask Stratus</button>
         </div>
 
-        <div class="hub-chips">
-            <button class="hub-chip" onclick="askStratusPrompt(this.textContent)">Any active weather alerts for my favorite cities?</button>
-            <button class="hub-chip" onclick="askStratusPrompt(this.textContent)">Will it rain here in the next 5 days?</button>
-            <button class="hub-chip" onclick="askStratusPrompt(this.textContent)">Compare the 5-day forecast across my favorite cities</button>
-            <button class="hub-chip" onclick="askStratusPrompt(this.textContent)">Was the past 30 days warmer or wetter than normal?</button>
-            <button class="hub-chip" onclick="askStratusPrompt(this.textContent)">Any severe weather warnings in NC right now?</button>
-        </div>
+        <p class="hub-ai-hint">
+            Tip: Ask about 5-day rain or wind, 30-day vs. 10-year normals, live NWS alerts, or compare your favorite cities.
+        </p>
 
         <!-- Inline AI Answer Drawer (hidden until an answer is open) -->
         <div id="hubResponse" class="hub-response">
