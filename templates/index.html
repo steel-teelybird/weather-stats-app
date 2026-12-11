@@ -2630,6 +2630,14 @@
                     <input type="number" id="obsTemp" step="0.1" placeholder="e.g., 54.5">
                 </div>
                 <div class="obs-field">
+                    <label for="obsDewPoint">Dew Point (°F)</label>
+                    <input type="number" id="obsDewPoint" step="0.1" placeholder="e.g., 46.0">
+                </div>
+                <div class="obs-field">
+                    <label for="obsPressure">Pressure (mb)</label>
+                    <input type="number" id="obsPressure" step="0.1" min="850" max="1085" placeholder="e.g., 1013.2">
+                </div>
+                <div class="obs-field">
                     <label for="obsWindDir">Wind Dir (deg 0–360)</label>
                     <input type="number" id="obsWindDir" min="0" max="360" step="10" placeholder="e.g., 240">
                 </div>
@@ -2683,6 +2691,8 @@
                         <th>Observed (Local)</th>
                         <th>Location</th>
                         <th class="num">Temp (°F)</th>
+                        <th class="num">Dew Pt (°F)</th>
+                        <th class="num">Pressure (mb)</th>
                         <th>Wind</th>
                         <th class="num">Precip (in)</th>
                         <th>Sky / Wx</th>
@@ -5004,6 +5014,8 @@
                             <td>${dt}</td>
                             <td>${o.city || "--"}</td>
                             <td class="num">${o.temp_f != null ? o.temp_f.toFixed(1) : "--"}</td>
+                            <td class="num">${o.dew_point_f != null ? o.dew_point_f.toFixed(1) : "--"}</td>
+                            <td class="num">${o.pressure_mb != null ? o.pressure_mb.toFixed(1) : "--"}</td>
                             <td>${windSpd ? `${windDir} @ ${windSpd}` : windDir}</td>
                             <td class="num">${o.precip_in != null ? o.precip_in.toFixed(2) : "--"}</td>
                             <td>${skyWx}</td>
@@ -5026,6 +5038,8 @@
                 lat: currentLat,
                 lon: currentLon,
                 temp_f: document.getElementById("obsTemp").value,
+                dew_point_f: document.getElementById("obsDewPoint").value,
+                pressure_mb: document.getElementById("obsPressure").value,
                 wind_dir_deg: document.getElementById("obsWindDir").value,
                 wind_speed_mph: document.getElementById("obsWindSpeed").value,
                 wind_gust_mph: document.getElementById("obsWindGust").value,
@@ -5048,8 +5062,8 @@
                 }
 
                 // Clear form fields after save
-                ["obsTemp", "obsWindDir", "obsWindSpeed", "obsWindGust",
-                 "obsPrecip", "obsSkyCode", "obsPresentWx", "obsNotes"]
+                ["obsTemp", "obsDewPoint", "obsPressure", "obsWindDir", "obsWindSpeed",
+                 "obsWindGust", "obsPrecip", "obsSkyCode", "obsPresentWx", "obsNotes"]
                     .forEach(id => { document.getElementById(id).value = ""; });
 
                 loadObservations();

@@ -1702,6 +1702,8 @@ def create_manual_observation():
     body = request.get_json(silent=True) or {}
 
     temp_f = _to_float(body.get("temp_f"))
+    dew_point_f = _to_float(body.get("dew_point_f"))
+    pressure_mb = _to_float(body.get("pressure_mb"))
     wind_speed = _to_float(body.get("wind_speed_mph"))
     wind_gust = _to_float(body.get("wind_gust_mph"))
     wind_dir = _to_float(body.get("wind_dir_deg"))
@@ -1709,7 +1711,7 @@ def create_manual_observation():
     sky_code = (body.get("sky_code") or "").strip().upper()
     sky_info = SKY_COVER_MAP.get(sky_code)
 
-    if all(v is None for v in (temp_f, wind_speed, precip_in)) and not sky_info:
+    if all(v is None for v in (temp_f, dew_point_f, pressure_mb, wind_speed, precip_in)) and not sky_info:
         return jsonify({"error": "Enter at least one weather measurement."}), 400
 
     wind_deg_int = round(wind_dir) % 360 if wind_dir is not None else None
@@ -1722,6 +1724,8 @@ def create_manual_observation():
         "lat": _to_float(body.get("lat")),
         "lon": _to_float(body.get("lon")),
         "temp_f": temp_f,
+        "dew_point_f": dew_point_f,
+        "pressure_mb": pressure_mb,
         "wind_speed_mph": wind_speed,
         "wind_gust_mph": wind_gust,
         "wind_dir_deg": wind_deg_int,
