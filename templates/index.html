@@ -2016,6 +2016,104 @@
                 height: 23px;
             }
         }
+
+        /* Slim Workspace Eyebrow Bar */
+        .dashboard-eyebrow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin: 0.25rem 0 0.55rem;
+            padding: 0 0.2rem;
+        }
+        .eyebrow-left {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            min-width: 0;
+        }
+        .eyebrow-tag {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #64748b;
+            white-space: nowrap;
+        }
+        .eyebrow-dot {
+            color: #94a3b8;
+            font-weight: 700;
+        }
+        .eyebrow-city {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .eyebrow-meta {
+            font-size: 0.74rem;
+            color: #64748b;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        /* Light Segmented Pill Track for Tabs */
+        .tabs-nav {
+            display: flex !important;
+            align-items: center;
+            gap: 0.3rem !important;
+            background: #f1f5f9 !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 10px !important;
+            padding: 0.3rem !important;
+            margin-bottom: 1.15rem !important;
+        }
+        .tab-btn {
+            flex: 1 1 0;
+            background: transparent !important;
+            border: 1px solid transparent !important;
+            border-radius: 7px !important;
+            padding: 0.52rem 0.75rem !important;
+            margin: 0 !important;
+            font-size: 0.88rem !important;
+            font-weight: 600 !important;
+            color: #475569 !important;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .tab-btn:hover {
+            background: rgba(255, 255, 255, 0.65) !important;
+            color: #0f172a !important;
+        }
+        .tab-btn.active {
+            background: #ffffff !important;
+            color: #1d4ed8 !important;
+            border-color: #e2e8f0 !important;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
+            font-weight: 700 !important;
+        }
+
+        /* Keep 2x2 segmented grid crisp on iPhone */
+        @media (max-width: 640px) {
+            .dashboard-eyebrow {
+                margin: 0.15rem 0 0.45rem;
+            }
+            .tabs-nav {
+                display: grid !important;
+                grid-template-columns: repeat(2, 1fr) !important;
+                gap: 0.3rem !important;
+                padding: 0.28rem !important;
+                margin-bottom: 0.95rem !important;
+            }
+            .tab-btn {
+                padding: 0.48rem 0.35rem !important;
+                font-size: 0.82rem !important;
+                white-space: nowrap !important;
+            }
+        }
         
     </style>
 </head>
@@ -2140,6 +2238,16 @@
 
     <!-- Live NWS Alerts Banner -->
     <div id="liveAlertsBanner" class="alerts-banner"></div>
+
+    <!-- Slim Weather Dashboard Eyebrow -->
+    <div class="dashboard-eyebrow" aria-label="Active dashboard location">
+        <div class="eyebrow-left">
+            <span class="eyebrow-tag">Weather Dashboard</span>
+            <span class="eyebrow-dot" aria-hidden="true">·</span>
+            <span id="dashCityLabel" class="eyebrow-city">Monroe, NC</span>
+        </div>
+        <span id="dashUpdatedLabel" class="eyebrow-meta">Live forecast</span>
+    </div>
 
     <!-- Tab Navigation -->
     <div class="tabs-nav" role="tablist">   
@@ -3416,6 +3524,19 @@
                 if (!res.ok) {
                     alert(`Error (${res.status}): ${payload.error || "Unknown error"}`);
                     return;
+                }
+
+                const dashCity = document.getElementById("dashCityLabel");
+                if (dashCity) {
+                    const label = (typeof formatShortCity === "function" && currentCityName)
+                        ? formatShortCity(currentCityName)
+                        : (currentCityName || `${Number(currentLat).toFixed(2)}, ${Number(currentLon).toFixed(2)}`);
+                    dashCity.textContent = label;
+                }
+                const dashUpdated = document.getElementById("dashUpdatedLabel");
+                if (dashUpdated) {
+                    const nowStr = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+                    dashUpdated.textContent = `Updated ${nowStr}`;
                 }
 
                 const { summary, series, timezone } = payload;
