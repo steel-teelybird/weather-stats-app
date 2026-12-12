@@ -1608,7 +1608,6 @@ NOTEBOOK_MAX_BYTES = 900_000  # Keep safely under Firestore's 1 MiB doc limit
 def _notebook_ref(username):
     return db.collection("users").document(username).collection("notebook_entries")
 
-
 def _entry_date_key(item):
     """Return YYYY-MM-DD for grouping; falls back to created_at for older entries."""
     if item.get("entry_date"):

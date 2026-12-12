@@ -2875,19 +2875,18 @@
                     <button type="button" class="nb-subtab-btn" data-subtab="ai_prompt" onclick="setNotebookSubtab('ai_prompt', this)">
                         Saved Prompts (<span id="nbCountPrompt">0</span>)
                     </button>
+                    <button type="button" id="nbNewJournalBtn" class="btn-primary" onclick="openJournalComposer()" style="margin-left:auto;">
+                        + New Journal Entry
+                    </button>
                 </div>
 
-                <!-- Dedicated Journal Composer (shown only on Daily Journal sub-tab) -->
-                <div id="nbJournalComposer" class="nb-journal-form">
-                    <div class="nb-journal-row">
-                        <input type="text" id="nbJournalTitle" placeholder="Headline for the day (e.g., Afternoon cold front & gusty showers)">
-                        <input type="text" id="nbJournalTags" placeholder="Tags (e.g., front, wind, rain)">
-                    </div>
-                    <textarea id="nbJournalBody" placeholder="Discuss what happened with the weather today—sky conditions, frontal passage timing, how it compared to the forecast..."></textarea>
+               <!-- Dedicated Journal Composer (hidden until '+ New Journal Entry' or 'Edit' is clicked) -->
+                <div id="nbJournalComposer" class="nb-journal-form" style="display:none;">
+                    ...
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
                         <span id="nbJournalMeta" style="font-size:0.8rem; color:#475569;"></span>
                         <div style="display:flex; gap:0.5rem;">
-                            <button type="button" id="nbJournalCancelBtn" class="nb-subtab-btn" onclick="resetJournalForm()" style="display:none;">Cancel Edit</button>
+                            <button type="button" id="nbJournalCancelBtn" class="nb-subtab-btn" onclick="resetJournalForm()">Cancel</button>
                             <button type="button" id="nbJournalSaveBtn" class="btn-primary" onclick="saveJournalEntry()">Save Journal Entry</button>
                         </div>
                     </div>
@@ -5320,6 +5319,13 @@
             }
         }
 
+        function openJournalComposer() {
+            resetJournalForm();
+            const composerEl = document.getElementById("nbJournalComposer");
+            if (composerEl) composerEl.style.display = "flex";
+            document.getElementById("nbJournalTitle")?.focus();
+        }
+
         function startEditJournal(entryId) {
             const entry = notebookEntries.find(e => e.id === entryId);
             if (!entry) return;
@@ -5328,7 +5334,8 @@
             document.getElementById("nbJournalBody").value = entry.body || "";
             document.getElementById("nbJournalTags").value = (entry.tags || []).join(", ");
             document.getElementById("nbJournalSaveBtn").textContent = "Update Journal";
-            document.getElementById("nbJournalCancelBtn").style.display = "inline-block";
+            const composerEl = document.getElementById("nbJournalComposer");
+            if (composerEl) composerEl.style.display = "flex";
             document.getElementById("nbJournalBody").focus();
         }
 
@@ -5341,9 +5348,9 @@
             if (b) b.value = "";
             if (g) g.value = "";
             const saveBtn = document.getElementById("nbJournalSaveBtn");
-            const cancelBtn = document.getElementById("nbJournalCancelBtn");
             if (saveBtn) saveBtn.textContent = "Save Journal Entry";
-            if (cancelBtn) cancelBtn.style.display = "none";
+            const composerEl = document.getElementById("nbJournalComposer");
+            if (composerEl) composerEl.style.display = "none";
         }
 
         function renderNotebook() {
@@ -5352,7 +5359,13 @@
 
             // Show the journal editor only on the Daily Journal sub-tab (and not in global search mode)
             if (composerEl) {
-                composerEl.style.display = (notebookSubtab === "journal" && !notebookSearchMode) ? "flex" : "none";
+                const newBtn = document.getElementById("nbNewJournalBtn");
+                if (newBtn) {
+                    newBtn.style.display = (notebookSubtab === "journal" && !notebookSearchMode) ? "inline-flex" : "none";
+                }
+                if (composerEl && (notebookSubtab !== "journal" || notebookSearchMode)) {
+                    composerEl.style.display = "none";
+                }
             }
 
             const filtered = notebookEntries.filter(e => e.entry_type === notebookSubtab);
