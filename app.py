@@ -1611,22 +1611,95 @@ def _notebook_ref(username):
 
 @app.route("/api/notebook", methods=["GET"])
 @login_required
+def _entry_date_key(item):
+    """Return YYYY-MM-DD for grouping; falls back to created_at for older entries."""
+    if item.get("entry_date"):
+        return str(item["entry_date"])[:10]
+    created = str(item.get("created_at") or "")
+    return created[:10] if len(created) >= 10 else "Unknown"
+
+
+@app.route("/api/notebook/index", methods=["GET"])
+@login_required
+def notebook_date_index():
+    """Lightweight date summary (omits radar_image & full answers) for the day sidebar."""
+    username = session["user"]
+    month_filter = request.args.get("month", "").strip()  # optional YYYY-MM
+
+    docs = _notebook_ref(username).select(
+        ["entry_date", "created_at", "entry_type", "city", "title"]
+    ).stream()
+
+    days = {}
+    months = set()
+
+    for doc in docs:
+        item = doc.to_dict() or {}
+        d_key = _entry_date_key(item)
+        if len(d_key) == 10:
+            months.add(d_key[:7])
+        if month_filter and not d_key.startswith(month_filter):
+            continue
+
+        bucket = days.setdefault(d_key, {
+            "date": d_key,
+            "journal": 0,
+            "day_snapshot": 0,
+            "ai_prompt": 0,
+            "total": 0,
+            "cities": [],
+        })
+        etype = item.get("entry_type", "day_snapshot")
+        if etype in ("journal", "day_snapshot", "ai_prompt"):
+            bucket[etype] += 1
+        bucket["total"] += 1
+
+        city = (item.get("city") or "").strip()
+        if city and city not in bucket["cities"]:
+            bucket["cities"].append(city)
+
+    sorted_days = sorted(days.values(), key=lambda x: x["date"], reverse=True)
+    sorted_months = sorted(months, reverse=True)
+    return jsonify({"days": sorted_days, "months": sorted_months})
+
+
+@app.route("/api/notebook", methods=["GET"])
+@login_required
 def list_notebook_entries():
     username = session["user"]
+    date_filter = request.args.get("date", "").strip()        # YYYY-MM-DD
     entry_type = request.args.get("type", "").strip()
+    search_q = request.args.get("q", "").strip().lower()
 
     query = (
         _notebook_ref(username)
         .order_by("created_at", direction=firestore.Query.DESCENDING)
-        .limit(60)
+        .limit(200)
     )
 
     entries = []
     for doc in query.stream():
         item = doc.to_dict() or {}
         item["id"] = doc.id
+        item["entry_date"] = _entry_date_key(item)
+
+        if date_filter and item["entry_date"] != date_filter:
+            continue
         if entry_type and item.get("entry_type") != entry_type:
             continue
+        if search_q:
+            haystack = " ".join([
+                item.get("title", ""),
+                item.get("city", ""),
+                item.get("body", ""),
+                item.get("notes", ""),
+                item.get("prompt", ""),
+                item.get("answer", ""),
+                " ".join(item.get("tags") or []),
+            ]).lower()
+            if search_q not in haystack:
+                continue
+
         entries.append(item)
 
     return jsonify({"entries": entries})
@@ -1639,10 +1712,9 @@ def create_notebook_entry():
     body = request.get_json(silent=True) or {}
 
     entry_type = body.get("entry_type", "day_snapshot")
-    if entry_type not in ("ai_prompt", "day_snapshot"):
+    if entry_type not in ("ai_prompt", "day_snapshot", "journal"):
         return jsonify({"error": "Invalid entry_type"}), 400
 
-    # Trim oversized tables to keep document compact
     tables = body.get("tables") or []
     compact_tables = [
         {"title": t.get("title", "Data"), "rows": (t.get("rows") or [])[:40]}
@@ -1650,12 +1722,16 @@ def create_notebook_entry():
     ]
 
     now_iso = datetime.now(timezone.utc).isoformat()
+    entry_date = (body.get("entry_date") or "").strip()[:10] or now_iso[:10]
+
     doc_data = {
         "entry_type": entry_type,
+        "entry_date": entry_date,
         "title": (body.get("title") or "Untitled Weather Entry").strip()[:140],
-        "city": (body.get("city") or "").strip(),
+        "city": (body.get("city") or "").strip()[:80],
         "lat": body.get("lat"),
         "lon": body.get("lon"),
+        "body": (body.get("body") or "").strip()[:10000],  # Journal narrative
         "notes": (body.get("notes") or "").strip()[:2000],
         "tags": [str(t).strip()[:30] for t in (body.get("tags") or [])[:8] if str(t).strip()],
         "created_at": now_iso,
@@ -1690,8 +1766,14 @@ def update_notebook_entry(entry_id):
 
     if "title" in body:
         updates["title"] = (body["title"] or "").strip()[:140]
+    if "body" in body:
+        updates["body"] = (body["body"] or "").strip()[:10000]
     if "notes" in body:
         updates["notes"] = (body["notes"] or "").strip()[:2000]
+    if "city" in body:
+        updates["city"] = (body["city"] or "").strip()[:80]
+    if "entry_date" in body and body["entry_date"]:
+        updates["entry_date"] = str(body["entry_date"]).strip()[:10]
     if "tags" in body:
         updates["tags"] = [str(t).strip()[:30] for t in (body["tags"] or [])[:8] if str(t).strip()]
 
