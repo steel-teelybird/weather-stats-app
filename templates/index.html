@@ -970,7 +970,7 @@
         }
 
         .cards-five {
-            grid-template-columns: repeat(5, 1fr);
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr))
         }
         @media (max-width: 900px) {
             .cards-five { grid-template-columns: repeat(3, 1fr); }
@@ -2477,6 +2477,14 @@
                 <p id="minTemp">--</p>
             </div>
             <div class="card">
+                <h3>Avg Humidity</h3>
+                <p id="avgRh">--</p>
+            </div>
+            <div class="card">
+                <h3>Avg Pressure</h3>
+                <p id="avgPressure">--</p>
+            </div>
+            <div class="card">
                 <h3>Total Precip</h3>
                 <p id="totalPrecip">--</p>
                 <div class="card-sub" id="summaryPrecipPct">Peak Chance: --</div>
@@ -2511,6 +2519,8 @@
                         <th class="num">Mean Temp (°F)</th>
                         <th class="num">10th Pct (°F)</th>
                         <th class="num">90th Pct (°F)</th>
+                        <th class="num">RH (%)</th>
+                        <th class="num">Pressure (mb)</th>
                         <th class="num">Precip (in)</th>
                         <th class="num">Precip 90th (in)</th>
                         <th class="num">Wind (mph)</th>
@@ -2518,7 +2528,7 @@
                     </tr>
                 </thead>
                 <tbody id="weatherTableBody">
-                    <tr><td colspan="8">Loading forecast...</td></tr>
+                    <tr><td colspan="10">Loading forecast...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -2542,6 +2552,18 @@
                 <p id="histAvgTemp">--</p>
                 <div class="card-sub" id="histExpTemp">Expected: --</div>
                 <span class="delta-badge delta-neutral" id="histTempDelta">--</span>
+            </div>
+            <div class="card">
+                <h3>Avg Humidity (Act vs. Exp)</h3>
+                <p id="histAvgRh">--</p>
+                <div class="card-sub" id="histExpRh">Expected: --</div>
+                <span class="delta-badge delta-neutral" id="histRhDelta">--</span>
+            </div>
+            <div class="card">
+                <h3>Avg Pressure (Act vs. Exp)</h3>
+                <p id="histAvgPress">--</p>
+                <div class="card-sub" id="histExpPress">Expected: --</div>
+                <span class="delta-badge delta-neutral" id="histPressDelta">--</span>
             </div>
             <div class="card">
                 <h3>Total Precip (Actual vs. Exp)</h3>
@@ -2583,14 +2605,18 @@
                         <th class="num">High / Low (°F)</th>
                         <th class="num">Expected Temp (°F)</th>
                         <th class="num">Temp Δ</th>
+                        <th class="num">Actual RH (%)</th>
+                        <th class="num">Exp RH (%)</th>
+                        <th class="num">Actual Press (mb)</th>
+                        <th class="num">Exp Press (mb)</th>
                         <th class="num">Actual Precip (in)</th>
                         <th class="num">Exp Precip (in)</th>
                         <th class="num">Actual Wind (mph)</th>
-                        <th class="num">Exp Wind (mph)</th>
+                        <th class="num">Exp Wind (mph)</th>                        
                     </tr>
                 </thead>
                 <tbody id="histTableBody">
-                    <tr><td colspan="9">Open this tab or click a favorite city to load historical data.</td></tr>
+                    <tr><td colspan="13">Open this tab or click a favorite city to load historical data.</td></tr>
                 </tbody>
             </table>
         </div>
@@ -2993,11 +3019,10 @@
         async function loadCurrentMapWeather(lat, lon) {
             if (!mapPopup) return;
             try {
-                const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch`;
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,pressure_msl,precipitation,weather_code,wind_speed_10m,wind_direction_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch`;
                 const res = await fetch(url);
                 const data = await res.json();
                 const c = data.current;
-                lastCurrentWx = c;
                 if (!c) return;
 
                 const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
@@ -3011,6 +3036,8 @@
                         <span class="map-wx-temp">${c.temperature_2m.toFixed(0)}°F</span>
                         <span class="map-wx-meta">${dropSvg} ${c.precipitation.toFixed(2)} in</span>
                         <span class="map-wx-meta">${getWindArrowSvg(c.wind_direction_10m)} ${c.wind_speed_10m.toFixed(0)} mph ${cardinal}</span>
+                        <span class="map-wx-meta">RH ${Math.round(c.relative_humidity_2m)}%</span>
+                        <span class="map-wx-meta">${c.pressure_msl.toFixed(1)} mb</span>
                     </div>
                 `);
             } catch (err) {
@@ -3272,6 +3299,30 @@
                 wBadge.textContent = wDelta.text;
                 wBadge.className = `delta-badge ${wDelta.cls}`;
 
+                document.getElementById("histAvgRh").textContent =
+                    comparison.actual_avg_rh_pct != null ? `${comparison.actual_avg_rh_pct}%` : "--";
+                document.getElementById("histExpRh").textContent =
+                    comparison.expected_avg_rh_pct != null ? `Expected: ${comparison.expected_avg_rh_pct}%` : "Expected: --";
+                const rhDeltaEl = document.getElementById("histRhDelta");
+                if (comparison.rh_diff_pct != null) {
+                    const sign = comparison.rh_diff_pct > 0 ? "+" : "";
+                    rhDeltaEl.textContent = `${sign}${comparison.rh_diff_pct}% vs. Normal`;
+                } else {
+                    rhDeltaEl.textContent = "--";
+                }
+
+                document.getElementById("histAvgPress").textContent =
+                    comparison.actual_avg_pressure_mb != null ? `${comparison.actual_avg_pressure_mb.toFixed(1)} mb` : "--";
+                document.getElementById("histExpPress").textContent =
+                    comparison.expected_avg_pressure_mb != null ? `Expected: ${comparison.expected_avg_pressure_mb.toFixed(1)} mb` : "Expected: --";
+                const pressDeltaEl = document.getElementById("histPressDelta");
+                if (comparison.pressure_diff_mb != null) {
+                    const sign = comparison.pressure_diff_mb > 0 ? "+" : "";
+                    pressDeltaEl.textContent = `${sign}${comparison.pressure_diff_mb.toFixed(1)} mb vs. Normal`;
+                } else {
+                    pressDeltaEl.textContent = "--";
+                }
+
                 document.getElementById("histStationDays").textContent = `${station.days_count} Days`;
                 document.getElementById("histStationDist").textContent = `${station.distance_miles} mi from city`;
 
@@ -3417,6 +3468,10 @@
                             <td class="num">${d.actual_max_f !== null ? d.actual_max_f.toFixed(0) : "--"}° / ${d.actual_min_f !== null ? d.actual_min_f.toFixed(0) : "--"}°</td>
                             <td class="num">${d.expected_temp_f !== null ? d.expected_temp_f.toFixed(1) : "--"}</td>
                             <td class="num ${diffClass}">${diffStr}</td>
+                            <td class="num">${r.actual_rh_pct != null ? r.actual_rh_pct : "--"}</td>
+                            <td class="num">${r.expected_rh_pct != null ? r.expected_rh_pct : "--"}</td>
+                            <td class="num">${r.actual_pressure_mb != null ? r.actual_pressure_mb.toFixed(1) : "--"}</td>
+                            <td class="num">${r.expected_pressure_mb != null ? r.expected_pressure_mb.toFixed(1) : "--"}</td>
                             <td class="num">${d.actual_precip_in !== null ? d.actual_precip_in.toFixed(2) : "--"}</td>
                             <td class="num">${d.expected_precip_in !== null ? d.expected_precip_in.toFixed(2) : "--"}</td>
                             <td class="num">${d.actual_wind_mph !== null ? d.actual_wind_mph.toFixed(1) : "--"}</td>
@@ -3863,6 +3918,7 @@
                                 <div class="strip-meta">${dropSvg} Precip ${slot.precip_prob_pct ?? 0}%</div>
                                 <div class="severe-pill ${sev.cls}">${boltSvg} Severe ${sevPct}%</div>
                                 <div class="strip-meta">${getWindArrowSvg(slot.wind_dir_deg)} ${slot.wind_speed_mph.toFixed(0)} mph ${slot.wind_dir_cardinal}</div>
+                                <div class="strip-meta">RH ${slot.rh_pct ?? "--"}% · ${slot.pressure_mb != null ? slot.pressure_mb.toFixed(0) : "--"} mb</div>
                             </div>
                         `;
                     }).join("");
@@ -4029,6 +4085,11 @@
                     const maxSevereProb = Math.max(...slots.map(s => s.severe_prob_pct || 0));
                     const totalPrecip = slots.reduce((sum, s) => sum + (s.precip_1hr_in || 0), 0);
 
+                    const rhSlots = slots.map(s => s.rh_pct).filter(v => v != null);
+                    const pressSlots = slots.map(s => s.pressure_mb).filter(v => v != null);
+                    const avgRh = rhSlots.length ? Math.round(rhSlots.reduce((a, b) => a + b, 0) / rhSlots.length) : null;
+                    const avgPressure = pressSlots.length ? (pressSlots.reduce((a, b) => a + b, 0) / pressSlots.length) : null;
+
                     // Use the peak-wind hour for daily peak wind speed and direction
                     const peakWindSlot = slots.reduce(
                         (max, s) => (s.wind_speed_mph > max.wind_speed_mph ? s : max),
@@ -4077,6 +4138,7 @@
                                 <div class="strip-meta">${dropSvg} ${d.maxPrecipProb}% (${d.totalPrecip.toFixed(2)}")</div>
                                 <div class="severe-pill ${sev.cls}">${boltSvg} Severe ${d.maxSevereProb}%</div>
                                 <div class="strip-meta">${getWindArrowSvg(d.windDirDeg)} ${d.peakWindMph.toFixed(0)} mph ${d.windDirCardinal}</div>
+                                <div class="strip-meta">RH ${d.avgRh ?? "--"}% · ${d.avgPressure != null ? d.avgPressure.toFixed(0) : "--"} mb</div>
                             </div>
                         `;
                     }).join("");
@@ -4091,6 +4153,10 @@
                 document.getElementById("summaryPrecipPct").textContent =
                     `Peak Chance: ${summary.max_precip_prob_pct ?? 0}%`;
                 document.getElementById("peakWind").textContent = `${summary.peak_wind_mph} mph`;
+                document.getElementById("avgRh").textContent =
+                    summary.avg_rh_pct != null ? `${summary.avg_rh_pct}%` : "--";
+                document.getElementById("avgPressure").textContent =
+                    summary.avg_pressure_mb != null ? `${summary.avg_pressure_mb.toFixed(1)} mb` : "--";
 
                 const sevSummaryPct = summary.severe_weather_pct ?? 0;
                 const sevSummary = getSevereMeta(sevSummaryPct);
@@ -4321,6 +4387,8 @@
                         <td class="num">${d.temp_mean_f.toFixed(1)}</td>
                         <td class="num">${d.temp_p10_f.toFixed(1)}</td>
                         <td class="num">${d.temp_p90_f.toFixed(1)}</td>
+                        <td class="num">${d.rh_pct != null ? d.rh_pct : "--"}</td>
+                        <td class="num">${d.pressure_mb != null ? d.pressure_mb.toFixed(1) : "--"}</td>
                         <td class="num">${d.precip_1hr_in.toFixed(3)}</td>
                         <td class="num">${d.precip_p90_in.toFixed(3)}</td>
                         <td class="num">${d.wind_speed_mph.toFixed(1)}</td>

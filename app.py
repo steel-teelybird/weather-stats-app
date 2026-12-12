@@ -129,6 +129,15 @@ def wind_uv_to_dir(u, v):
     cardinal = dirs[int((deg + 22.5) // 45) % 8]
     return round(deg), cardinal
 
+def calc_rh_pct(temp_f, dewpoint_f):
+    """Calculate relative humidity (0-100%) from temp and dew point in °F."""
+    if temp_f is None or dewpoint_f is None:
+        return None
+    t_c = (temp_f - 32.0) * 5.0 / 9.0
+    td_c = (dewpoint_f - 32.0) * 5.0 / 9.0
+    rh = 100.0 * math.exp((17.625 * td_c) / (243.04 + td_c)) / math.exp((17.625 * t_c) / (243.04 + t_c))
+    return min(100, max(0, round(rh)))
+
 def estimate_severe_prob_pct(wind_mean, wind_p90, precip_mean, precip_p90, temp_f):
     """Estimate hourly severe weather risk (0-100%) from WeatherNext 3 ensemble stats."""
     w_mean = wind_mean or 0.0
@@ -560,6 +569,8 @@ def weather_stats():
             ROUND((f.temperature_2m_p25 - 273.15) * 9 / 5 + 32, 2) AS temp_p25_f,
             ROUND((f.temperature_2m_p75 - 273.15) * 9 / 5 + 32, 2) AS temp_p75_f,
             ROUND((f.temperature_2m_p90 - 273.15) * 9 / 5 + 32, 2) AS temp_p90_f,
+            ROUND((f.dewpoint_temperature_2m_mean - 273.15) * 9 / 5 + 32, 2) AS dewpoint_f,
+            ROUND(f.mean_sea_level_pressure_mean / 100.0, 1) AS pressure_mb,
             ROUND(f.wind_speed_10m_mean * 2.23694, 2) AS wind_speed_mph,
             ROUND(f.wind_speed_10m_p90 * 2.23694, 2) AS wind_p90_mph,
             f.u_component_of_wind_10m_mean AS wind_u,
@@ -611,6 +622,11 @@ def weather_stats():
             r.get("temp_mean_f"),
         )
 
+        r["rh_pct"] = calc_rh_pct(r.get("temp_mean_f"), r.get("dewpoint_f"))
+
+    rh_vals = [r["rh_pct"] for r in data if r.get("rh_pct") is not None]
+    press_vals = [r["pressure_mb"] for r in data if r.get("pressure_mb") is not None]
+
     temps = [r["temp_mean_f"] for r in data]
     summary = {
         "max_temp_f": max(temps),
@@ -619,8 +635,9 @@ def weather_stats():
         "max_precip_prob_pct": max((r["precip_prob_pct"] for r in data), default=0),
         "peak_wind_mph": max(r["wind_speed_mph"] for r in data),
         "severe_weather_pct": max((r["severe_prob_pct"] for r in data), default=0),
+        "avg_rh_pct": round(sum(rh_vals) / len(rh_vals)) if rh_vals else None,
+        "avg_pressure_mb": round(sum(press_vals) / len(press_vals), 1) if press_vals else None,
     }
-
     tz_name = tf.timezone_at(lng=lon, lat=lat) or "UTC"
 
     return jsonify({
@@ -823,7 +840,8 @@ def historical_weather():
         f"?latitude={lat}&longitude={lon}"
         f"&start_date={start_date.isoformat()}&end_date={end_date.isoformat()}"
         f"&daily=temperature_2m_mean,temperature_2m_max,temperature_2m_min,"
-        f"precipitation_sum,wind_speed_10m_mean,wind_speed_10m_max"
+        f"precipitation_sum,wind_speed_10m_mean,wind_speed_10m_max,"
+        f"relative_humidity_2m_mean,pressure_msl_mean"
         f"&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch"
         f"&timezone=auto"
     )
@@ -850,6 +868,8 @@ def historical_weather():
         prcp = daily.get("precipitation_sum", [None] * len(dates))[i]
         w_mean = daily.get("wind_speed_10m_mean", [None] * len(dates))[i]
         w_max = daily.get("wind_speed_10m_max", [None] * len(dates))[i]
+        rh_mean = daily.get("relative_humidity_2m_mean", [None] * len(dates))[i]
+        press_mean = daily.get("pressure_msl_mean", [None] * len(dates))[i]
 
         actual_by_date.append({
             "obs_date": d_str,
@@ -860,6 +880,8 @@ def historical_weather():
             "actual_precip_in": round(prcp, 2) if prcp is not None else 0.0,
             "actual_wind_mph": round(w_mean, 1) if w_mean is not None else None,
             "actual_max_wind_mph": round(w_max, 1) if w_max is not None else None,
+            "actual_rh_pct": round(rh_mean) if rh_mean is not None else None,
+            "actual_pressure_mb": round(press_mean, 1) if press_mean is not None else None,
         })
 
     # 10-year expected normals (2015–2024) from BigQuery NOAA GSOD
@@ -914,6 +936,28 @@ def historical_weather():
                 AVG(IF(SAFE_CAST(g.wdsp AS FLOAT64) >= 999.0, NULL, SAFE_CAST(g.wdsp AS FLOAT64) * 1.15078)),
                 1
             ) AS expected_wind_mph,
+            ROUND(
+                AVG(
+                    IF(
+                        g.temp < 9999.0 AND g.dewp < 9999.0,
+                        LEAST(
+                            100.0,
+                            GREATEST(
+                                0.0,
+                                100.0
+                                * EXP((17.625 * ((g.dewp - 32.0) * 5.0 / 9.0)) / (243.04 + ((g.dewp - 32.0) * 5.0 / 9.0)))
+                                / EXP((17.625 * ((g.temp - 32.0) * 5.0 / 9.0)) / (243.04 + ((g.temp - 32.0) * 5.0 / 9.0)))
+                            )
+                        ),
+                        NULL
+                    )
+                ),
+                0
+            ) AS expected_rh_pct,
+            ROUND(
+                AVG(IF(g.slp >= 9999.0 OR g.slp < 800.0, NULL, g.slp)),
+                1
+            ) AS expected_pressure_mb,
             ANY_VALUE(ns.station_name) AS station_name,
             ANY_VALUE(ns.state) AS state,
             ANY_VALUE(ns.country) AS country,
@@ -976,6 +1020,8 @@ def historical_weather():
             "expected_min_f": exp.get("expected_min_f"),
             "expected_precip_in": exp.get("expected_precip_in"),
             "expected_wind_mph": exp.get("expected_wind_mph"),
+            "expected_rh_pct": exp.get("expected_rh_pct"),
+            "expected_pressure_mb": exp.get("expected_pressure_mb"),
         })
 
     def safe_avg(vals):
@@ -1004,6 +1050,22 @@ def historical_weather():
         "wind_diff_mph": round(actual_avg_wind - expected_avg_wind, 1)
             if actual_avg_wind is not None and expected_avg_wind is not None else None,
     }
+
+    actual_avg_rh = safe_avg([r["actual_rh_pct"] for r in series])
+    expected_avg_rh = safe_avg([r["expected_rh_pct"] for r in series])
+    actual_avg_press = safe_avg([r["actual_pressure_mb"] for r in series])
+    expected_avg_press = safe_avg([r["expected_pressure_mb"] for r in series])
+
+    comparison.update({
+        "actual_avg_rh_pct": round(actual_avg_rh) if actual_avg_rh is not None else None,
+        "expected_avg_rh_pct": round(expected_avg_rh) if expected_avg_rh is not None else None,
+        "rh_diff_pct": round(actual_avg_rh - expected_avg_rh)
+            if actual_avg_rh is not None and expected_avg_rh is not None else None,
+        "actual_avg_pressure_mb": actual_avg_press,
+        "expected_avg_pressure_mb": expected_avg_press,
+        "pressure_diff_mb": round(actual_avg_press - expected_avg_press, 1)
+            if actual_avg_press is not None and expected_avg_press is not None else None,
+    })
 
     return jsonify({
         "station": station,
