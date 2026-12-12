@@ -1812,5 +1812,50 @@ def delete_observation(obs_id):
     _observations_ref(session["user"]).document(obs_id).delete()
     return jsonify({"ok": True, "id": obs_id})
 
+@app.route("/api/observations/<obs_id>", methods=["PATCH"])
+@login_required
+def update_observation(obs_id):
+    username = session["user"]
+    ref = _observations_ref(username).document(obs_id)
+    if not ref.get().exists:
+        return jsonify({"error": "Observation not found."}), 404
+
+    body = request.get_json(silent=True) or {}
+
+    temp_f = _to_float(body.get("temp_f"))
+    dew_point_f = _to_float(body.get("dew_point_f"))
+    pressure_mb = _to_float(body.get("pressure_mb"))
+    wind_speed = _to_float(body.get("wind_speed_mph"))
+    wind_gust = _to_float(body.get("wind_gust_mph"))
+    wind_dir = _to_float(body.get("wind_dir_deg"))
+    precip_in = _to_float(body.get("precip_in"))
+    sky_code = (body.get("sky_code") or "").strip().upper()
+    sky_info = SKY_COVER_MAP.get(sky_code)
+
+    if all(v is None for v in (temp_f, dew_point_f, pressure_mb, wind_speed, precip_in)) and not sky_info:
+        return jsonify({"error": "Enter at least one weather measurement."}), 400
+
+    wind_deg_int = round(wind_dir) % 360 if wind_dir is not None else None
+
+    updates = {
+        "temp_f": temp_f,
+        "dew_point_f": dew_point_f,
+        "pressure_mb": pressure_mb,
+        "wind_speed_mph": wind_speed,
+        "wind_gust_mph": wind_gust,
+        "wind_dir_deg": wind_deg_int,
+        "wind_dir_cardinal": _deg_to_cardinal(wind_deg_int),
+        "precip_in": precip_in,
+        "sky_code": sky_code if sky_info else None,
+        "cloud_cover_pct": sky_info["pct"] if sky_info else None,
+        "cloud_cover_label": sky_info["label"] if sky_info else None,
+        "present_wx": (body.get("present_wx") or "").strip()[:40],
+        "notes": (body.get("notes") or "").strip()[:500],
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+    ref.update(updates)
+    return jsonify({"ok": True, "id": obs_id, "updates": updates})
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)), debug=True)

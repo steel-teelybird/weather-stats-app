@@ -2262,6 +2262,35 @@
             font-size: 0.78rem;
         }
         .obs-del-btn:hover { background: #fee2e2; }
+
+        .obs-row-actions {
+            display: flex;
+            gap: 0.35rem;
+            justify-content: flex-end;
+            white-space: nowrap;
+        }
+        .obs-edit-btn {
+            background: #eff6ff;
+            border: 1px solid #93c5fd;
+            color: #1d4ed8;
+            border-radius: 4px;
+            padding: 0.2rem 0.5rem;
+            cursor: pointer;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+        .obs-edit-btn:hover { background: #dbeafe; }
+        .obs-cancel-btn {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+            border-radius: 6px;
+            padding: 0.5rem 0.9rem;
+            cursor: pointer;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+        .obs-cancel-btn:hover { background: #e2e8f0; }
         
     </style>
 </head>
@@ -2649,7 +2678,7 @@
     <!-- TAB 5: Manual Weather Observations -->
     <div id="tab-observations" class="tab-panel">
         <div class="obs-form-card">
-            <h2 style="margin-top:0; margin-bottom:0.75rem;">Log Surface Observation</h2>
+            <h2 id="obsFormTitle" style="margin-top:0; margin-bottom:0.75rem;">Log Surface Observation</h2>
             <div class="obs-grid">
                 <div class="obs-field">
                     <label for="obsTemp">Temperature (°F)</label>
@@ -2703,9 +2732,14 @@
                 <span id="obsLocationMeta" style="font-size:0.85rem; color:#475569;">
                     Location: Monroe, NC
                 </span>
-                <button class="btn-primary" id="obsSaveBtn" onclick="submitManualObservation()">
-                    Save Observation
-                </button>
+                <div style="display:flex; gap:0.5rem; align-items:center;">
+                    <button type="button" class="obs-cancel-btn" id="obsCancelBtn" onclick="cancelEditObservation()" style="display:none;">
+                        Cancel
+                    </button>
+                    <button type="button" class="btn-primary" id="obsSaveBtn" onclick="submitManualObservation()">
+                        Save Observation
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -5052,26 +5086,36 @@
             }
         }
 
+        let observationsCache = [];
+        let editingObsId = null;
+
+        const OBS_FIELD_IDS = [
+            "obsTemp", "obsDewPoint", "obsPressure", "obsWindDir", "obsWindSpeed",
+            "obsWindGust", "obsPrecip", "obsSkyCode", "obsPresentWx", "obsNotes"
+        ];
+
         async function loadObservations() {
             const locEl = document.getElementById("obsLocationMeta");
-            if (locEl) locEl.textContent = `Location: ${currentCityName || "Monroe, NC"}`;
+            if (locEl && !editingObsId) {
+                locEl.textContent = `Location: ${currentCityName || "Monroe, NC"}`;
+            }
 
             const tbody = document.getElementById("obsTableBody");
             try {
                 const res = await fetch("/api/observations?limit=50");
                 const data = await res.json();
                 if (!res.ok) {
-                    tbody.innerHTML = `<tr><td colspan="8">${data.error || "Failed to load observations."}</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="10">${data.error || "Failed to load observations."}</td></tr>`;
                     return;
                 }
 
-                const rows = data.observations || [];
-                if (!rows.length) {
-                    tbody.innerHTML = `<tr><td colspan="8">No observations logged yet.</td></tr>`;
+                observationsCache = data.observations || [];
+                if (!observationsCache.length) {
+                    tbody.innerHTML = `<tr><td colspan="10">No observations logged yet.</td></tr>`;
                     return;
                 }
 
-                tbody.innerHTML = rows.map(o => {
+                tbody.innerHTML = observationsCache.map(o => {
                     const dt = new Date(o.observed_at).toLocaleString("en-US", {
                         month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
                     });
@@ -5094,13 +5138,68 @@
                             <td class="num">${o.precip_in != null ? o.precip_in.toFixed(2) : "--"}</td>
                             <td>${skyWx}</td>
                             <td>${o.notes || ""}</td>
-                            <td><button class="obs-del-btn" onclick="deleteObservation('${o.id}')">✕</button></td>
+                            <td>
+                                <div class="obs-row-actions">
+                                    <button type="button" class="obs-edit-btn" onclick="startEditObservation('${o.id}')">Edit</button>
+                                    <button type="button" class="obs-del-btn" onclick="deleteObservation('${o.id}')">✕</button>
+                                </div>
+                            </td>
                         </tr>
                     `;
                 }).join("");
             } catch (err) {
-                tbody.innerHTML = `<tr><td colspan="8">Error: ${err.message}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="10">Error: ${err.message}</td></tr>`;
             }
+        }
+
+        function startEditObservation(id) {
+            const obs = observationsCache.find(o => o.id === id);
+            if (!obs) return;
+
+            editingObsId = id;
+            document.getElementById("obsTemp").value = obs.temp_f ?? "";
+            document.getElementById("obsDewPoint").value = obs.dew_point_f ?? "";
+            document.getElementById("obsPressure").value = obs.pressure_mb ?? "";
+            document.getElementById("obsWindDir").value = obs.wind_dir_deg ?? "";
+            document.getElementById("obsWindSpeed").value = obs.wind_speed_mph ?? "";
+            document.getElementById("obsWindGust").value = obs.wind_gust_mph ?? "";
+            document.getElementById("obsPrecip").value = obs.precip_in ?? "";
+            document.getElementById("obsSkyCode").value = obs.sky_code ?? "";
+            document.getElementById("obsPresentWx").value = obs.present_wx ?? "";
+            document.getElementById("obsNotes").value = obs.notes ?? "";
+
+            const titleEl = document.getElementById("obsFormTitle");
+            if (titleEl) titleEl.textContent = "Edit Surface Observation";
+
+            const locEl = document.getElementById("obsLocationMeta");
+            if (locEl) {
+                const dt = new Date(obs.observed_at).toLocaleString("en-US", {
+                    month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+                });
+                locEl.textContent = `Editing: ${obs.city || "Observation"} (${dt})`;
+            }
+
+            document.getElementById("obsSaveBtn").textContent = "Update Observation";
+            document.getElementById("obsCancelBtn").style.display = "inline-block";
+
+            document.getElementById("tab-observations").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        function cancelEditObservation() {
+            editingObsId = null;
+            OBS_FIELD_IDS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = "";
+            });
+
+            const titleEl = document.getElementById("obsFormTitle");
+            if (titleEl) titleEl.textContent = "Log Surface Observation";
+
+            const locEl = document.getElementById("obsLocationMeta");
+            if (locEl) locEl.textContent = `Location: ${currentCityName || "Monroe, NC"}`;
+
+            document.getElementById("obsSaveBtn").textContent = "Save Observation";
+            document.getElementById("obsCancelBtn").style.display = "none";
         }
 
         async function submitManualObservation() {
@@ -5123,9 +5222,15 @@
                 notes: document.getElementById("obsNotes").value
             };
 
+            const isEditing = Boolean(editingObsId);
+            const url = isEditing
+                ? `/api/observations/${encodeURIComponent(editingObsId)}`
+                : "/api/observations";
+            const method = isEditing ? "PATCH" : "POST";
+
             try {
-                const res = await fetch("/api/observations", {
-                    method: "POST",
+                const res = await fetch(url, {
+                    method,
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload)
                 });
@@ -5135,11 +5240,7 @@
                     return;
                 }
 
-                // Clear form fields after save
-                ["obsTemp", "obsDewPoint", "obsPressure", "obsWindDir", "obsWindSpeed",
-                 "obsWindGust", "obsPrecip", "obsSkyCode", "obsPresentWx", "obsNotes"]
-                    .forEach(id => { document.getElementById(id).value = ""; });
-
+                cancelEditObservation();
                 loadObservations();
             } catch (err) {
                 alert(`Save failed: ${err.message}`);
@@ -5150,8 +5251,11 @@
 
         async function deleteObservation(id) {
             if (!confirm("Delete this observation?")) return;
-            const res = await fetch(`/api/observations/${id}`, { method: "DELETE" });
-            if (res.ok) loadObservations();
+            const res = await fetch(`/api/observations/${encodeURIComponent(id)}`, { method: "DELETE" });
+            if (res.ok) {
+                if (editingObsId === id) cancelEditObservation();
+                loadObservations();
+            }
         }
 
         loadFavorites();
