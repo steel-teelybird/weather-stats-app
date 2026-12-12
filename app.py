@@ -1015,15 +1015,16 @@ def historical_weather():
             "actual_precip_in": row["actual_precip_in"],
             "actual_wind_mph": row["actual_wind_mph"],
             "actual_max_wind_mph": row["actual_max_wind_mph"],
+            "actual_rh_pct": row.get("actual_rh_pct"),
+            "actual_pressure_mb": row.get("actual_pressure_mb"),
             "expected_temp_f": exp.get("expected_temp_f"),
             "expected_max_f": exp.get("expected_max_f"),
             "expected_min_f": exp.get("expected_min_f"),
             "expected_precip_in": exp.get("expected_precip_in"),
             "expected_wind_mph": exp.get("expected_wind_mph"),
-            "expected_rh_pct": exp.get("expected_rh_pct"),
+            "expected_rh_pct": int(exp["expected_rh_pct"]) if exp.get("expected_rh_pct") is not None else None,
             "expected_pressure_mb": exp.get("expected_pressure_mb"),
         })
-
     def safe_avg(vals):
         clean = [v for v in vals if v is not None]
         return round(sum(clean) / len(clean), 1) if clean else None

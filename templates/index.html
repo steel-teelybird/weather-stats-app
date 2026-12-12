@@ -4084,17 +4084,21 @@
                     const maxPrecipProb = Math.max(...slots.map(s => s.precip_prob_pct || 0));
                     const maxSevereProb = Math.max(...slots.map(s => s.severe_prob_pct || 0));
                     const totalPrecip = slots.reduce((sum, s) => sum + (s.precip_1hr_in || 0), 0);
-
-                    const rhSlots = slots.map(s => s.rh_pct).filter(v => v != null);
-                    const pressSlots = slots.map(s => s.pressure_mb).filter(v => v != null);
-                    const avgRh = rhSlots.length ? Math.round(rhSlots.reduce((a, b) => a + b, 0) / rhSlots.length) : null;
-                    const avgPressure = pressSlots.length ? (pressSlots.reduce((a, b) => a + b, 0) / pressSlots.length) : null;
-
+                    
                     // Use the peak-wind hour for daily peak wind speed and direction
                     const peakWindSlot = slots.reduce(
                         (max, s) => (s.wind_speed_mph > max.wind_speed_mph ? s : max),
                         slots[0]
                     );
+
+                    const rhSlots = slots.map(s => s.rh_pct).filter(v => v != null);
+                    const pressSlots = slots.map(s => s.pressure_mb).filter(v => v != null);
+                    const avgRh = rhSlots.length
+                        ? Math.round(rhSlots.reduce((a, b) => a + b, 0) / rhSlots.length)
+                        : null;
+                    const avgPressure = pressSlots.length
+                        ? pressSlots.reduce((a, b) => a + b, 0) / pressSlots.length
+                        : null;
 
                     return {
                         label: day.label,
@@ -4105,6 +4109,8 @@
                         maxPrecipProb,
                         maxSevereProb,
                         totalPrecip,
+                        avgRh,
+                        avgPressure,
                         peakWindMph: peakWindSlot.wind_speed_mph,
                         windDirDeg: peakWindSlot.wind_dir_deg,
                         windDirCardinal: peakWindSlot.wind_dir_cardinal,
