@@ -2882,7 +2882,11 @@
 
                <!-- Dedicated Journal Composer (hidden until '+ New Journal Entry' or 'Edit' is clicked) -->
                 <div id="nbJournalComposer" class="nb-journal-form" style="display:none;">
-                    ...
+                    <div class="nb-journal-row">
+                        <input type="text" id="nbJournalTitle" placeholder="Headline for the day (e.g., Afternoon cold front & gusty showers)">
+                        <input type="text" id="nbJournalTags" placeholder="Tags (e.g., front, wind, rain)">
+                    </div>
+                    <textarea id="nbJournalBody" placeholder="Discuss what happened with the weather today—sky conditions, frontal passage timing, how it compared to the forecast..."></textarea>
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
                         <span id="nbJournalMeta" style="font-size:0.8rem; color:#475569;"></span>
                         <div style="display:flex; gap:0.5rem;">
