@@ -253,27 +253,88 @@
             border: 1px solid #d1d5db;
         }
         
-        /* NOAA WPC Weather Station Plot Marker */
-        .station-plot-marker {
-            width: 144px;
-            height: 108px;
+        /* Option 4: Minimal Bottom-Anchored Weather Pin */
+        .wx-pin-marker {
+            width: 34px;
+            height: 44px;
             cursor: pointer;
             user-select: none;
-            filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.25));
+            filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.32));
+            transition: transform 0.15s ease;
         }
-        .station-plot-marker svg {
+        .wx-pin-marker:hover {
+            transform: scale(1.08);
+        }
+        .wx-pin-marker svg {
             display: block;
             width: 100%;
             height: 100%;
-            overflow: visible;
         }
-        .sp-text {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+        /* Frosted-Glass Top-Left Weather HUD */
+        .map-wx-hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 10;
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.35rem 0.55rem;
+            max-width: calc(100% - 20px);
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 0.35rem 0.65rem;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 0.8rem;
+            color: #0f172a;
+            pointer-events: auto;
+        }
+        .hud-live-tag {
+            font-size: 0.66rem;
             font-weight: 700;
-            paint-order: stroke;
-            stroke: rgba(255, 255, 255, 0.92);
-            stroke-width: 3.5px;
-            stroke-linejoin: round;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: #0369a1;
+            background: #e0f2fe;
+            padding: 0.1rem 0.38rem;
+            border-radius: 4px;
+        }
+        .hud-temp {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .hud-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.22rem;
+            color: #334155;
+            white-space: nowrap;
+        }
+        .hud-sep {
+            color: #cbd5e1;
+            user-select: none;
+        }
+        @media (max-width: 640px) {
+            .map-wx-hud {
+                top: 8px;
+                left: 8px;
+                max-width: calc(100% - 16px);
+                padding: 0.28rem 0.5rem;
+                font-size: 0.74rem;
+                gap: 0.25rem 0.4rem;
+            }
+            .hud-temp {
+                font-size: 0.86rem;
+            }
+            .hud-hide-mobile {
+                display: none;
+            }
         }
         .map-wx-badge {
             display: flex;
@@ -3102,6 +3163,10 @@
         <p class="map-hint">Click anywhere on the map to pick a location and fetch its forecast.</p>       
         <div class="map-wrap">
             <div id="map"></div>
+            <div id="mapWxHud" class="map-wx-hud" aria-live="polite">
+                <span class="hud-live-tag">Now</span>
+                <span class="hud-item">Loading live weather...</span>
+            </div>
             <div class="radar-controls" aria-label="Precipitation radar controls">
                 <button id="radarToggleBtn" class="active" onclick="toggleRadar()">Radar: On</button>
                 <button id="radarPlayBtn" onclick="toggleRadarPlay()">▶ Loop</button>
@@ -3558,25 +3623,24 @@
 
             map.addControl(new maplibregl.NavigationControl(), "top-right");
 
-            const stationEl = document.createElement("div");
-            stationEl.id = "stationPlotMarker";
-            stationEl.className = "station-plot-marker";
-            stationEl.innerHTML = `<svg viewBox="0 0 144 108"><circle cx="72" cy="54" r="7" fill="#fff" stroke="#0f172a" stroke-width="2"/></svg>`;
+            const wxPinEl = document.createElement("div");
+            wxPinEl.id = "wxPinMarker";
+            wxPinEl.className = "wx-pin-marker";
+            wxPinEl.innerHTML = buildWxPinSvg(null, null);
 
             marker = new maplibregl.Marker({
-                element: stationEl,
-                anchor: "center"
+                element: wxPinEl,
+                anchor: "bottom"
             })
                 .setLngLat([currentLon, currentLat])
                 .addTo(map);
 
-            // Optional: click the station plot to see decoded plain-English values
             mapPopup = new maplibregl.Popup({
                 closeButton: true,
                 closeOnClick: true,
-                offset: 16
+                offset: 38
             });
-            stationEl.addEventListener("click", (ev) => {
+            wxPinEl.addEventListener("click", (ev) => {
                 ev.stopPropagation();
                 if (!lastCurrentWx) return;
                 mapPopup.setLngLat([currentLon, currentLat]).addTo(map);
@@ -3771,164 +3835,81 @@
             return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/><line x1="8" y1="19" x2="8" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="16" y1="19" x2="16" y2="21"/></svg>`;
         }
 
-        function formatSlpCode(pressureMb) {
-            if (pressureMb == null || isNaN(pressureMb)) return "---";
-            return String(Math.round(pressureMb * 10) % 1000).padStart(3, "0");
+        function getTempPinColor(tempF) {
+            if (tempF == null || isNaN(tempF)) return "#1d4ed8"; // Default Stratus blue
+            if (tempF <= 32) return "#1e40af"; // Freezing (deep blue)
+            if (tempF <= 50) return "#0284c7"; // Cool (sky blue)
+            if (tempF <= 72) return "#0d9488"; // Mild (teal)
+            if (tempF <= 85) return "#d97706"; // Warm (amber)
+            return "#dc2626";                  // Hot (red)
         }
 
-        function buildSkyCoverSvg(cloudPct, cx, cy, r) {
-            const pct = cloudPct ?? 0;
-            const outline = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>`;
-            if (pct <= 10) return outline; // Clear (0/8)
-            if (pct <= 35) {
-                // Few (2/8): top-right quadrant filled
-                return `${outline}<path d="M ${cx} ${cy} L ${cx} ${cy - r} A ${r} ${r} 0 0 1 ${cx + r} ${cy} Z" fill="#0f172a"/>`;
-            }
-            if (pct <= 60) {
-                // Scattered (4/8): right half filled
-                return `${outline}<path d="M ${cx} ${cy - r} A ${r} ${r} 0 0 1 ${cx} ${cy + r} Z" fill="#0f172a"/>`;
-            }
-            if (pct <= 85) {
-                // Broken (6/8): three quadrants filled (top-left open)
-                return `${outline}<path d="M ${cx} ${cy} L ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - r} ${cy} Z" fill="#0f172a"/>`;
-            }
-            // Overcast (8/8): solid circle
-            return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#0f172a" stroke="#0f172a" stroke-width="2"/>`;
+        function getLaymanWxLabel(code) {
+            if (code == null) return "Current";
+            if (code === 0) return "Clear";
+            if (code <= 2) return "Partly Cloudy";
+            if (code === 3) return "Overcast";
+            if (code === 45 || code === 48) return "Fog";
+            if (code >= 51 && code <= 57) return "Drizzle";
+            if (code === 66 || code === 67) return "Freezing Rain";
+            if ((code >= 61 && code <= 65) || (code >= 80 && code <= 82)) return "Rain";
+            if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "Snow";
+            if (code >= 95) return "Thunderstorm";
+            return "Cloudy";
         }
 
-        function buildWindBarbSvg(speedMph, dirDeg, cx, cy, r) {
-            const knots = (speedMph || 0) * 0.868976;
-            // Calm (< 2.5 kts): double circle around station
-            if (knots < 2.5) {
-                return `<circle cx="${cx}" cy="${cy}" r="${r + 4}" fill="none" stroke="#0f172a" stroke-width="1.6"/>`;
+        function getLaymanWxSvg(code, size = 18) {
+            const s = `width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"`;
+            if (code === 0) {
+                return `<svg ${s} stroke="#f59e0b"><circle cx="12" cy="12" r="4.5" fill="#fde68a"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.9" y1="4.9" x2="6.3" y2="6.3"/><line x1="17.7" y1="17.7" x2="19.1" y2="19.1"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.9" y1="19.1" x2="6.3" y2="17.7"/><line x1="17.7" y1="6.3" x2="19.1" y2="4.9"/></svg>`;
             }
-
-            let rem = Math.round(knots / 5) * 5;
-            const shaftLen = 36;
-            const parts = [
-                `<line x1="0" y1="${-r}" x2="0" y2="${-shaftLen}" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`
-            ];
-
-            // Single 5-kt half-barb sits slightly inward from tip per WPC convention
-            if (rem === 5) {
-                parts.push(`<line x1="0" y1="${-shaftLen + 6}" x2="6.5" y2="${-shaftLen + 4}" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`);
-            } else {
-                let y = -shaftLen;
-                while (rem >= 50) {
-                    parts.push(`<polygon points="0,${y} 11,${y - 3} 0,${y + 6}" fill="#0f172a"/>`);
-                    y += 8;
-                    rem -= 50;
-                }
-                while (rem >= 10) {
-                    parts.push(`<line x1="0" y1="${y}" x2="11" y2="${y - 3}" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`);
-                    y += 5;
-                    rem -= 10;
-                }
-                if (rem >= 5) {
-                    parts.push(`<line x1="0" y1="${y}" x2="6.5" y2="${y - 1.8}" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`);
-                }
+            if (code === 1 || code === 2) {
+                return `<svg ${s}><circle cx="15.5" cy="8.5" r="3.5" fill="#fde68a" stroke="#f59e0b"/><path d="M16.5 18.5H7a4.5 4.5 0 0 1-.5-8.97A5.5 5.5 0 0 1 17 11.5a3.5 3.5 0 0 1-.5 7Z" fill="#f1f5f9" stroke="#475569"/></svg>`;
             }
-
-            return `<g transform="translate(${cx}, ${cy}) rotate(${dirDeg || 0})">${parts.join("")}</g>`;
-        }
-
-        function buildPresentWxSvg(code, x, y) {
-            // Only plot present weather when precip or reduced visibility is occurring
-            if (code == null || code < 45) return "";
-            const g = (inner, color = "#0f172a") =>
-                `<g transform="translate(${x}, ${y})" stroke="${color}" fill="${color}" stroke-linecap="round" stroke-linejoin="round">${inner}</g>`;
-
-            // Fog (45, 48): 3 horizontal bars
             if (code === 45 || code === 48) {
-                return g(`<line x1="-7" y1="-4" x2="7" y2="-4" stroke-width="1.8"/><line x1="-7" y1="0" x2="7" y2="0" stroke-width="1.8"/><line x1="-7" y1="4" x2="7" y2="4" stroke-width="1.8"/>`, "#475569");
+                return `<svg ${s} stroke="#64748b"><line x1="4" y1="9" x2="20" y2="9"/><line x1="6" y1="13" x2="18" y2="13"/><line x1="4" y1="17" x2="20" y2="17"/></svg>`;
             }
-            // Drizzle (51-57): two commas/dots
-            if (code >= 51 && code <= 57) {
-                return g(`<circle cx="-3" cy="-1" r="1.5"/><path d="M -2.2 0 Q -2 3 -4 4" fill="none" stroke-width="1.2"/><circle cx="3" cy="-1" r="1.5"/><path d="M 3.8 0 Q 4 3 2 4" fill="none" stroke-width="1.2"/>`, "#15803d");
-            }
-            // Freezing rain (66, 67): S-curve + dot
-            if (code === 66 || code === 67) {
-                return g(`<path d="M -7 0 C -4 -4, 0 4, 3 0" fill="none" stroke-width="1.8"/><circle cx="5.5" cy="0" r="1.8"/>`, "#dc2626");
-            }
-            // Rain / Showers (61-65, 80-82): 2–3 solid dots
-            if ((code >= 61 && code <= 65) || (code >= 80 && code <= 82)) {
-                const heavy = code === 65 || code === 82;
-                return g(
-                    heavy
-                        ? `<circle cx="0" cy="-4.5" r="2"/><circle cx="-4" cy="2" r="2"/><circle cx="4" cy="2" r="2"/>`
-                        : `<circle cx="-3.2" cy="0" r="2.1"/><circle cx="3.2" cy="0" r="2.1"/>`,
-                    "#15803d"
-                );
-            }
-            // Snow (71-77, 85-86): 6-point asterisk
             if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
-                return g(`<line x1="0" y1="-5.5" x2="0" y2="5.5" stroke-width="1.7"/><line x1="-4.8" y1="-2.8" x2="4.8" y2="2.8" stroke-width="1.7"/><line x1="-4.8" y1="2.8" x2="4.8" y2="-2.8" stroke-width="1.7"/>`, "#2563eb");
+                return `<svg ${s} stroke="#2563eb"><path d="M19 15.5A4.5 4.5 0 0 0 17.5 7h-1.2A7 7 0 1 0 5 14.5"/><line x1="8" y1="18.5" x2="8.01" y2="18.5" stroke-width="2.8"/><line x1="12" y1="20" x2="12.01" y2="20" stroke-width="2.8"/><line x1="16" y1="18.5" x2="16.01" y2="18.5" stroke-width="2.8"/></svg>`;
             }
-            // Thunderstorm (95-99): classic WMO R-bolt
             if (code >= 95) {
-                return g(`<path d="M -5 -6 H 4 L -1 0 L 4 6 M -3 -6 V 5" fill="none" stroke-width="1.8"/>`, "#dc2626");
+                return `<svg ${s} stroke="#dc2626"><path d="M18.5 15.5A4.5 4.5 0 0 0 17.5 7h-1.2A7 7 0 1 0 5.5 14.5" stroke="#475569"/><polyline points="13 11 9.5 16.5 13.5 16.5 10.5 22"/></svg>`;
             }
-            return "";
+            if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
+                return `<svg ${s} stroke="#2563eb"><path d="M19 15A4.5 4.5 0 0 0 17.5 6.5h-1.2A7 7 0 1 0 5 14" stroke="#475569"/><line x1="8.5" y1="17.5" x2="7.5" y2="20.5"/><line x1="12.5" y1="17.5" x2="11.5" y2="20.5"/><line x1="16.5" y1="17.5" x2="15.5" y2="20.5"/></svg>`;
+            }
+            // Overcast / Cloudy
+            return `<svg ${s} stroke="#64748b"><path d="M17.5 18H7a5 5 0 0 1-.8-9.93A6.5 6.5 0 0 1 18.5 10a4 4 0 0 1-1 8Z" fill="#f1f5f9"/></svg>`;
         }
 
-        function buildPressureTrendSvg(deltaMb, x, y) {
-            if (deltaMb == null || isNaN(deltaMb)) return "";
-            const tenths = Math.round(deltaMb * 10);
-            const sign = tenths > 0 ? "+" : tenths < 0 ? "-" : "";
-            const absStr = String(Math.abs(tenths)).padStart(2, "0");
-            const color = tenths > 0 ? "#1d4ed8" : tenths < 0 ? "#b91c1c" : "#475569";
-
-            // Trend line: rising (/), falling (\), or steady (-)
-            let tick = `<line x1="22" y1="-3" x2="31" y2="-3" stroke="${color}" stroke-width="1.8"/>`;
-            if (tenths > 0) {
-                tick = `<polyline points="22,1 29,-6" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round"/>`;
-            } else if (tenths < 0) {
-                tick = `<polyline points="22,-6 29,1" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round"/>`;
+        function buildWxPinSvg(tempF, code) {
+            const fill = getTempPinColor(tempF);
+            // Tiny white glyph inside the pin head
+            let glyph = `<circle cx="17" cy="16" r="4.5" fill="#ffffff"/>`;
+            if (code === 0) {
+                glyph = `<circle cx="17" cy="16" r="4.2" fill="#fde047"/>`;
+            } else if (code >= 95) {
+                glyph = `<polygon points="18,10 12.5,17 16.5,17 15.5,22.5 21.5,15 17.5,15" fill="#fde047"/>`;
+            } else if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
+                glyph = `<g stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"><line x1="17" y1="11" x2="17" y2="21"/><line x1="12.7" y1="13.5" x2="21.3" y2="18.5"/><line x1="12.7" y1="18.5" x2="21.3" y2="13.5"/></g>`;
+            } else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
+                glyph = `<path d="M17 10.5 C17 10.5 12.5 15.8 12.5 18.2 A4.5 4.5 0 0 0 21.5 18.2 C21.5 15.8 17 10.5 17 10.5 Z" fill="#ffffff"/>`;
+            } else if (code != null && code > 0) {
+                glyph = `<path d="M12.5 19.5 H21.5 A3 3 0 0 0 21.5 13.5 A4.2 4.2 0 0 0 13.5 12.5 A3.5 3.5 0 0 0 12.5 19.5 Z" fill="#ffffff"/>`;
             }
 
             return `
-                <g transform="translate(${x}, ${y})">
-                    <text x="0" y="0" class="sp-text" font-size="11" fill="${color}" text-anchor="start">${sign}${absStr}</text>
-                    ${tick}
-                </g>
-            `;
-        }
-
-        function buildStationPlotSvg(c, pressureDeltaMb) {
-            const cx = 72, cy = 54, r = 7.5;
-            const tempStr = c.temperature_2m != null ? Math.round(c.temperature_2m) : "--";
-            const dewStr = c.dew_point_2m != null ? Math.round(c.dew_point_2m) : "--";
-            const slpStr = formatSlpCode(c.pressure_msl);
-
-            return `
-                <svg viewBox="0 0 144 108" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Weather station plot">
-                    <!-- Wind barb drawn behind station circle -->
-                    ${buildWindBarbSvg(c.wind_speed_10m, c.wind_direction_10m, cx, cy, r)}
-
-                    <!-- Sky cover circle at exact lat/lon -->
-                    ${buildSkyCoverSvg(c.cloud_cover, cx, cy, r)}
-
-                    <!-- Top-Left: Temperature (°F) -->
-                    <text x="${cx - 14}" y="${cy - 11}" class="sp-text" font-size="13.5" fill="#b91c1c" text-anchor="end">${tempStr}</text>
-
-                    <!-- Middle-Left: Present Weather Symbol -->
-                    ${buildPresentWxSvg(c.weather_code, cx - 22, cy + 1)}
-
-                    <!-- Bottom-Left: Dew Point (°F) -->
-                    <text x="${cx - 14}" y="${cy + 19}" class="sp-text" font-size="13.5" fill="#15803d" text-anchor="end">${dewStr}</text>
-
-                    <!-- Top-Right: 3-Digit Sea-Level Pressure -->
-                    <text x="${cx + 14}" y="${cy - 11}" class="sp-text" font-size="12.5" fill="#0f172a" text-anchor="start">${slpStr}</text>
-
-                    <!-- Middle-Right: 3-Hour Pressure Trend -->
-                    ${buildPressureTrendSvg(pressureDeltaMb, cx + 14, cy + 5)}
+                <svg viewBox="0 0 34 44" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pinned location weather marker">
+                    <path d="M17 2 C8.7 2 2 8.7 2 17 C2 27.2 17 42 17 42 C17 42 32 27.2 32 17 C32 8.7 25.3 2 17 2 Z"
+                          fill="${fill}" stroke="#ffffff" stroke-width="2.5"/>
+                    ${glyph}
                 </svg>
             `;
         }
 
         async function loadCurrentMapWeather(lat, lon) {
-            const stationEl = document.getElementById("stationPlotMarker");
-            if (!stationEl) return;
+            const hudEl = document.getElementById("mapWxHud");
+            const pinEl = document.getElementById("wxPinMarker");
 
             try {
                 const url =
@@ -3942,44 +3923,156 @@
                 const c = data.current;
                 if (!c) return;
 
-                // Compute 3-hour pressure change (mb) for the station plot trend
                 let pressureDeltaMb = null;
                 const hp = data.hourly?.pressure_msl;
                 if (Array.isArray(hp) && hp.length >= 2 && hp[0] != null && c.pressure_msl != null) {
                     pressureDeltaMb = c.pressure_msl - hp[0];
                 }
 
-                // Preserve lastCurrentWx for snapshots and click-to-decode popup
                 lastCurrentWx = { ...c, pressure_trend_mb: pressureDeltaMb };
 
-                // Render the WPC station plot directly onto the map marker
-                stationEl.innerHTML = buildStationPlotSvg(c, pressureDeltaMb);
+                // 1. Update color-coded minimal pin
+                if (pinEl) {
+                    pinEl.innerHTML = buildWxPinSvg(c.temperature_2m, c.weather_code);
+                    pinEl.title = `${getLaymanWxLabel(c.weather_code)} · ${Math.round(c.temperature_2m)}°F (click for details)`;
+                }
 
+                // 2. Build plain-English Corner Map HUD
                 const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
                 const cardinal = dirs[Math.round((c.wind_direction_10m || 0) / 45) % 8];
-                const knots = Math.round((c.wind_speed_10m || 0) * 0.868976);
-                const trendText = pressureDeltaMb != null
-                    ? `${pressureDeltaMb >= 0 ? "+" : ""}${pressureDeltaMb.toFixed(1)} mb / 3h`
-                    : "--";
+                const trendArrow = pressureDeltaMb == null ? "" :
+                    pressureDeltaMb > 0.3 ? `<span style="color:#1d4ed8;font-weight:700;" title="Pressure rising">↑</span>` :
+                    pressureDeltaMb < -0.3 ? `<span style="color:#b91c1c;font-weight:700;" title="Pressure falling">↓</span>` :
+                    `<span style="color:#64748b;" title="Pressure steady">→</span>`;
 
-                stationEl.title =
-                    `Temp ${Math.round(c.temperature_2m)}°F | Dew Pt ${Math.round(c.dew_point_2m)}°F | ` +
-                    `Wind ${knots} kt (${Math.round(c.wind_speed_10m)} mph) ${cardinal} | ` +
-                    `SLP ${c.pressure_msl.toFixed(1)} mb (${trendText}) | Sky ${c.cloud_cover}%`;
+                const precipHtml = (c.precipitation || 0) > 0
+                    ? `<span class="hud-sep">·</span><span class="hud-item" style="color:#1d4ed8;font-weight:600;">${c.precipitation.toFixed(2)}"</span>`
+                    : "";
 
+                if (hudEl) {
+                    hudEl.innerHTML = `
+                        <span class="hud-live-tag">Now</span>
+                        <span class="hud-item">${getLaymanWxSvg(c.weather_code, 18)} <span class="hud-temp">${Math.round(c.temperature_2m)}°F</span></span>
+                        <span class="hud-sep">·</span>
+                        <span class="hud-item">${getWindArrowSvg(c.wind_direction_10m)} ${Math.round(c.wind_speed_10m)} mph ${cardinal}</span>
+                        ${precipHtml}
+                        <span class="hud-sep hud-hide-mobile">·</span>
+                        <span class="hud-item hud-hide-mobile">${Math.round(c.relative_humidity_2m)}% RH</span>
+                        <span class="hud-sep hud-hide-mobile">·</span>
+                        <span class="hud-item hud-hide-mobile">${c.pressure_msl.toFixed(0)} mb ${trendArrow}</span>
+                    `;
+                }
+
+                // 3. Click-on-pin popup with full plain-English details
                 if (mapPopup) {
+                    const trendText = pressureDeltaMb != null
+                        ? `${pressureDeltaMb >= 0 ? "+" : ""}${pressureDeltaMb.toFixed(1)} mb / 3h`
+                        : "steady";
+                    const locLabel = currentCityName || `${Number(lat).toFixed(2)}, ${Number(lon).toFixed(2)}`;
                     mapPopup.setHTML(`
                         <div style="font-family:system-ui,sans-serif; font-size:0.82rem; line-height:1.45; color:#0f172a;">
-                            <div style="font-weight:700; margin-bottom:2px;">Station Plot Decoded</div>
-                            <div><strong>Temp / Dew Pt:</strong> ${c.temperature_2m.toFixed(1)}°F / ${c.dew_point_2m.toFixed(1)}°F (RH ${Math.round(c.relative_humidity_2m)}%)</div>
-                            <div><strong>Wind:</strong> ${knots} kt (${c.wind_speed_10m.toFixed(0)} mph) ${cardinal}</div>
+                            <div style="font-weight:700; margin-bottom:2px;">${locLabel} — ${getLaymanWxLabel(c.weather_code)}</div>
+                            <div><strong>Temp / Dew Pt:</strong> ${c.temperature_2m.toFixed(1)}°F / ${c.dew_point_2m.toFixed(1)}°F (${Math.round(c.relative_humidity_2m)}% RH)</div>
+                            <div><strong>Wind:</strong> ${Math.round(c.wind_speed_10m)} mph ${cardinal}</div>
                             <div><strong>Pressure:</strong> ${c.pressure_msl.toFixed(1)} mb (${trendText})</div>
-                            <div><strong>Sky / Precip:</strong> ${c.cloud_cover}% cover · ${c.precipitation.toFixed(2)} in</div>
+                            <div><strong>Sky / Precip:</strong> ${c.cloud_cover}% cloud cover · ${c.precipitation.toFixed(2)} in</div>
                         </div>
                     `);
                 }
             } catch (err) {
-                console.error("Live station plot weather failed:", err);
+                console.error("Live map HUD weather failed:", err);
+            }
+        }
+
+        function drawPinAndHudOnCanvas(ctx, px, py, c) {
+            ctx.save();
+            // 1. Minimal color-coded pin anchored at exact bottom tip (px, py)
+            const fill = getTempPinColor(c?.temperature_2m);
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.bezierCurveTo(px - 12, py - 12, px - 12, py - 24, px, py - 28);
+            ctx.bezierCurveTo(px + 12, py - 24, px + 12, py - 12, px, py);
+            ctx.closePath();
+            ctx.fillStyle = fill;
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#ffffff";
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(px, py - 18, 4, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+
+            // 2. Frosted top-left Corner HUD pill
+            if (c && c.temperature_2m != null) {
+                const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+                const cardinal = dirs[Math.round((c.wind_direction_10m || 0) / 45) % 8];
+                const dMb = c.pressure_trend_mb;
+                const trend = dMb == null ? "" : dMb > 0.3 ? " ↑" : dMb < -0.3 ? " ↓" : " →";
+                const precipPart = (c.precipitation || 0) > 0 ? ` · ${c.precipitation.toFixed(2)}"` : "";
+                const hudText = `NOW  ${getLaymanWxLabel(c.weather_code)} ${Math.round(c.temperature_2m)}°F · ${Math.round(c.wind_speed_10m)} mph ${cardinal}${precipPart} · ${Math.round(c.relative_humidity_2m)}% RH · ${c.pressure_msl.toFixed(0)} mb${trend}`;
+
+                ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+                const textW = ctx.measureText(hudText).width;
+                const boxX = 10, boxY = 10, boxW = textW + 20, boxH = 28, rad = 8;
+
+                ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.roundRect(boxX, boxY, boxW, boxH, rad);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = "#0f172a";
+                ctx.textBaseline = "middle";
+                ctx.textAlign = "left";
+                ctx.fillText(hudText, boxX + 10, boxY + boxH / 2);
+            }
+            ctx.restore();
+        }
+
+        function captureRadarSnapshot() {
+            if (!map || !map.getCanvas) return { image: "", meta: {} };
+            try {
+                map.triggerRepaint();
+                const srcCanvas = map.getCanvas();
+                const maxW = 800;
+                const scale = Math.min(1, maxW / srcCanvas.width);
+                const off = document.createElement("canvas");
+                off.width = Math.round(srcCanvas.width * scale);
+                off.height = Math.round(srcCanvas.height * scale);
+                const ctx = off.getContext("2d");
+                ctx.fillStyle = "#f8fafc";
+                ctx.fillRect(0, 0, off.width, off.height);
+                ctx.drawImage(srcCanvas, 0, 0, off.width, off.height);
+
+                if (typeof currentLat === "number" && typeof currentLon === "number") {
+                    const pt = map.project([currentLon, currentLat]);
+                    const sx = off.width / (srcCanvas.clientWidth || srcCanvas.width);
+                    const sy = off.height / (srcCanvas.clientHeight || srcCanvas.height);
+                    drawPinAndHudOnCanvas(ctx, pt.x * sx, pt.y * sy, lastCurrentWx);
+                }
+
+                const frame = (typeof RADAR_FRAMES !== "undefined" && RADAR_FRAMES[radarFrameIdx])
+                    ? RADAR_FRAMES[radarFrameIdx].label
+                    : "Live";
+                const center = map.getCenter();
+                return {
+                    image: off.toDataURL("image/jpeg", 0.78),
+                    meta: {
+                        radar_enabled: !!radarEnabled,
+                        radar_frame: radarEnabled ? frame : "Off",
+                        zoom: Number(map.getZoom().toFixed(2)),
+                        center_lat: Number(center.lat.toFixed(4)),
+                        center_lon: Number(center.lng.toFixed(4)),
+                        captured_at: new Date().toISOString()
+                    }
+                };
+            } catch (err) {
+                console.warn("Radar canvas capture failed (CORS or hidden tab):", err);
+                return { image: "", meta: { error: "Map hidden or unavailable during capture" } };
             }
         }
 
@@ -5849,66 +5942,7 @@
             ctx.restore();
         }
 
-        function captureRadarSnapshot() {
-            if (!map || !map.getCanvas) return { image: "", meta: {} };
-            try {
-                map.triggerRepaint();
-                const srcCanvas = map.getCanvas();
-                const maxW = 800;
-                const scale = Math.min(1, maxW / srcCanvas.width);
-                const off = document.createElement("canvas");
-                off.width = Math.round(srcCanvas.width * scale);
-                off.height = Math.round(srcCanvas.height * scale);
-                const ctx = off.getContext("2d");
-                ctx.fillStyle = "#f8fafc";
-                ctx.fillRect(0, 0, off.width, off.height);
-                ctx.drawImage(srcCanvas, 0, 0, off.width, off.height);
-
-                // Overlay the WPC Weather Station Plot at the selected lat/lon
-                if (typeof currentLat === "number" && typeof currentLon === "number") {
-                    const pt = map.project([currentLon, currentLat]);
-                    const sx = off.width / (srcCanvas.clientWidth || srcCanvas.width);
-                    const sy = off.height / (srcCanvas.clientHeight || srcCanvas.height);
-                    const px = pt.x * sx;
-                    const py = pt.y * sy;
-
-                    if (lastCurrentWx && lastCurrentWx.temperature_2m != null) {
-                        drawStationPlotOnCanvas(ctx, px, py, lastCurrentWx);
-                    } else {
-                        // Fallback station circle if live Open-Meteo data hasn't loaded yet
-                        ctx.save();
-                        ctx.beginPath();
-                        ctx.arc(px, py, 7, 0, Math.PI * 2);
-                        ctx.fillStyle = "#ffffff";
-                        ctx.fill();
-                        ctx.strokeStyle = "#0f172a";
-                        ctx.lineWidth = 2;
-                        ctx.stroke();
-                        ctx.restore();
-                    }
-                }
-
-                const frame = (typeof RADAR_FRAMES !== "undefined" && RADAR_FRAMES[radarFrameIdx])
-                    ? RADAR_FRAMES[radarFrameIdx].label
-                    : "Live";
-                const center = map.getCenter();
-                return {
-                    image: off.toDataURL("image/jpeg", 0.78),
-                    meta: {
-                        radar_enabled: !!radarEnabled,
-                        radar_frame: radarEnabled ? frame : "Off",
-                        zoom: Number(map.getZoom().toFixed(2)),
-                        center_lat: Number(center.lat.toFixed(4)),
-                        center_lon: Number(center.lng.toFixed(4)),
-                        captured_at: new Date().toISOString()
-                    }
-                };
-            } catch (err) {
-                console.warn("Radar canvas capture failed (CORS or hidden tab):", err);
-                return { image: "", meta: { error: "Map hidden or unavailable during capture" } };
-            }
-        }
-
+       
         async function saveDaySnapshot() {
             const radar = captureRadarSnapshot();
             const todayLabel = new Date().toLocaleDateString("en-US", {
