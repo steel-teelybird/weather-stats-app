@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ccircle cx='41' cy='26' r='8.5' fill='%23fbbf24'/%3E%3Cg stroke='%23fbbf24' stroke-width='3' stroke-linecap='round'%3E%3Cline x1='41' y1='10.5' x2='41' y2='14.5'/%3E%3Cline x1='30' y1='15' x2='32.9' y2='17.9'/%3E%3Cline x1='52' y1='15' x2='49.1' y2='17.9'/%3E%3Cline x1='52.5' y1='26' x2='56.5' y2='26'/%3E%3Cline x1='49.1' y1='34.1' x2='52' y2='37'/%3E%3C/g%3E%3Cpath d='M17 49 H45 A9 9 0 0 0 45 31 A12 12 0 0 0 23 27 A10.5 10.5 0 0 0 17 49 Z' fill='%23ffffff' stroke='%230f172a' stroke-width='3' paint-order='stroke'/%3E%3Cpath d='M21 17 Q21 26 30 27 Q21 28 21 37 Q21 28 12 27 Q21 26 21 17 Z' fill='%2338bdf8'/%3E%3C/svg%3E">    <title>Stratus Weather Dashboard</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ccircle cx='44' cy='21' r='7.5' fill='%23fbbf24'/%3E%3Cg stroke='%23fbbf24' stroke-width='2.6' stroke-linecap='round'%3E%3Cline x1='44' y1='8' x2='44' y2='11'/%3E%3Cline x1='34.5' y1='11.5' x2='36.6' y2='13.6'/%3E%3Cline x1='53.5' y1='11.5' x2='51.4' y2='13.6'/%3E%3Cline x1='54' y1='21' x2='57' y2='21'/%3E%3Cline x1='51.4' y1='28.4' x2='53.5' y2='30.5'/%3E%3C/g%3E%3Cpath d='M18 9.5 Q18 17 25.5 17 Q18 17 18 24.5 Q18 17 10.5 17 Q18 17 18 9.5 Z' fill='%2338bdf8'/%3E%3Cpath d='M12 39 C7 39 7 31 13 31 C15.5 26 23 25.5 27.5 28.5 C31.5 25 40 25 44.5 29.5 C50 29.5 53 32.5 53 35.5 C53 37.8 50.8 39 48 39 Z' fill='%23ffffff' stroke='%230f172a' stroke-width='2.5' paint-order='stroke'/%3E%3Cpath d='M16 49.5 H52 C55 49.5 56.5 47.8 56.5 46 C56.5 44 54.5 42.8 51.5 42.8 C48.5 41 42 41 38 42.8 H18 C14.5 42.8 13 44.3 13 46.2 C13 48.2 14.3 49.5 16 49.5 Z' fill='%237dd3fc'/%3E%3Crect x='9' y='53' width='28' height='3.2' rx='1.6' fill='%2338bdf8'/%3E%3C/svg%3E">    <title>Stratus Weather Dashboard</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -251,6 +251,29 @@
             border-radius: 8px !important;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
             border: 1px solid #d1d5db;
+        }
+        
+        /* NOAA WPC Weather Station Plot Marker */
+        .station-plot-marker {
+            width: 144px;
+            height: 108px;
+            cursor: pointer;
+            user-select: none;
+            filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.25));
+        }
+        .station-plot-marker svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+        .sp-text {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-weight: 700;
+            paint-order: stroke;
+            stroke: rgba(255, 255, 255, 0.92);
+            stroke-width: 3.5px;
+            stroke-linejoin: round;
         }
         .map-wx-badge {
             display: flex;
@@ -507,6 +530,12 @@
                 flex: 1 1 calc(50% - 0.25rem) !important;
                 padding: 0 0.65rem !important;
                 font-size: 0.92rem !important;
+            }
+            .station-plot-marker {
+                width: 120px;
+                height: 90px;
+                -webkit-tap-highlight-color: transparent;
+                touch-action: manipulation;
             }
 
             /* Compact map & live weather popup */
@@ -2461,6 +2490,34 @@
             color: #92400e;
             border: 1px solid #fde68a;
         }
+        /* Compact 2-line map weather popup on iPhone */
+        @media (max-width: 640px) {
+            .maplibregl-popup {
+                max-width: 245px !important;
+            }
+            .maplibregl-popup-content {
+                padding: 5px 8px !important;
+            }
+            .map-wx-badge {
+                flex-wrap: wrap !important;
+                white-space: normal !important;
+                justify-content: center;
+                gap: 3px 7px !important;
+                font-size: 0.72rem !important;
+                line-height: 1.2;
+            }
+            .map-wx-badge > svg {
+                width: 20px;
+                height: 20px;
+            }
+            .map-wx-temp {
+                font-size: 0.88rem !important;
+            }
+            .map-wx-tag {
+                font-size: 0.62rem !important;
+                padding: 1px 4px !important;
+            }
+        }
         
     </style>
 </head>
@@ -2493,19 +2550,29 @@
         <div class="hub-top">
             <div class="hub-brand">
                 <svg class="stratus-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stratus Weather AI logo">
-                    <!-- Sun & rays -->
-                    <circle cx="41" cy="26" r="8.5" fill="#fbbf24"/>
-                    <g stroke="#fbbf24" stroke-width="3" stroke-linecap="round">
-                        <line x1="41" y1="10.5" x2="41" y2="14.5"/>
-                        <line x1="30" y1="15" x2="32.9" y2="17.9"/>
-                        <line x1="52" y1="15" x2="49.1" y2="17.9"/>
-                        <line x1="52.5" y1="26" x2="56.5" y2="26"/>
-                        <line x1="49.1" y1="34.1" x2="52" y2="37"/>
+                    <!-- Sun peeking above the upper-right stratus deck -->
+                    <circle cx="44" cy="21" r="7.5" fill="#fbbf24"/>
+                    <g stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round">
+                        <line x1="44" y1="8" x2="44" y2="11"/>
+                        <line x1="34.5" y1="11.5" x2="36.6" y2="13.6"/>
+                        <line x1="53.5" y1="11.5" x2="51.4" y2="13.6"/>
+                        <line x1="54" y1="21" x2="57" y2="21"/>
+                        <line x1="51.4" y1="28.4" x2="53.5" y2="30.5"/>
                     </g>
-                    <!-- White weather cloud with clean dark cutout -->
-                    <path d="M17 49 H45 A9 9 0 0 0 45 31 A12 12 0 0 0 23 27 A10.5 10.5 0 0 0 17 49 Z" fill="#ffffff" stroke="#0f172a" stroke-width="3" paint-order="stroke"/>
+
                     <!-- Sky-blue 4-point AI sparkle -->
-                    <path d="M21 17 Q21 26 30 27 Q21 28 21 37 Q21 28 12 27 Q21 26 21 17 Z" fill="#38bdf8"/>
+                    <path d="M18 9.5 Q18 17 25.5 17 Q18 17 18 24.5 Q18 17 10.5 17 Q18 17 18 9.5 Z" fill="#38bdf8"/>
+
+                    <!-- Upper stratus cloud deck (wide, low-profile, flat base) -->
+                    <path d="M12 39 C7 39 7 31 13 31 C15.5 26 23 25.5 27.5 28.5 C31.5 25 40 25 44.5 29.5 C50 29.5 53 32.5 53 35.5 C53 37.8 50.8 39 48 39 Z"
+                          fill="#ffffff" stroke="#0f172a" stroke-width="2.5" paint-order="stroke"/>
+
+                    <!-- Middle horizontal stratus sheet -->
+                    <path d="M16 49.5 H52 C55 49.5 56.5 47.8 56.5 46 C56.5 44 54.5 42.8 51.5 42.8 C48.5 41 42 41 38 42.8 H18 C14.5 42.8 13 44.3 13 46.2 C13 48.2 14.3 49.5 16 49.5 Z"
+                          fill="#7dd3fc"/>
+
+                    <!-- Lower stratus mist band -->
+                    <rect x="9" y="53" width="28" height="3.2" rx="1.6" fill="#38bdf8"/>
                 </svg>
                 <h1>Stratus Weather AI</h1>
             </div>
@@ -3077,29 +3144,28 @@
 
             map.addControl(new maplibregl.NavigationControl(), "top-right");
 
-            marker = new maplibregl.Marker({ color: "#1a73e8" })
-                .setLngLat([currentLon, currentLat])
-                .addTo(map);
+            const stationEl = document.createElement("div");
+            stationEl.id = "stationPlotMarker";
+            stationEl.className = "station-plot-marker";
+            stationEl.innerHTML = `<svg viewBox="0 0 144 108"><circle cx="72" cy="54" r="7" fill="#fff" stroke="#0f172a" stroke-width="2"/></svg>`;
 
-            mapPopup = new maplibregl.Popup({
-                closeButton: false,
-                closeOnClick: false,
-                anchor: "bottom",
-                offset: 36,
-                maxWidth: "none"
+            marker = new maplibregl.Marker({
+                element: stationEl,
+                anchor: "center"
             })
                 .setLngLat([currentLon, currentLat])
-                .setHTML(`<div class="map-wx-badge">Loading live weather...</div>`)
                 .addTo(map);
 
-            map.on("click", (e) => {
-                currentLat = parseFloat(e.lngLat.lat.toFixed(4));
-                currentLon = parseFloat(e.lngLat.lng.toFixed(4));
-                currentCityName = `Pinned (${currentLat}, ${currentLon})`;
-                document.getElementById("citySearch").value = currentCityName;
-                updateMapPin(currentLat, currentLon, false);
-                renderFavorites();
-                loadStats();
+            // Optional: click the station plot to see decoded plain-English values
+            mapPopup = new maplibregl.Popup({
+                closeButton: true,
+                closeOnClick: true,
+                offset: 16
+            });
+            stationEl.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                if (!lastCurrentWx) return;
+                mapPopup.setLngLat([currentLon, currentLat]).addTo(map);
             });
         } else {
             document.getElementById("map").innerHTML =
@@ -3291,32 +3357,215 @@
             return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/><line x1="8" y1="19" x2="8" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="16" y1="19" x2="16" y2="21"/></svg>`;
         }
 
+        function formatSlpCode(pressureMb) {
+            if (pressureMb == null || isNaN(pressureMb)) return "---";
+            return String(Math.round(pressureMb * 10) % 1000).padStart(3, "0");
+        }
+
+        function buildSkyCoverSvg(cloudPct, cx, cy, r) {
+            const pct = cloudPct ?? 0;
+            const outline = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>`;
+            if (pct <= 10) return outline; // Clear (0/8)
+            if (pct <= 35) {
+                // Few (2/8): top-right quadrant filled
+                return `${outline}<path d="M ${cx} ${cy} L ${cx} ${cy - r} A ${r} ${r} 0 0 1 ${cx + r} ${cy} Z" fill="#0f172a"/>`;
+            }
+            if (pct <= 60) {
+                // Scattered (4/8): right half filled
+                return `${outline}<path d="M ${cx} ${cy - r} A ${r} ${r} 0 0 1 ${cx} ${cy + r} Z" fill="#0f172a"/>`;
+            }
+            if (pct <= 85) {
+                // Broken (6/8): three quadrants filled (top-left open)
+                return `${outline}<path d="M ${cx} ${cy} L ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - r} ${cy} Z" fill="#0f172a"/>`;
+            }
+            // Overcast (8/8): solid circle
+            return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#0f172a" stroke="#0f172a" stroke-width="2"/>`;
+        }
+
+        function buildWindBarbSvg(speedMph, dirDeg, cx, cy, r) {
+            const knots = (speedMph || 0) * 0.868976;
+            // Calm (< 2.5 kts): double circle around station
+            if (knots < 2.5) {
+                return `<circle cx="${cx}" cy="${cy}" r="${r + 4}" fill="none" stroke="#0f172a" stroke-width="1.6"/>`;
+            }
+
+            let rem = Math.round(knots / 5) * 5;
+            const shaftLen = 36;
+            const parts = [
+                `<line x1="0" y1="${-r}" x2="0" y2="${-shaftLen}" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`
+            ];
+
+            // Single 5-kt half-barb sits slightly inward from tip per WPC convention
+            if (rem === 5) {
+                parts.push(`<line x1="0" y1="${-shaftLen + 6}" x2="6.5" y2="${-shaftLen + 4}" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`);
+            } else {
+                let y = -shaftLen;
+                while (rem >= 50) {
+                    parts.push(`<polygon points="0,${y} 11,${y - 3} 0,${y + 6}" fill="#0f172a"/>`);
+                    y += 8;
+                    rem -= 50;
+                }
+                while (rem >= 10) {
+                    parts.push(`<line x1="0" y1="${y}" x2="11" y2="${y - 3}" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`);
+                    y += 5;
+                    rem -= 10;
+                }
+                if (rem >= 5) {
+                    parts.push(`<line x1="0" y1="${y}" x2="6.5" y2="${y - 1.8}" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`);
+                }
+            }
+
+            return `<g transform="translate(${cx}, ${cy}) rotate(${dirDeg || 0})">${parts.join("")}</g>`;
+        }
+
+        function buildPresentWxSvg(code, x, y) {
+            // Only plot present weather when precip or reduced visibility is occurring
+            if (code == null || code < 45) return "";
+            const g = (inner, color = "#0f172a") =>
+                `<g transform="translate(${x}, ${y})" stroke="${color}" fill="${color}" stroke-linecap="round" stroke-linejoin="round">${inner}</g>`;
+
+            // Fog (45, 48): 3 horizontal bars
+            if (code === 45 || code === 48) {
+                return g(`<line x1="-7" y1="-4" x2="7" y2="-4" stroke-width="1.8"/><line x1="-7" y1="0" x2="7" y2="0" stroke-width="1.8"/><line x1="-7" y1="4" x2="7" y2="4" stroke-width="1.8"/>`, "#475569");
+            }
+            // Drizzle (51-57): two commas/dots
+            if (code >= 51 && code <= 57) {
+                return g(`<circle cx="-3" cy="-1" r="1.5"/><path d="M -2.2 0 Q -2 3 -4 4" fill="none" stroke-width="1.2"/><circle cx="3" cy="-1" r="1.5"/><path d="M 3.8 0 Q 4 3 2 4" fill="none" stroke-width="1.2"/>`, "#15803d");
+            }
+            // Freezing rain (66, 67): S-curve + dot
+            if (code === 66 || code === 67) {
+                return g(`<path d="M -7 0 C -4 -4, 0 4, 3 0" fill="none" stroke-width="1.8"/><circle cx="5.5" cy="0" r="1.8"/>`, "#dc2626");
+            }
+            // Rain / Showers (61-65, 80-82): 2–3 solid dots
+            if ((code >= 61 && code <= 65) || (code >= 80 && code <= 82)) {
+                const heavy = code === 65 || code === 82;
+                return g(
+                    heavy
+                        ? `<circle cx="0" cy="-4.5" r="2"/><circle cx="-4" cy="2" r="2"/><circle cx="4" cy="2" r="2"/>`
+                        : `<circle cx="-3.2" cy="0" r="2.1"/><circle cx="3.2" cy="0" r="2.1"/>`,
+                    "#15803d"
+                );
+            }
+            // Snow (71-77, 85-86): 6-point asterisk
+            if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
+                return g(`<line x1="0" y1="-5.5" x2="0" y2="5.5" stroke-width="1.7"/><line x1="-4.8" y1="-2.8" x2="4.8" y2="2.8" stroke-width="1.7"/><line x1="-4.8" y1="2.8" x2="4.8" y2="-2.8" stroke-width="1.7"/>`, "#2563eb");
+            }
+            // Thunderstorm (95-99): classic WMO R-bolt
+            if (code >= 95) {
+                return g(`<path d="M -5 -6 H 4 L -1 0 L 4 6 M -3 -6 V 5" fill="none" stroke-width="1.8"/>`, "#dc2626");
+            }
+            return "";
+        }
+
+        function buildPressureTrendSvg(deltaMb, x, y) {
+            if (deltaMb == null || isNaN(deltaMb)) return "";
+            const tenths = Math.round(deltaMb * 10);
+            const sign = tenths > 0 ? "+" : tenths < 0 ? "-" : "";
+            const absStr = String(Math.abs(tenths)).padStart(2, "0");
+            const color = tenths > 0 ? "#1d4ed8" : tenths < 0 ? "#b91c1c" : "#475569";
+
+            // Trend line: rising (/), falling (\), or steady (-)
+            let tick = `<line x1="22" y1="-3" x2="31" y2="-3" stroke="${color}" stroke-width="1.8"/>`;
+            if (tenths > 0) {
+                tick = `<polyline points="22,1 29,-6" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round"/>`;
+            } else if (tenths < 0) {
+                tick = `<polyline points="22,-6 29,1" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round"/>`;
+            }
+
+            return `
+                <g transform="translate(${x}, ${y})">
+                    <text x="0" y="0" class="sp-text" font-size="11" fill="${color}" text-anchor="start">${sign}${absStr}</text>
+                    ${tick}
+                </g>
+            `;
+        }
+
+        function buildStationPlotSvg(c, pressureDeltaMb) {
+            const cx = 72, cy = 54, r = 7.5;
+            const tempStr = c.temperature_2m != null ? Math.round(c.temperature_2m) : "--";
+            const dewStr = c.dew_point_2m != null ? Math.round(c.dew_point_2m) : "--";
+            const slpStr = formatSlpCode(c.pressure_msl);
+
+            return `
+                <svg viewBox="0 0 144 108" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Weather station plot">
+                    <!-- Wind barb drawn behind station circle -->
+                    ${buildWindBarbSvg(c.wind_speed_10m, c.wind_direction_10m, cx, cy, r)}
+
+                    <!-- Sky cover circle at exact lat/lon -->
+                    ${buildSkyCoverSvg(c.cloud_cover, cx, cy, r)}
+
+                    <!-- Top-Left: Temperature (°F) -->
+                    <text x="${cx - 14}" y="${cy - 11}" class="sp-text" font-size="13.5" fill="#b91c1c" text-anchor="end">${tempStr}</text>
+
+                    <!-- Middle-Left: Present Weather Symbol -->
+                    ${buildPresentWxSvg(c.weather_code, cx - 22, cy + 1)}
+
+                    <!-- Bottom-Left: Dew Point (°F) -->
+                    <text x="${cx - 14}" y="${cy + 19}" class="sp-text" font-size="13.5" fill="#15803d" text-anchor="end">${dewStr}</text>
+
+                    <!-- Top-Right: 3-Digit Sea-Level Pressure -->
+                    <text x="${cx + 14}" y="${cy - 11}" class="sp-text" font-size="12.5" fill="#0f172a" text-anchor="start">${slpStr}</text>
+
+                    <!-- Middle-Right: 3-Hour Pressure Trend -->
+                    ${buildPressureTrendSvg(pressureDeltaMb, cx + 14, cy + 5)}
+                </svg>
+            `;
+        }
+
         async function loadCurrentMapWeather(lat, lon) {
-            if (!mapPopup) return;
+            const stationEl = document.getElementById("stationPlotMarker");
+            if (!stationEl) return;
+
             try {
-                const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,pressure_msl,precipitation,weather_code,wind_speed_10m,wind_direction_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch`;
+                const url =
+                    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+                    `&current=temperature_2m,dew_point_2m,relative_humidity_2m,pressure_msl,cloud_cover,precipitation,weather_code,wind_speed_10m,wind_direction_10m` +
+                    `&hourly=pressure_msl&past_hours=3&forecast_hours=1` +
+                    `&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch`;
+
                 const res = await fetch(url);
                 const data = await res.json();
                 const c = data.current;
                 if (!c) return;
 
-                const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-                const cardinal = dirs[Math.round(c.wind_direction_10m / 45) % 8];
-                const dropSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`;
+                // Compute 3-hour pressure change (mb) for the station plot trend
+                let pressureDeltaMb = null;
+                const hp = data.hourly?.pressure_msl;
+                if (Array.isArray(hp) && hp.length >= 2 && hp[0] != null && c.pressure_msl != null) {
+                    pressureDeltaMb = c.pressure_msl - hp[0];
+                }
 
-                mapPopup.setLngLat([lon, lat]).setHTML(`
-                    <div class="map-wx-badge">
-                        <span class="map-wx-tag">Now</span>
-                        ${getWmoSvg(c.weather_code)}
-                        <span class="map-wx-temp">${c.temperature_2m.toFixed(0)}°F</span>
-                        <span class="map-wx-meta">${dropSvg} ${c.precipitation.toFixed(2)} in</span>
-                        <span class="map-wx-meta">${getWindArrowSvg(c.wind_direction_10m)} ${c.wind_speed_10m.toFixed(0)} mph ${cardinal}</span>
-                        <span class="map-wx-meta">RH ${Math.round(c.relative_humidity_2m)}%</span>
-                        <span class="map-wx-meta">${c.pressure_msl.toFixed(1)} mb</span>
-                    </div>
-                `);
+                // Preserve lastCurrentWx for snapshots and click-to-decode popup
+                lastCurrentWx = { ...c, pressure_trend_mb: pressureDeltaMb };
+
+                // Render the WPC station plot directly onto the map marker
+                stationEl.innerHTML = buildStationPlotSvg(c, pressureDeltaMb);
+
+                const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+                const cardinal = dirs[Math.round((c.wind_direction_10m || 0) / 45) % 8];
+                const knots = Math.round((c.wind_speed_10m || 0) * 0.868976);
+                const trendText = pressureDeltaMb != null
+                    ? `${pressureDeltaMb >= 0 ? "+" : ""}${pressureDeltaMb.toFixed(1)} mb / 3h`
+                    : "--";
+
+                stationEl.title =
+                    `Temp ${Math.round(c.temperature_2m)}°F | Dew Pt ${Math.round(c.dew_point_2m)}°F | ` +
+                    `Wind ${knots} kt (${Math.round(c.wind_speed_10m)} mph) ${cardinal} | ` +
+                    `SLP ${c.pressure_msl.toFixed(1)} mb (${trendText}) | Sky ${c.cloud_cover}%`;
+
+                if (mapPopup) {
+                    mapPopup.setHTML(`
+                        <div style="font-family:system-ui,sans-serif; font-size:0.82rem; line-height:1.45; color:#0f172a;">
+                            <div style="font-weight:700; margin-bottom:2px;">Station Plot Decoded</div>
+                            <div><strong>Temp / Dew Pt:</strong> ${c.temperature_2m.toFixed(1)}°F / ${c.dew_point_2m.toFixed(1)}°F (RH ${Math.round(c.relative_humidity_2m)}%)</div>
+                            <div><strong>Wind:</strong> ${knots} kt (${c.wind_speed_10m.toFixed(0)} mph) ${cardinal}</div>
+                            <div><strong>Pressure:</strong> ${c.pressure_msl.toFixed(1)} mb (${trendText})</div>
+                            <div><strong>Sky / Precip:</strong> ${c.cloud_cover}% cover · ${c.precipitation.toFixed(2)} in</div>
+                        </div>
+                    `);
+                }
             } catch (err) {
-                console.error("Live map weather failed:", err);
+                console.error("Live station plot weather failed:", err);
             }
         }
 
@@ -4934,124 +5183,253 @@
             initialSearchInput.value = formatShortCity(currentCityName);
         }
 
+        function drawStationPlotOnCanvas(ctx, px, py, c) {
+            const r = 7.5;
+            const mono = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+
+            const drawHaloText = (text, x, y, color, sizePx, align) => {
+                ctx.font = `700 ${sizePx}px ${mono}`;
+                ctx.textAlign = align;
+                ctx.textBaseline = "alphabetic";
+                ctx.lineWidth = 3.5;
+                ctx.lineJoin = "round";
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+                ctx.strokeText(text, x, y);
+                ctx.fillStyle = color;
+                ctx.fillText(text, x, y);
+            };
+
+            ctx.save();
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+
+            // 1. Wind barb (or calm double circle)
+            const knots = (c.wind_speed_10m || 0) * 0.868976;
+            if (knots < 2.5) {
+                ctx.beginPath();
+                ctx.arc(px, py, r + 4, 0, Math.PI * 2);
+                ctx.strokeStyle = "#0f172a";
+                ctx.lineWidth = 1.6;
+                ctx.stroke();
+            } else {
+                let rem = Math.round(knots / 5) * 5;
+                const shaftLen = 36;
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.rotate(((c.wind_direction_10m || 0) * Math.PI) / 180);
+                ctx.strokeStyle = "#0f172a";
+                ctx.fillStyle = "#0f172a";
+                ctx.lineWidth = 2;
+
+                // Shaft
+                ctx.beginPath();
+                ctx.moveTo(0, -r);
+                ctx.lineTo(0, -shaftLen);
+                ctx.stroke();
+
+                if (rem === 5) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, -shaftLen + 6);
+                    ctx.lineTo(6.5, -shaftLen + 4);
+                    ctx.stroke();
+                } else {
+                    let y = -shaftLen;
+                    while (rem >= 50) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, y);
+                        ctx.lineTo(11, y - 3);
+                        ctx.lineTo(0, y + 6);
+                        ctx.closePath();
+                        ctx.fill();
+                        y += 8;
+                        rem -= 50;
+                    }
+                    while (rem >= 10) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, y);
+                        ctx.lineTo(11, y - 3);
+                        ctx.stroke();
+                        y += 5;
+                        rem -= 10;
+                    }
+                    if (rem >= 5) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, y);
+                        ctx.lineTo(6.5, y - 1.8);
+                        ctx.stroke();
+                    }
+                }
+                ctx.restore();
+            }
+
+            // 2. Sky cover circle (oktas)
+            const pct = c.cloud_cover ?? 0;
+            ctx.beginPath();
+            ctx.arc(px, py, r, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+
+            if (pct > 10) {
+                ctx.fillStyle = "#0f172a";
+                ctx.beginPath();
+                if (pct <= 35) {
+                    // Few (2/8)
+                    ctx.moveTo(px, py);
+                    ctx.arc(px, py, r, -Math.PI / 2, 0, false);
+                } else if (pct <= 60) {
+                    // Scattered (4/8)
+                    ctx.arc(px, py, r, -Math.PI / 2, Math.PI / 2, false);
+                } else if (pct <= 85) {
+                    // Broken (6/8)
+                    ctx.moveTo(px, py);
+                    ctx.arc(px, py, r, -Math.PI / 2, Math.PI, false);
+                } else {
+                    // Overcast (8/8)
+                    ctx.arc(px, py, r, 0, Math.PI * 2, false);
+                }
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.beginPath();
+            ctx.arc(px, py, r, 0, Math.PI * 2);
+            ctx.strokeStyle = "#0f172a";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 3. Top-Left: Temperature (°F)
+            const tempStr = c.temperature_2m != null ? String(Math.round(c.temperature_2m)) : "--";
+            drawHaloText(tempStr, px - 14, py - 11, "#b91c1c", 13.5, "right");
+
+            // 4. Bottom-Left: Dew Point (°F)
+            const dewStr = c.dew_point_2m != null ? String(Math.round(c.dew_point_2m)) : "--";
+            drawHaloText(dewStr, px - 14, py + 19, "#15803d", 13.5, "right");
+
+            // 5. Middle-Left: Present Weather Symbol
+            const code = c.weather_code;
+            if (code != null && code >= 45) {
+                const wxX = px - 22;
+                const wxY = py + 1;
+                ctx.save();
+                ctx.translate(wxX, wxY);
+
+                if (code === 45 || code === 48) {
+                    // Fog
+                    ctx.strokeStyle = "#475569";
+                    ctx.lineWidth = 1.8;
+                    [-4, 0, 4].forEach(dy => {
+                        ctx.beginPath();
+                        ctx.moveTo(-7, dy);
+                        ctx.lineTo(7, dy);
+                        ctx.stroke();
+                    });
+                } else if (code >= 51 && code <= 57) {
+                    // Drizzle
+                    ctx.fillStyle = "#15803d";
+                    ctx.strokeStyle = "#15803d";
+                    ctx.lineWidth = 1.2;
+                    [-3, 3].forEach(dx => {
+                        ctx.beginPath();
+                        ctx.arc(dx, -1, 1.5, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.moveTo(dx + 0.8, 0);
+                        ctx.quadraticCurveTo(dx + 1, 3, dx - 1, 4);
+                        ctx.stroke();
+                    });
+                } else if (code === 66 || code === 67) {
+                    // Freezing rain
+                    ctx.strokeStyle = "#dc2626";
+                    ctx.fillStyle = "#dc2626";
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.moveTo(-7, 0);
+                    ctx.bezierCurveTo(-4, -4, 0, 4, 3, 0);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(5.5, 0, 1.8, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if ((code >= 61 && code <= 65) || (code >= 80 && code <= 82)) {
+                    // Rain / Showers
+                    ctx.fillStyle = "#15803d";
+                    const pts = (code === 65 || code === 82)
+                        ? [[0, -4.5, 2], [-4, 2, 2], [4, 2, 2]]
+                        : [[-3.2, 0, 2.1], [3.2, 0, 2.1]];
+                    pts.forEach(([dx, dy, rad]) => {
+                        ctx.beginPath();
+                        ctx.arc(dx, dy, rad, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                } else if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
+                    // Snow
+                    ctx.strokeStyle = "#2563eb";
+                    ctx.lineWidth = 1.7;
+                    [[0, -5.5, 0, 5.5], [-4.8, -2.8, 4.8, 2.8], [-4.8, 2.8, 4.8, -2.8]].forEach(([x1, y1, x2, y2]) => {
+                        ctx.beginPath();
+                        ctx.moveTo(x1, y1);
+                        ctx.lineTo(x2, y2);
+                        ctx.stroke();
+                    });
+                } else if (code >= 95) {
+                    // Thunderstorm
+                    ctx.strokeStyle = "#dc2626";
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.moveTo(-5, -6);
+                    ctx.lineTo(4, -6);
+                    ctx.lineTo(-1, 0);
+                    ctx.lineTo(4, 6);
+                    ctx.moveTo(-3, -6);
+                    ctx.lineTo(-3, 5);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // 6. Top-Right: 3-Digit Sea-Level Pressure
+            const slpStr = typeof formatSlpCode === "function"
+                ? formatSlpCode(c.pressure_msl)
+                : "---";
+            drawHaloText(slpStr, px + 14, py - 11, "#0f172a", 12.5, "left");
+
+            // 7. Middle-Right: 3-Hour Pressure Trend
+            const deltaMb = c.pressure_trend_mb;
+            if (deltaMb != null && !isNaN(deltaMb)) {
+                const tenths = Math.round(deltaMb * 10);
+                const sign = tenths > 0 ? "+" : tenths < 0 ? "-" : "";
+                const absStr = String(Math.abs(tenths)).padStart(2, "0");
+                const color = tenths > 0 ? "#1d4ed8" : tenths < 0 ? "#b91c1c" : "#475569";
+                const tx = px + 14;
+                const ty = py + 5;
+
+                drawHaloText(`${sign}${absStr}`, tx, ty, color, 11, "left");
+
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                if (tenths > 0) {
+                    ctx.moveTo(tx + 22, ty + 1);
+                    ctx.lineTo(tx + 29, ty - 6);
+                } else if (tenths < 0) {
+                    ctx.moveTo(tx + 22, ty - 6);
+                    ctx.lineTo(tx + 29, ty + 1);
+                } else {
+                    ctx.moveTo(tx + 22, ty - 3);
+                    ctx.lineTo(tx + 31, ty - 3);
+                }
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
         function captureRadarSnapshot() {
             if (!map || !map.getCanvas) return { image: "", meta: {} };
             try {
                 map.triggerRepaint();
                 const srcCanvas = map.getCanvas();
                 const maxW = 800;
-                const scale = Math.min(1, maxW / srcCanvas.width);
-                const off = document.createElement("canvas");
-                off.width = Math.round(srcCanvas.width * scale);
-                off.height = Math.round(srcCanvas.height * scale);
-                const ctx = off.getContext("2d");
-                ctx.fillStyle = "#f8fafc";
-                ctx.fillRect(0, 0, off.width, off.height);
-                ctx.drawImage(srcCanvas, 0, 0, off.width, off.height);
-
-                // Overlay the blue pin & Open-Meteo "NOW" badge onto the snapshot
-                if (typeof currentLat === "number" && typeof currentLon === "number") {
-                    const pt = map.project([currentLon, currentLat]);
-                    const sx = off.width / (srcCanvas.clientWidth || srcCanvas.width);
-                    const sy = off.height / (srcCanvas.clientHeight || srcCanvas.height);
-                    const px = pt.x * sx;
-                    const py = pt.y * sy;
-
-                    // 1. Draw blue map pin
-                    ctx.save();
-                    ctx.fillStyle = "#1a73e8";
-                    ctx.strokeStyle = "#ffffff";
-                    ctx.lineWidth = 2;
-                    ctx.beginPath();
-                    ctx.arc(px, py - 12, 8, Math.PI, 0, false);
-                    ctx.lineTo(px, py);
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.stroke();
-
-                    ctx.fillStyle = "#ffffff";
-                    ctx.beginPath();
-                    ctx.arc(px, py - 12, 3, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    // 2. Draw Open-Meteo live weather pill above the pin
-                    if (lastCurrentWx && lastCurrentWx.temperature_2m != null) {
-                        const c = lastCurrentWx;
-                        const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-                        const cardinal = dirs[Math.round((c.wind_direction_10m || 0) / 45) % 8];
-                        const tempTxt = `${Number(c.temperature_2m).toFixed(0)}°F`;
-                        const metaTxt = `${Number(c.precipitation || 0).toFixed(2)} in  ·  ${Number(c.wind_speed_10m || 0).toFixed(0)} mph ${cardinal}`;
-
-                        ctx.font = "700 11px system-ui, sans-serif";
-                        const tagW = 36;
-                        ctx.font = "700 14px system-ui, sans-serif";
-                        const tempW = ctx.measureText(tempTxt).width;
-                        ctx.font = "500 12px system-ui, sans-serif";
-                        const metaW = ctx.measureText(metaTxt).width;
-
-                        const boxW = Math.ceil(tagW + tempW + metaW + 34);
-                        const boxH = 30;
-                        const boxX = Math.max(8, Math.min(off.width - boxW - 8, px - boxW / 2));
-                        const boxY = Math.max(8, py - 28 - boxH);
-
-                        // White card with subtle shadow & border
-                        ctx.shadowColor = "rgba(15, 23, 42, 0.22)";
-                        ctx.shadowBlur = 8;
-                        ctx.shadowOffsetY = 2;
-                        ctx.fillStyle = "#ffffff";
-                        ctx.beginPath();
-                        ctx.roundRect(boxX, boxY, boxW, boxH, 7);
-                        ctx.fill();
-
-                        ctx.shadowColor = "transparent";
-                        ctx.strokeStyle = "#cbd5e1";
-                        ctx.lineWidth = 1;
-                        ctx.stroke();
-
-                        // "NOW" pill
-                        ctx.fillStyle = "#e0f2fe";
-                        ctx.beginPath();
-                        ctx.roundRect(boxX + 8, boxY + 6, tagW, 18, 4);
-                        ctx.fill();
-
-                        ctx.fillStyle = "#0369a1";
-                        ctx.font = "700 10px system-ui, sans-serif";
-                        ctx.textBaseline = "middle";
-                        ctx.fillText("NOW", boxX + 14, boxY + 15.5);
-
-                        // Temperature
-                        ctx.fillStyle = "#0f172a";
-                        ctx.font = "700 14px system-ui, sans-serif";
-                        ctx.fillText(tempTxt, boxX + 8 + tagW + 8, boxY + 15.5);
-
-                        // Precip & Wind
-                        ctx.fillStyle = "#334155";
-                        ctx.font = "500 12px system-ui, sans-serif";
-                        ctx.fillText(metaTxt, boxX + 8 + tagW + 8 + tempW + 10, boxY + 15.5);
-                    }
-                    ctx.restore();
-                }
-
-                const frame = (typeof RADAR_FRAMES !== "undefined" && RADAR_FRAMES[radarFrameIdx])
-                    ? RADAR_FRAMES[radarFrameIdx].label
-                    : "Live";
-                const center = map.getCenter();
-                return {
-                    image: off.toDataURL("image/jpeg", 0.78),
-                    meta: {
-                        radar_enabled: !!radarEnabled,
-                        radar_frame: radarEnabled ? frame : "Off",
-                        zoom: Number(map.getZoom().toFixed(2)),
-                        center_lat: Number(center.lat.toFixed(4)),
-                        center_lon: Number(center.lng.toFixed(4)),
-                        captured_at: new Date().toISOString()
-                    }
-                };
-            } catch (err) {
-                console.warn("Radar canvas capture failed (CORS or hidden tab):", err);
-                return { image: "", meta: { error: "Map hidden or unavailable during capture" } };
-            }
-        }
+                const scale = Math.min
 
         async function saveDaySnapshot() {
             const radar = captureRadarSnapshot();
