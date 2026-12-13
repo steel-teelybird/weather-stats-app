@@ -6564,14 +6564,14 @@
         }
 
         function applyChartContrastTheme(chart, enabled) {
-            if (!chart) return;
+            if (!chart || !chart.config || !chart.config.options) return;
 
             const scalePct = Number(localStorage.getItem("stratus_text_scale") || "100");
             const tickSize = enabled ? (scalePct >= 140 ? 15 : scalePct >= 120 ? 14 : 13) : 11;
             const titleSize = enabled ? tickSize + 1 : 12;
 
             // 1. Update datasets (preserve originals so toggling off restores normal colors)
-            chart.data.datasets.forEach((ds) => {
+            (chart.data.datasets || []).forEach((ds) => {
                 if (!ds._origStyle) {
                     ds._origStyle = {
                         borderColor: ds.borderColor,
@@ -6593,102 +6593,96 @@
                 const isBar = ds.type === "bar" || chart.config.type === "bar";
 
                 if (isBar && lbl.includes("90th")) {
-                    // Secondary / 90th percentile precip bars
                     ds.backgroundColor = "#ffd60a";
                     ds.borderColor = "#000000";
                     ds.borderWidth = 2;
                 } else if (isBar) {
-                    // Primary precip bars
                     ds.backgroundColor = "#003399";
                     ds.borderColor = "#000000";
                     ds.borderWidth = 2;
                 } else if (lbl.includes("mean temp") || lbl.includes("actual temp")) {
-                    // Primary temperature line
                     ds.borderColor = "#003399";
                     ds.borderWidth = 4;
                     ds.borderDash = [];
                 } else if (lbl.includes("wind") && lbl.includes("90th")) {
-                    // 90th pct wind line
                     ds.borderColor = "#000000";
                     ds.borderWidth = 2.5;
                     ds.borderDash = [6, 4];
                 } else if (lbl.includes("wind")) {
-                    // Primary wind line
                     ds.borderColor = "#991b1b";
                     ds.backgroundColor = "#991b1b";
                     ds.borderWidth = 3.5;
                     ds.borderDash = [];
                 } else if (lbl.includes("expected") || lbl.includes("90th")) {
-                    // Expected normal or 90th pct temp
                     ds.borderColor = "#991b1b";
                     ds.borderWidth = 2.5;
                     ds.borderDash = [8, 4];
                 } else if (lbl.includes("10th")) {
-                    // 10th pct temp (outer band)
                     ds.borderColor = "#000000";
                     ds.backgroundColor = "rgba(0, 51, 153, 0.12)";
                     ds.borderWidth = 2;
                     ds.borderDash = [4, 4];
                 } else {
-                    // Inner bands (25th / 75th)
                     ds.borderColor = "#003399";
                     ds.backgroundColor = "rgba(0, 51, 153, 0.22)";
                     ds.borderWidth = 1.5;
                 }
             });
 
-            // 2. Update axes, ticks, titles, and gridlines
-            const scales = chart.options.scales || {};
+            // 2. Update plain chart.config.options (avoids Chart.js v4 Proxy recursion)
+            const opts = chart.config.options;
+            const scales = opts.scales || {};
+
             Object.values(scales).forEach((axis) => {
-                axis.ticks = axis.ticks || {};
+                if (!axis) return;
+
+                if (!axis.ticks) axis.ticks = {};
                 axis.ticks.color = enabled ? "#000000" : "#475569";
-                axis.ticks.font = {
-                    ...(axis.ticks.font || {}),
-                    size: tickSize,
-                    weight: enabled ? "700" : "400"
-                };
+                if (!axis.ticks.font) axis.ticks.font = {};
+                axis.ticks.font.size = tickSize;
+                axis.ticks.font.weight = enabled ? "700" : "400";
 
                 if (axis.title) {
                     axis.title.color = enabled ? "#000000" : "#334155";
-                    axis.title.font = {
-                        ...(axis.title.font || {}),
-                        size: titleSize,
-                        weight: enabled ? "800" : "600"
-                    };
+                    if (!axis.title.font) axis.title.font = {};
+                    axis.title.font.size = titleSize;
+                    axis.title.font.weight = enabled ? "800" : "600";
                 }
 
-                axis.border = {
-                    ...(axis.border || {}),
-                    color: enabled ? "#000000" : "#cbd5e1",
-                    width: enabled ? 2.5 : 1
-                };
+                if (!axis.border) axis.border = {};
+                axis.border.color = enabled ? "#000000" : "#cbd5e1";
+                axis.border.width = enabled ? 2.5 : 1;
 
-                if (axis.grid && axis.grid.display !== false && axis.grid.drawOnChartArea !== false) {
+                if (!axis.grid) axis.grid = {};
+                if (axis.grid.display !== false && axis.grid.drawOnChartArea !== false) {
                     axis.grid.color = enabled ? "rgba(0, 0, 0, 0.35)" : "rgba(0, 0, 0, 0.08)";
                     axis.grid.lineWidth = enabled ? 1.25 : 1;
                 }
             });
 
-            // 3. Update legend and tooltip contrast
-            chart.options.plugins = chart.options.plugins || {};
-            chart.options.plugins.legend = chart.options.plugins.legend || {};
-            chart.options.plugins.legend.labels = {
-                ...(chart.options.plugins.legend.labels || {}),
-                color: enabled ? "#000000" : "#334155",
-                font: { size: tickSize, weight: enabled ? "700" : "500" }
-            };
+            // 3. Update legend and tooltip contrast (preserves existing tooltip callbacks)
+            if (!opts.plugins) opts.plugins = {};
 
-            chart.options.plugins.tooltip = {
-                ...(chart.options.plugins.tooltip || {}),
-                backgroundColor: enabled ? "#000000" : "rgba(15, 23, 42, 0.9)",
-                titleColor: "#ffffff",
-                bodyColor: "#ffffff",
-                borderColor: enabled ? "#ffd60a" : "transparent",
-                borderWidth: enabled ? 2.5 : 0,
-                padding: enabled ? 12 : 8,
-                titleFont: { size: titleSize, weight: "700" },
-                bodyFont: { size: tickSize, weight: "600" }
-            };
+            if (!opts.plugins.legend) opts.plugins.legend = {};
+            if (!opts.plugins.legend.labels) opts.plugins.legend.labels = {};
+            opts.plugins.legend.labels.color = enabled ? "#000000" : "#334155";
+            if (!opts.plugins.legend.labels.font) opts.plugins.legend.labels.font = {};
+            opts.plugins.legend.labels.font.size = tickSize;
+            opts.plugins.legend.labels.font.weight = enabled ? "700" : "500";
+
+            if (!opts.plugins.tooltip) opts.plugins.tooltip = {};
+            opts.plugins.tooltip.backgroundColor = enabled ? "#000000" : "rgba(15, 23, 42, 0.9)";
+            opts.plugins.tooltip.titleColor = "#ffffff";
+            opts.plugins.tooltip.bodyColor = "#ffffff";
+            opts.plugins.tooltip.borderColor = enabled ? "#ffd60a" : "transparent";
+            opts.plugins.tooltip.borderWidth = enabled ? 2.5 : 0;
+            opts.plugins.tooltip.padding = enabled ? 12 : 8;
+            if (!opts.plugins.tooltip.titleFont) opts.plugins.tooltip.titleFont = {};
+            opts.plugins.tooltip.titleFont.size = titleSize;
+            opts.plugins.tooltip.titleFont.weight = "700";
+            if (!opts.plugins.tooltip.bodyFont) opts.plugins.tooltip.bodyFont = {};
+            opts.plugins.tooltip.bodyFont.size = tickSize;
+            opts.plugins.tooltip.bodyFont.weight = "600";
 
             chart.update("none");
         }
