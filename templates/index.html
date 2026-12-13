@@ -5429,7 +5429,59 @@
                 map.triggerRepaint();
                 const srcCanvas = map.getCanvas();
                 const maxW = 800;
-                const scale = Math.min
+                const scale = Math.min(1, maxW / srcCanvas.width);
+                const off = document.createElement("canvas");
+                off.width = Math.round(srcCanvas.width * scale);
+                off.height = Math.round(srcCanvas.height * scale);
+                const ctx = off.getContext("2d");
+                ctx.fillStyle = "#f8fafc";
+                ctx.fillRect(0, 0, off.width, off.height);
+                ctx.drawImage(srcCanvas, 0, 0, off.width, off.height);
+
+                // Overlay the WPC Weather Station Plot at the selected lat/lon
+                if (typeof currentLat === "number" && typeof currentLon === "number") {
+                    const pt = map.project([currentLon, currentLat]);
+                    const sx = off.width / (srcCanvas.clientWidth || srcCanvas.width);
+                    const sy = off.height / (srcCanvas.clientHeight || srcCanvas.height);
+                    const px = pt.x * sx;
+                    const py = pt.y * sy;
+
+                    if (lastCurrentWx && lastCurrentWx.temperature_2m != null) {
+                        drawStationPlotOnCanvas(ctx, px, py, lastCurrentWx);
+                    } else {
+                        // Fallback station circle if live Open-Meteo data hasn't loaded yet
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.arc(px, py, 7, 0, Math.PI * 2);
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fill();
+                        ctx.strokeStyle = "#0f172a";
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                }
+
+                const frame = (typeof RADAR_FRAMES !== "undefined" && RADAR_FRAMES[radarFrameIdx])
+                    ? RADAR_FRAMES[radarFrameIdx].label
+                    : "Live";
+                const center = map.getCenter();
+                return {
+                    image: off.toDataURL("image/jpeg", 0.78),
+                    meta: {
+                        radar_enabled: !!radarEnabled,
+                        radar_frame: radarEnabled ? frame : "Off",
+                        zoom: Number(map.getZoom().toFixed(2)),
+                        center_lat: Number(center.lat.toFixed(4)),
+                        center_lon: Number(center.lng.toFixed(4)),
+                        captured_at: new Date().toISOString()
+                    }
+                };
+            } catch (err) {
+                console.warn("Radar canvas capture failed (CORS or hidden tab):", err);
+                return { image: "", meta: { error: "Map hidden or unavailable during capture" } };
+            }
+        }
 
         async function saveDaySnapshot() {
             const radar = captureRadarSnapshot();
