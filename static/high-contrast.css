@@ -718,3 +718,41 @@ tbody td {
         white-space: normal !important;
     }
 }
+
+/* ==========================================================================
+   DARK FOREST GREEN SUMMARY CARDS
+   ========================================================================== */
+.card {
+    background: #0b5328 !important;
+    color: #ffffff !important;
+    border: 2.5px solid #000000 !important;
+    box-shadow: none !important;
+}
+.card h2,
+.card h3,
+.card p,
+.card label,
+.card .card-sub,
+.card .empty,
+.card .fav-coords {
+    color: #ffffff !important;
+}
+
+/* Keep status & delta pills crisp against the dark green card background */
+.card .severe-high,
+.card .delta-warm,
+.card .delta-cool {
+    border: 2px solid #ffffff !important;
+}
+
+.strip-tile {
+    background: #0b5328 !important;
+    color: #ffffff !important;
+    border: 2.5px solid #000000 !important;
+}
+.strip-tile,
+.strip-tile div,
+.strip-tile span,
+.strip-tile strong {
+    color: #ffffff !important;
+}
