@@ -800,25 +800,25 @@ tbody td {
     border: 2px solid #ffffff !important;
 }
 /* ==========================================================================
-   STRATUS NOTEBOOK & JOURNAL — DARK NAVY / FOREST GREEN + LARGER FONT
+   STRATUS NOTEBOOK & JOURNAL — COMPACT BUTTONS & HIGH-CONTRAST COUNT PILLS
    ========================================================================== */
 #tab-notebook {
-    font-size: 1.12rem !important;
+    font-size: 1.05rem !important;
     color: #000000 !important;
 }
 
-/* Primary Notebook Buttons (Snapshot Today, + New Journal Entry, Save Journal) */
+/* Slim, proportional Notebook buttons */
 #tab-notebook .btn-primary,
 #tab-notebook #nbNewJournalBtn,
 #tab-notebook #nbJournalSaveBtn {
     background: #0b5328 !important;
     color: #ffffff !important;
-    border: 2.5px solid #000000 !important;
-    border-radius: 8px !important;
-    font-size: 1.05rem !important;
-    font-weight: 800 !important;
-    padding: 0.55rem 1.05rem !important;
-    min-height: 48px !important;
+    border: 2px solid #000000 !important;
+    border-radius: 7px !important;
+    font-size: 0.92rem !important;
+    font-weight: 700 !important;
+    padding: 0.35rem 0.8rem !important;
+    min-height: 36px !important;
 }
 #tab-notebook .btn-primary:hover,
 #tab-notebook #nbNewJournalBtn:hover,
@@ -826,37 +826,39 @@ tbody td {
     background: #073b1c !important;
 }
 
-/* Search Toolbar & Search Box */
+/* Search Toolbar & Search Input (matched to 36px button height) */
 #tab-notebook .nb-toolbar {
     background: #ffffff !important;
     border: 2.5px solid #000000 !important;
     border-radius: 10px !important;
-    padding: 0.85rem 1rem !important;
+    padding: 0.65rem 0.85rem !important;
 }
 #tab-notebook .nb-search {
-    min-height: 48px !important;
-    font-size: 1.05rem !important;
-    border: 2.5px solid #000000 !important;
-    border-radius: 8px !important;
+    min-height: 36px !important;
+    height: 36px !important;
+    font-size: 0.94rem !important;
+    padding: 0.3rem 0.65rem !important;
+    border: 2px solid #000000 !important;
+    border-radius: 7px !important;
     color: #000000 !important;
 }
 
 /* Sub-Tabs (Daily Journal, Weather Snapshots, Saved Prompts) & Secondary Buttons */
 #tab-notebook .nb-subtabs {
-    border-bottom: 2.5px solid #000000 !important;
-    padding-bottom: 0.75rem !important;
-    gap: 0.5rem !important;
+    border-bottom: 2px solid #000000 !important;
+    padding-bottom: 0.6rem !important;
+    gap: 0.4rem !important;
 }
 #tab-notebook .nb-subtab-btn,
 #tab-notebook .nb-filter-btn {
-    min-height: 46px !important;
+    min-height: 36px !important;
     background: #ffffff !important;
     color: #002654 !important;
-    border: 2.5px solid #002654 !important;
-    border-radius: 8px !important;
-    font-size: 1.02rem !important;
-    font-weight: 800 !important;
-    padding: 0.5rem 0.95rem !important;
+    border: 2px solid #002654 !important;
+    border-radius: 7px !important;
+    font-size: 0.9rem !important;
+    font-weight: 700 !important;
+    padding: 0.32rem 0.75rem !important;
 }
 #tab-notebook .nb-subtab-btn:hover,
 #tab-notebook .nb-filter-btn:hover {
@@ -868,12 +870,12 @@ tbody td {
 #tab-notebook .nb-filter-btn.active {
     background: #003399 !important;
     color: #ffffff !important;
-    border: 2.5px solid #000000 !important;
+    border: 2px solid #000000 !important;
 }
 
 /* Selected Date Heading */
 #tab-notebook .nb-day-header h2 {
-    font-size: 1.35rem !important;
+    font-size: 1.25rem !important;
     font-weight: 900 !important;
     color: #000000 !important;
 }
@@ -886,19 +888,21 @@ tbody td {
 }
 #tab-notebook .nb-sidebar-controls input[type="date"],
 #tab-notebook .nb-sidebar-controls select {
-    min-height: 46px !important;
-    font-size: 1.05rem !important;
+    min-height: 38px !important;
+    font-size: 0.94rem !important;
     font-weight: 700 !important;
-    border: 2.5px solid #000000 !important;
-    border-radius: 8px !important;
+    padding: 0.3rem 0.55rem !important;
+    border: 2px solid #000000 !important;
+    border-radius: 7px !important;
     color: #000000 !important;
 }
 #tab-notebook .nb-day-item {
+    min-height: auto !important;
     background: #ffffff !important;
     color: #000000 !important;
-    border: 2.5px solid #000000 !important;
+    border: 2px solid #000000 !important;
     border-radius: 8px !important;
-    padding: 0.65rem 0.75rem !important;
+    padding: 0.5rem 0.65rem !important;
 }
 #tab-notebook .nb-day-item:hover {
     background: #fef9c3 !important;
@@ -908,78 +912,96 @@ tbody td {
     color: #ffffff !important;
 }
 #tab-notebook .nb-day-date {
-    font-size: 1.05rem !important;
+    font-size: 0.96rem !important;
     font-weight: 800 !important;
 }
 #tab-notebook .nb-day-item.active .nb-day-date {
     color: #ffffff !important;
 }
-#tab-notebook .nb-count-pill {
-    font-size: 0.85rem !important;
+
+/* Fix "1 Snap" & "1 Prompt" count pills (white text on dark green/blue) */
+#tab-notebook #nbDayList .nb-count-pill {
+    font-size: 0.78rem !important;
     font-weight: 800 !important;
-    padding: 0.15rem 0.55rem !important;
+    line-height: 1.2 !important;
+    padding: 0.14rem 0.5rem !important;
+    border-radius: 999px !important;
     border: 1.5px solid #000000 !important;
 }
-#tab-notebook .nb-count-pill.journal { background: #ffd60a !important; color: #000000 !important; }
-#tab-notebook .nb-count-pill.snap    { background: #0b5328 !important; color: #ffffff !important; }
-#tab-notebook .nb-count-pill.prompt  { background: #003399 !important; color: #ffffff !important; }
+#tab-notebook #nbDayList .nb-count-pill.journal {
+    background: #ffd60a !important;
+    color: #000000 !important;
+}
+#tab-notebook #nbDayList .nb-count-pill.snap {
+    background: #0b5328 !important;
+    color: #ffffff !important;
+}
+#tab-notebook #nbDayList .nb-count-pill.prompt {
+    background: #003399 !important;
+    color: #ffffff !important;
+}
+#tab-notebook #nbDayList .nb-day-item.active .nb-count-pill {
+    border-color: #ffffff !important;
+}
+
+/* Empty-state text only (direct children so it never overrides pills) */
+#tab-notebook #notebookList > p,
+#tab-notebook #nbDayList > span {
+    color: #000000 !important;
+    font-size: 1rem !important;
+    font-weight: 600 !important;
+}
 
 /* Journal Composer Form */
 #tab-notebook .nb-journal-form {
     background: #ffffff !important;
-    border: 3px solid #000000 !important;
+    border: 2.5px solid #000000 !important;
     border-radius: 10px !important;
-    padding: 1.1rem 1.2rem !important;
+    padding: 0.95rem 1.1rem !important;
 }
 #tab-notebook .nb-journal-form input[type="text"],
 #tab-notebook .nb-journal-form textarea {
-    font-size: 1.08rem !important;
+    font-size: 1.02rem !important;
     line-height: 1.55 !important;
-    border: 2.5px solid #000000 !important;
-    border-radius: 8px !important;
+    border: 2px solid #000000 !important;
+    border-radius: 7px !important;
     color: #000000 !important;
 }
 #tab-notebook #nbJournalMeta {
-    font-size: 0.95rem !important;
+    font-size: 0.9rem !important;
     font-weight: 700 !important;
     color: #000000 !important;
 }
 
-/* Journal, Snapshot & Prompt Cards + Empty State Text (No Grey) */
-#tab-notebook #notebookList p,
-#tab-notebook #nbDayList span {
-    color: #000000 !important;
-    font-size: 1.08rem !important;
-    font-weight: 600 !important;
-}
+/* Journal, Snapshot & Prompt Cards */
 #tab-notebook .nb-card {
     background: #ffffff !important;
     border: 2.5px solid #000000 !important;
     border-radius: 10px !important;
-    padding: 1.15rem 1.25rem !important;
+    padding: 1rem 1.15rem !important;
     box-shadow: none !important;
 }
 #tab-notebook .nb-card-title {
-    font-size: 1.18rem !important;
+    font-size: 1.12rem !important;
     font-weight: 800 !important;
     color: #000000 !important;
 }
 #tab-notebook .nb-meta {
-    font-size: 0.95rem !important;
+    font-size: 0.9rem !important;
     font-weight: 700 !important;
     color: #002654 !important;
 }
 #tab-notebook .nb-journal-body,
 #tab-notebook .nb-answer,
 #tab-notebook .nb-card pre {
-    font-size: 1.1rem !important;
+    font-size: 1.05rem !important;
     line-height: 1.6 !important;
     color: #000000 !important;
 }
 #tab-notebook .nb-type-badge {
-    font-size: 0.85rem !important;
+    font-size: 0.8rem !important;
     font-weight: 800 !important;
-    border: 2px solid #000000 !important;
+    border: 1.5px solid #000000 !important;
 }
 #tab-notebook .nb-type-badge.journal      { background: #ffd60a !important; color: #000000 !important; }
 #tab-notebook .nb-type-badge.day_snapshot { background: #0b5328 !important; color: #ffffff !important; }
@@ -987,14 +1009,14 @@ tbody td {
 
 /* Card Action Buttons (Edit / Rerun / Delete) */
 #tab-notebook .nb-btn-rerun {
-    min-height: 42px !important;
+    min-height: 34px !important;
     background: #ffffff !important;
     color: #002654 !important;
-    border: 2.5px solid #002654 !important;
-    border-radius: 8px !important;
-    font-size: 0.98rem !important;
-    font-weight: 800 !important;
-    padding: 0.4rem 0.85rem !important;
+    border: 2px solid #002654 !important;
+    border-radius: 7px !important;
+    font-size: 0.88rem !important;
+    font-weight: 700 !important;
+    padding: 0.28rem 0.7rem !important;
 }
 #tab-notebook .nb-btn-rerun:hover {
     background: #fef9c3 !important;
@@ -1002,12 +1024,12 @@ tbody td {
     border-color: #000000 !important;
 }
 #tab-notebook .nb-btn-del {
-    min-height: 42px !important;
+    min-height: 34px !important;
     background: #991b1b !important;
     color: #ffffff !important;
-    border: 2.5px solid #000000 !important;
-    border-radius: 8px !important;
-    font-size: 0.98rem !important;
-    font-weight: 800 !important;
-    padding: 0.4rem 0.85rem !important;
+    border: 2px solid #000000 !important;
+    border-radius: 7px !important;
+    font-size: 0.88rem !important;
+    font-weight: 700 !important;
+    padding: 0.28rem 0.7rem !important;
 }
