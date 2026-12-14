@@ -599,3 +599,122 @@ tbody td {
         grid-template-columns: 1fr !important;
     }
 }
+/* ==========================================================================
+   DARK BLUE & FOREST GREEN THEME + EQUAL-HEIGHT SINGLE-LINE TABS
+   ========================================================================== */
+
+/* Dark Navy Command Hub (keeps white inputs & Stratus logo high-contrast) */
+.stratus-hub {
+    background: #002654 !important;
+    color: #ffffff !important;
+    border: 3px solid #000000 !important;
+}
+.hub-brand h1,
+.hub-ai-hint,
+.fav-empty-strip {
+    color: #ffffff !important;
+}
+.hub-fav-strip {
+    border-bottom: 2px solid rgba(255, 255, 255, 0.35) !important;
+}
+
+/* Hub icon buttons (Refresh, Snapshot) */
+.hub-icon-btn {
+    background: #ffffff !important;
+    color: #002654 !important;
+    border: 2.5px solid #000000 !important;
+}
+.hub-icon-btn:hover {
+    background: #fef9c3 !important;
+    color: #000000 !important;
+}
+.hub-icon-btn.is-saved {
+    background: #ffd60a !important;
+    color: #000000 !important;
+}
+
+/* Primary Action Buttons (Ask Stratus, Form Submits) -> Dark Forest Green */
+.hub-ai-btn,
+.btn-primary,
+.box button[type="submit"] {
+    background: #0b5328 !important;
+    color: #ffffff !important;
+    border: 2.5px solid #000000 !important;
+}
+.hub-ai-btn:hover,
+.btn-primary:hover,
+.box button[type="submit"]:hover {
+    background: #073b1c !important;
+}
+
+/* Favorite City Buttons inside Dark Blue Hub */
+.fav-tab,
+.fav-chip {
+    background: #ffffff !important;
+    color: #002654 !important;
+    border: 2.5px solid #000000 !important;
+}
+.fav-tab:hover,
+.fav-chip:hover {
+    background: #fef9c3 !important;
+    color: #000000 !important;
+}
+.fav-tab.active,
+.fav-chip.active {
+    background: #0b5328 !important;
+    color: #ffffff !important;
+    border: 2.5px solid #ffffff !important;
+}
+
+/* Text-Size Buttons & Active Filter/Tab Controls -> Dark Blue & Green */
+.a11y-btn {
+    border-color: #002654 !important;
+    color: #002654 !important;
+}
+.a11y-btn.active {
+    background: #002654 !important;
+    color: #ffffff !important;
+    border-color: #000000 !important;
+}
+
+/* Dashboard Tabs: Fix "Historical (30 Days)" wrapping & match heights */
+.tabs-nav {
+    display: flex !important;
+    align-items: stretch !important;
+    gap: 0.45rem !important;
+}
+.tab-btn {
+    flex: 1 1 auto !important;
+    min-height: 46px !important;
+    padding: 0.5rem 0.7rem !important;
+    font-size: 0.95rem !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    background: #ffffff !important;
+    color: #002654 !important;
+    border: 2.5px solid #002654 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+.tab-btn:hover {
+    background: #ecfdf5 !important;
+    color: #0b5328 !important;
+    border-color: #0b5328 !important;
+}
+.tab-btn.active {
+    background: #003399 !important;
+    color: #ffffff !important;
+    border: 2.5px solid #000000 !important;
+}
+
+/* Keep the 2-column grid clean on tablets & phones */
+@media (max-width: 900px) {
+    .tabs-nav {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+    .tab-btn {
+        white-space: normal !important;
+    }
+}
