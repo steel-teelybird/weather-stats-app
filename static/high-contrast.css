@@ -756,3 +756,46 @@ tbody td {
 .strip-tile strong {
     color: #ffffff !important;
 }
+/* ==========================================================================
+   DARK FOREST GREEN FORECAST TILES + HIGH-CONTRAST SEVERE PILLS
+   ========================================================================== */
+.strip-tile {
+    background: #0b5328 !important;
+    color: #ffffff !important;
+    border: 2.5px solid #000000 !important;
+}
+.strip-tile .strip-time,
+.strip-tile .strip-temp,
+.strip-tile .strip-range,
+.strip-tile .strip-meta {
+    color: #ffffff !important;
+}
+
+/* Make the wind direction arrow crisp white on the dark green tile */
+.strip-tile .strip-meta:last-child svg {
+    stroke: #ffffff !important;
+}
+
+/* High-contrast Severe Weather pills (overrides any .strip-tile div rule) */
+.strip-tile .severe-pill,
+.strip-tile .severe-low,
+.card .severe-low,
+.severe-low {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 2px solid #000000 !important;
+}
+.strip-tile .severe-mod,
+.card .severe-mod,
+.severe-mod {
+    background: #fde047 !important;
+    color: #000000 !important;
+    border: 2px solid #000000 !important;
+}
+.strip-tile .severe-high,
+.card .severe-high,
+.severe-high {
+    background: #b91c1c !important;
+    color: #ffffff !important;
+    border: 2px solid #ffffff !important;
+}
