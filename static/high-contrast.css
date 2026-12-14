@@ -1,0 +1,601 @@
+/* ==========================================================================
+   STRATUS WEATHER — PERMANENT HIGH-CONTRAST LIGHT THEME (NO GREY)
+   WCAG AAA (7:1+ contrast) | Pure Black (#000), Pure White (#fff),
+   Deep Blue (#003399), Crimson (#991b1b), Forest (#0b5328), Yellow (#ffd60a)
+   ========================================================================== */
+
+/* Optional per-device text scaling (A / A+ / A++) */
+html.scale-120 { font-size: 120%; }
+html.scale-140 { font-size: 140%; }
+
+* { box-sizing: border-box; }
+
+body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 1.125rem !important; /* 18px base */
+    line-height: 1.5 !important;
+}
+
+/* High-visibility focus ring for keyboard & touch navigation */
+*:focus-visible {
+    outline: 4px solid #ffbf00 !important;
+    outline-offset: 2px !important;
+}
+
+/* Headings, labels, subtitles, hints */
+h1, h2, h3, label, .subtitle, .hint, .empty, .fav-coords, .nb-head, .map-hint {
+    color: #000000 !important;
+}
+h2 {
+    font-size: 1.2rem !important;
+    font-weight: 800 !important;
+}
+label {
+    font-size: 1rem !important;
+    font-weight: 700 !important;
+}
+.subtitle, .hint, .empty, .fav-coords {
+    font-size: 0.95rem !important;
+    font-weight: 600 !important;
+}
+
+/* Links */
+a {
+    color: #003399 !important;
+    font-weight: 800 !important;
+    text-decoration: underline !important;
+    text-underline-offset: 4px;
+}
+
+/* Top Bar */
+.top-bar {
+    border-bottom: 3px solid #000000 !important;
+    padding-bottom: 0.65rem;
+    color: #000000 !important;
+    font-size: 1rem !important;
+}
+.top-bar a {
+    padding: 0.35rem 0.25rem;
+    display: inline-block;
+}
+
+/* Flash Messages (login, reset_password, admin, admin_edit_user) */
+.msg {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 3px solid #000000 !important;
+    border-left-width: 8px !important;
+    font-size: 1rem !important;
+    font-weight: 700 !important;
+}
+.msg.error {
+    border-left-color: #991b1b !important;
+    color: #991b1b !important;
+}
+.msg.success {
+    border-left-color: #0b5328 !important;
+    color: #0b5328 !important;
+}
+
+/* ==========================================================================
+   INPUTS, SELECTS, TEXTAREAS & BUTTONS (48px Touch Targets)
+   ========================================================================== */
+input[type="text"],
+input[type="password"],
+input[type="search"],
+input[type="number"],
+input[type="date"],
+select,
+textarea {
+    min-height: 48px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 2.5px solid #000000 !important;
+    border-radius: 8px !important;
+    font-size: 1.05rem !important;
+    font-weight: 600 !important;
+    padding: 0.55rem 0.75rem !important;
+}
+input::placeholder,
+textarea::placeholder {
+    color: #003399 !important;
+    opacity: 1 !important;
+}
+
+button,
+.btn,
+.btn-primary,
+.btn-sm,
+.btn-danger {
+    min-height: 46px !important;
+    border: 2.5px solid #000000 !important;
+    border-radius: 8px !important;
+    font-size: 1rem !important;
+    font-weight: 800 !important;
+    cursor: pointer;
+}
+.btn-primary,
+.box button[type="submit"] {
+    background: #003399 !important;
+    color: #ffffff !important;
+}
+.btn-primary:hover,
+.box button[type="submit"]:hover {
+    background: #002266 !important;
+}
+.btn,
+.btn-sm {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0.45rem 0.85rem !important;
+}
+.btn:hover,
+.btn-sm:hover {
+    background: #fef9c3 !important;
+}
+.btn-danger,
+.nb-btn-del,
+.obs-del-btn {
+    background: #991b1b !important;
+    color: #ffffff !important;
+    border: 2.5px solid #000000 !important;
+}
+.btn-danger:hover,
+.nb-btn-del:hover,
+.obs-del-btn:hover {
+    background: #7f1d1d !important;
+}
+
+/* ==========================================================================
+   LOGIN & RESET PASSWORD PAGES (.box)
+   ========================================================================== */
+.box {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 3px solid #000000 !important;
+    box-shadow: none !important;
+    width: min(400px, 92vw) !important;
+    padding: 2rem !important;
+}
+.box h2 {
+    font-size: 1.5rem !important;
+    border-bottom: 3px solid #000000;
+    padding-bottom: 0.5rem;
+    margin-bottom: 1rem;
+}
+.box .links {
+    margin-top: 1.25rem !important;
+    font-size: 1rem !important;
+}
+
+/* ==========================================================================
+   ADMIN & ADMIN EDIT USER PAGES
+   ========================================================================== */
+.panel,
+.panel-white,
+.card-muted,
+.nb-entry {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 3px solid #000000 !important;
+    box-shadow: none !important;
+}
+.role-badge,
+.badge {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 2px solid #000000 !important;
+    font-size: 0.85rem !important;
+    font-weight: 800 !important;
+    padding: 0.2rem 0.6rem !important;
+}
+.role-badge.admin,
+.badge.ai_prompt {
+    background: #003399 !important;
+    color: #ffffff !important;
+}
+.badge.day_snapshot {
+    background: #0b5328 !important;
+    color: #ffffff !important;
+}
+.inline-form select {
+    min-height: 44px !important;
+    font-size: 0.95rem !important;
+}
+.fav-item {
+    border-bottom: 2px solid #000000 !important;
+    padding: 0.7rem 0 !important;
+    font-size: 1rem !important;
+}
+
+/* ==========================================================================
+   DASHBOARD: TEXT-SIZE BAR (A / A+ / A++)
+   ========================================================================== */
+.a11y-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+.a11y-scale-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+.a11y-label {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #000000;
+    margin-right: 0.2rem;
+}
+.a11y-btn {
+    min-height: 44px !important;
+    min-width: 48px !important;
+    padding: 0.35rem 0.75rem !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 2.5px solid #000000 !important;
+    font-size: 0.95rem !important;
+    font-weight: 800 !important;
+}
+.a11y-btn.active {
+    background: #003399 !important;
+    color: #ffffff !important;
+}
+
+/* ==========================================================================
+   DASHBOARD: STRATUS COMMAND HUB & FAVORITES
+   ========================================================================== */
+.stratus-hub {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 3px solid #000000 !important;
+    box-shadow: none !important;
+    padding: 1rem !important;
+}
+.hub-brand h1 {
+    color: #000000 !important;
+    font-size: 1.45rem !important;
+    font-weight: 900 !important;
+}
+.hub-ai-hint {
+    color: #000000 !important;
+    font-size: 0.95rem !important;
+    font-weight: 600 !important;
+}
+.stratus-hub #cityResults {
+    background: #ffffff !important;
+    border: 3px solid #000000 !important;
+}
+.stratus-hub #cityResults li {
+    color: #000000 !important;
+    font-size: 1.05rem !important;
+    font-weight: 700 !important;
+    padding: 0.75rem !important;
+    border-bottom: 2px solid #000000 !important;
+}
+.stratus-hub #cityResults li:hover {
+    background: #fef9c3 !important;
+    color: #000000 !important;
+}
+
+.hub-icon-btn {
+    width: 48px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 2.5px solid #000000 !important;
+    font-size: 1.35rem !important;
+}
+.hub-icon-btn:hover {
+    background: #fef9c3 !important;
+    color: #000000 !important;
+}
+.hub-icon-btn.is-saved {
+    background: #ffd60a !important;
+    color: #000000 !important;
+    border-color: #000000 !important;
+}
+
+.hub-ai-box {
+    background: #ffffff !important;
+    border: 3px solid #000000 !important;
+    box-shadow: none !important;
+    padding: 0.4rem !important;
+}
+.hub-ai-box input#hubQueryInput {
+    border: none !important;
+    color: #000000 !important;
+    font-size: 1.05rem !important;
+    font-weight: 600 !important;
+    min-height: 48px !important;
+}
+.hub-ai-btn {
+    min-height: 48px !important;
+    background: #003399 !important;
+    color: #ffffff !important;
+    border: 2.5px solid #000000 !important;
+    font-size: 1.05rem !important;
+    font-weight: 800 !important;
+    padding: 0.6rem 1.15rem !important;
+}
+
+.hub-fav-strip {
+    border-bottom: 3px solid #000000 !important;
+    gap: 0.55rem !important;
+    padding-bottom: 0.4rem !important;
+}
+.fav-tab,
+.fav-chip {
+    min-height: 46px !important;
+    padding: 0.5rem 0.85rem !important;
+    border: 2.5px solid #000000 !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 1rem !important;
+    font-weight: 700 !important;
+    margin: 0 !important;
+}
+.fav-tab.active,
+.fav-chip.active {
+    background: #003399 !important;
+    color: #ffffff !important;
+}
+.fav-empty-strip {
+    color: #000000 !important;
+    font-weight: 700 !important;
+}
+
+.hub-response {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 3px solid #000000 !important;
+}
+.ai-turn-a {
+    color: #000000 !important;
+    font-size: 1.05rem !important;
+}
+.hub-link-btn {
+    min-height: 44px !important;
+    background: #ffffff !important;
+    color: #003399 !important;
+    border: 2px solid #000000 !important;
+    font-size: 0.95rem !important;
+    font-weight: 800 !important;
+}
+
+/* ==========================================================================
+   DASHBOARD: TABS, ALERTS, MAP, CARDS & CHARTS
+   ========================================================================== */
+.tabs-nav {
+    background: #ffffff !important;
+    border: none !important;
+    gap: 0.5rem !important;
+}
+.tab-btn {
+    min-height: 50px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 2.5px solid #000000 !important;
+    border-radius: 8px !important;
+    font-size: 1rem !important;
+    font-weight: 800 !important;
+    padding: 0.65rem 0.85rem !important;
+}
+.tab-btn.active {
+    background: #003399 !important;
+    color: #ffffff !important;
+    border: 3px solid #000000 !important;
+}
+
+/* NWS Alerts */
+.alerts-clear {
+    background: #ffffff !important;
+    color: #0b5328 !important;
+    border: 2.5px solid #0b5328 !important;
+    font-size: 1rem !important;
+    font-weight: 800 !important;
+}
+.alert-card {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 3px solid #000000 !important;
+    border-left-width: 8px !important;
+}
+.alert-card.sev-extreme,
+.alert-card.sev-severe {
+    border-left-color: #991b1b !important;
+}
+.alert-event,
+.alert-timing,
+.alert-body,
+.alert-meta {
+    color: #000000 !important;
+    font-size: 1rem !important;
+}
+.alert-sev-badge,
+.alert-loc-badge {
+    border: 2px solid #000000 !important;
+    font-size: 0.85rem !important;
+    font-weight: 800 !important;
+}
+
+/* Radar Map & Controls */
+#map {
+    border: 3px solid #000000 !important;
+}
+.radar-controls {
+    background: #ffffff !important;
+    border: 3px solid #000000 !important;
+    padding: 0.45rem !important;
+    gap: 0.45rem !important;
+}
+.radar-controls button {
+    min-height: 44px !important;
+    padding: 0.45rem 0.8rem !important;
+    font-size: 0.95rem !important;
+    font-weight: 800 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 2px solid #000000 !important;
+}
+.radar-controls button.active {
+    background: #003399 !important;
+    color: #ffffff !important;
+}
+.radar-timestamp {
+    color: #000000 !important;
+    font-size: 0.95rem !important;
+    font-weight: 800 !important;
+}
+
+/* Summary Cards, Strips, Charts & Historical Controls */
+.card,
+.strip-panel,
+.strip-tile,
+.chart-container,
+.hist-controls,
+.obs-form-card,
+.ai-turn {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 2.5px solid #000000 !important;
+    box-shadow: none !important;
+}
+.card h3,
+.card p,
+.card-sub,
+.hist-station-meta,
+.summary-window {
+    color: #000000 !important;
+}
+.card h3 {
+    font-size: 1rem !important;
+    font-weight: 800 !important;
+}
+.card p {
+    font-size: 1.75rem !important;
+    font-weight: 900 !important;
+}
+
+/* Status & Delta Pills */
+.severe-low, .delta-neutral { background: #ffffff !important; color: #000000 !important; border: 2px solid #000000 !important; }
+.severe-mod                  { background: #ffd60a !important; color: #000000 !important; border: 2px solid #000000 !important; }
+.severe-high, .delta-warm    { background: #991b1b !important; color: #ffffff !important; border: 2px solid #000000 !important; }
+.delta-cool                  { background: #003399 !important; color: #ffffff !important; border: 2px solid #000000 !important; }
+.diff-pos                    { color: #991b1b !important; font-weight: 800 !important; }
+.diff-neg                    { color: #003399 !important; font-weight: 800 !important; }
+
+/* ==========================================================================
+   DATA TABLES (Dashboard & Admin — Zero Grey Striping)
+   ========================================================================== */
+.table-container,
+.table-wrap {
+    border: 3px solid #000000 !important;
+    background: #ffffff !important;
+}
+table {
+    font-size: 1.05rem !important;
+    color: #000000 !important;
+}
+thead th {
+    background: #003399 !important;
+    color: #ffffff !important;
+    font-size: 1.05rem !important;
+    font-weight: 800 !important;
+    border-bottom: 3px solid #000000 !important;
+    padding: 0.85rem 0.7rem !important;
+}
+tbody tr,
+tbody tr:nth-child(even) {
+    background: #ffffff !important;
+    border-bottom: 2px solid #000000 !important;
+}
+tbody tr:hover {
+    background: #fef9c3 !important;
+}
+tbody td {
+    color: #000000 !important;
+    font-size: 1.05rem !important;
+    font-weight: 600 !important;
+    padding: 0.85rem 0.7rem !important;
+    border-bottom: 2px solid #000000 !important;
+}
+
+/* ==========================================================================
+   NOTEBOOK TAB (Explicit #tab-notebook specificity)
+   ========================================================================== */
+#tab-notebook,
+#tab-notebook .nb-card,
+#tab-notebook .nb-card pre,
+#tab-notebook .nb-answer,
+#tab-notebook .nb-meta,
+#tab-notebook .nb-journal-body {
+    color: #000000 !important;
+    font-size: 1.05rem !important;
+}
+#tab-notebook .nb-sidebar,
+#tab-notebook .nb-toolbar,
+#tab-notebook .nb-card,
+#tab-notebook .nb-journal-form {
+    background: #ffffff !important;
+    border: 2.5px solid #000000 !important;
+    box-shadow: none !important;
+}
+#tab-notebook .nb-day-item,
+#tab-notebook .nb-subtab-btn,
+#tab-notebook .nb-filter-btn {
+    min-height: 46px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 2.5px solid #000000 !important;
+    font-size: 1rem !important;
+    font-weight: 700 !important;
+}
+#tab-notebook .nb-day-item.active,
+#tab-notebook .nb-subtab-btn.active,
+#tab-notebook .nb-filter-btn.active {
+    background: #003399 !important;
+    color: #ffffff !important;
+}
+#tab-notebook .nb-day-item.active .nb-day-date,
+#tab-notebook .nb-day-item.active .nb-day-counts {
+    color: #ffffff !important;
+}
+
+/* Data Sources Footer */
+.data-sources-footer {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 2.5px solid #000000 !important;
+    font-size: 0.98rem !important;
+}
+.data-sources-footer strong {
+    color: #000000 !important;
+}
+
+/* ==========================================================================
+   TABLET & PHONE RESPONSIVE TUNING
+   ========================================================================== */
+@media (max-width: 900px) {
+    .cards,
+    .cards-five {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 0.75rem !important;
+    }
+    .tabs-nav {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+}
+@media (max-width: 480px) {
+    .cards,
+    .cards-five {
+        grid-template-columns: 1fr !important;
+    }
+}

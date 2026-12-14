@@ -255,11 +255,11 @@
         
         /* Option 4: Minimal Bottom-Anchored Weather Pin */
         .wx-pin-marker {
-            width: 34px;
-            height: 44px;
+            width: 26px;
+            height: 34px;
             cursor: pointer;
             user-select: none;
-            filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.32));
+            filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.3));
             transition: transform 0.15s ease;
         }
         .wx-pin-marker:hover {
@@ -293,6 +293,31 @@
             font-size: 0.8rem;
             color: #0f172a;
             pointer-events: auto;
+        }
+        /* Keep pin popup above the Corner HUD and cleanly styled */
+        .maplibregl-popup {
+            z-index: 20;
+            max-width: 260px !important;
+        }
+        .maplibregl-popup-content {
+            padding: 10px 28px 10px 12px;
+            border-radius: 8px;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+        }
+        .maplibregl-popup-close-button {
+            border: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            outline: none !important;
+            padding: 4px 8px !important;
+            font-size: 16px !important;
+            line-height: 1 !important;
+            color: #475569 !important;
+            border-radius: 0 8px 0 4px !important;
+        }
+        .maplibregl-popup-close-button:hover {
+            background: #f1f5f9 !important;
+            color: #0f172a !important;
         }
         .hud-live-tag {
             font-size: 0.66rem;
@@ -2617,373 +2642,12 @@
         html.scale-120 { font-size: 120%; }
         html.scale-140 { font-size: 140%; }
 
-        body.hc-light {
-            background: #ffffff !important;
-            color: #000000 !important;
-            font-size: 1.125rem !important; /* 18px base */
-            line-height: 1.5 !important;
-        }
-
-        /* High-visibility focus ring for tap & keyboard navigation */
-        body.hc-light *:focus-visible {
-            outline: 4px solid #ffbf00 !important;
-            outline-offset: 2px !important;
-        }
-
-        /* Top bar & links */
-        body.hc-light .top-bar {
-            border-bottom: 3px solid #000000 !important;
-            padding-bottom: 0.65rem;
-            color: #000000 !important;
-        }
-        body.hc-light .top-bar a {
-            color: #003399 !important;
-            font-weight: 800 !important;
-            text-decoration: underline !important;
-            text-underline-offset: 4px;
-            padding: 0.35rem 0.25rem;
-            display: inline-block;
-        }
-
-        /* Command Hub: pure white card with bold black frame (no dark-on-grey) */
-        body.hc-light .stratus-hub {
-            background: #ffffff !important;
-            color: #000000 !important;
-            border: 3px solid #000000 !important;
-            box-shadow: none !important;
-            padding: 1rem !important;
-        }
-        body.hc-light .hub-brand h1 {
-            color: #000000 !important;
-            font-size: 1.45rem !important;
-            font-weight: 900 !important;
-        }
-        body.hc-light .hub-ai-hint {
-            color: #000000 !important;
-            font-size: 0.95rem !important;
-            font-weight: 600 !important;
-        }
-
-        /* Inputs, city search, and Stratus AI bar */
-        body.hc-light input[type="text"],
-        body.hc-light input[type="search"],
-        body.hc-light input[type="date"],
-        body.hc-light select,
-        body.hc-light textarea,
-        body.hc-light .hub-location-controls #citySearch {
-            min-height: 48px !important;
-            background: #ffffff !important;
-            color: #000000 !important;
-            border: 2.5px solid #000000 !important;
-            border-radius: 8px !important;
-            font-size: 1.05rem !important;
-            font-weight: 600 !important;
-            padding: 0.55rem 0.75rem !important;
-        }
-        body.hc-light input::placeholder,
-        body.hc-light textarea::placeholder {
-            color: #003399 !important;
-            opacity: 1 !important;
-        }
-        body.hc-light .stratus-hub #cityResults {
-            background: #ffffff !important;
-            border: 3px solid #000000 !important;
-        }
-        body.hc-light .stratus-hub #cityResults li {
-            color: #000000 !important;
-            font-size: 1.05rem !important;
-            font-weight: 700 !important;
-            padding: 0.75rem !important;
-            border-bottom: 2px solid #000000 !important;
-        }
-        body.hc-light .stratus-hub #cityResults li:hover {
-            background: #fef9c3 !important;
-            color: #000000 !important;
-        }
-
-        /* Hub icon buttons & Ask Stratus button (48px touch targets) */
-        body.hc-light .hub-icon-btn {
-            width: 48px !important;
-            height: 48px !important;
-            background: #ffffff !important;
-            color: #000000 !important;
-            border: 2.5px solid #000000 !important;
-            font-size: 1.35rem !important;
-        }
-        body.hc-light .hub-icon-btn.is-saved {
-            background: #ffd60a !important;
-            color: #000000 !important;
-            border-color: #000000 !important;
-        }
-        body.hc-light .hub-ai-box {
-            background: #ffffff !important;
-            border: 3px solid #000000 !important;
-            box-shadow: none !important;
-            padding: 0.4rem !important;
-        }
-        body.hc-light .hub-ai-box input#hubQueryInput {
-            color: #000000 !important;
-            font-size: 1.05rem !important;
-            font-weight: 600 !important;
-            min-height: 48px !important;
-        }
-        body.hc-light .hub-ai-box input#hubQueryInput::placeholder {
-            color: #003399 !important;
-        }
-        body.hc-light .hub-ai-btn {
-            min-height: 48px !important;
-            background: #003399 !important;
-            color: #ffffff !important;
-            border: 2.5px solid #000000 !important;
-            font-size: 1.05rem !important;
-            font-weight: 800 !important;
-            padding: 0.6rem 1.15rem !important;
-        }
-
-        /* Favorites underline strip -> bold high-contrast tabs */
-        body.hc-light .hub-fav-strip {
-            border-bottom: 3px solid #000000 !important;
-            gap: 0.55rem !important;
-            padding-bottom: 0.35rem !important;
-        }
-        body.hc-light .fav-tab {
-            min-height: 46px !important;
-            padding: 0.5rem 0.85rem !important;
-            border: 2px solid #000000 !important;
-            border-radius: 8px !important;
-            background: #ffffff !important;
-            color: #000000 !important;
-            font-size: 1rem !important;
-            font-weight: 700 !important;
-            margin: 0 !important;
-        }
-        body.hc-light .fav-tab.active {
-            background: #003399 !important;
-            color: #ffffff !important;
-            border: 2.5px solid #000000 !important;
-        }
-
-        /* Inline AI response drawer */
-        body.hc-light .hub-response {
-            background: #ffffff !important;
-            color: #000000 !important;
-            border: 3px solid #000000 !important;
-        }
-        body.hc-light .ai-turn-a {
-            color: #000000 !important;
-            font-size: 1.05rem !important;
-        }
-        body.hc-light .hub-link-btn {
-            min-height: 44px !important;
-            background: #ffffff !important;
-            color: #003399 !important;
-            border: 2px solid #000000 !important;
-            font-size: 0.95rem !important;
-            font-weight: 800 !important;
-        }
-
-        /* Main Dashboard Tabs (large touch targets) */
-        body.hc-light .tabs-nav {
-            background: #ffffff !important;
-            border: none !important;
-            gap: 0.5rem !important;
-        }
-        body.hc-light .tab-btn {
-            min-height: 50px !important;
-            background: #ffffff !important;
-            color: #000000 !important;
-            border: 2.5px solid #000000 !important;
-            border-radius: 8px !important;
-            font-size: 1rem !important;
-            font-weight: 800 !important;
-            padding: 0.65rem 0.85rem !important;
-        }
-        body.hc-light .tab-btn.active {
-            background: #003399 !important;
-            color: #ffffff !important;
-            border: 3px solid #000000 !important;
-        }
-
-        /* NWS Alerts Banner */
-        body.hc-light .alerts-clear {
-            background: #ffffff !important;
-            color: #0b5328 !important;
-            border: 2.5px solid #0b5328 !important;
-            font-size: 1rem !important;
-            font-weight: 800 !important;
-        }
-        body.hc-light .alert-card {
-            background: #ffffff !important;
-            color: #000000 !important;
-            border: 3px solid #000000 !important;
-            border-left-width: 8px !important;
-        }
-        body.hc-light .alert-card.sev-extreme,
-        body.hc-light .alert-card.sev-severe {
-            border-left-color: #991b1b !important;
-        }
-        body.hc-light .alert-event,
-        body.hc-light .alert-timing,
-        body.hc-light .alert-body,
-        body.hc-light .alert-meta {
-            color: #000000 !important;
-            font-size: 1rem !important;
-        }
-
-        /* Radar Map & Controls */
-        body.hc-light #map {
-            border: 3px solid #000000 !important;
-        }
-        body.hc-light .radar-controls {
-            background: #ffffff !important;
-            border: 3px solid #000000 !important;
-            padding: 0.45rem !important;
-            gap: 0.45rem !important;
-        }
-        body.hc-light .radar-controls button {
-            min-height: 44px !important;
-            padding: 0.45rem 0.8rem !important;
-            font-size: 0.95rem !important;
-            font-weight: 800 !important;
-            background: #ffffff !important;
-            color: #000000 !important;
-            border: 2px solid #000000 !important;
-        }
-        body.hc-light .radar-controls button.active {
-            background: #003399 !important;
-            color: #ffffff !important;
-        }
-        body.hc-light .radar-timestamp {
-            color: #000000 !important;
-            font-size: 0.95rem !important;
-            font-weight: 800 !important;
-        }
-
-        /* Summary Cards, Charts & Historical Controls */
-        body.hc-light .card,
-        body.hc-light .chart-container,
-        body.hc-light .hist-controls,
-        body.hc-light .ai-turn {
-            background: #ffffff !important;
-            color: #000000 !important;
-            border: 2.5px solid #000000 !important;
-        }
-        body.hc-light .card h3,
-        body.hc-light .card p,
-        body.hc-light .card-sub,
-        body.hc-light .hist-station-meta,
-        body.hc-light h2 {
-            color: #000000 !important;
-        }
-        body.hc-light .card h3 {
-            font-size: 1rem !important;
-            font-weight: 800 !important;
-        }
-        body.hc-light .card p {
-            font-size: 1.75rem !important;
-            font-weight: 900 !important;
-        }
-        body.hc-light .severe-low  { background: #ffffff !important; color: #000000 !important; border: 2px solid #000000; }
-        body.hc-light .severe-mod  { background: #ffd60a !important; color: #000000 !important; border: 2px solid #000000; }
-        body.hc-light .severe-high { background: #991b1b !important; color: #ffffff !important; border: 2px solid #000000; }
-
-        /* Data Tables: crisp black dividers & yellow tap/hover highlight (zero grey striping) */
-        body.hc-light .table-container {
-            border: 3px solid #000000 !important;
-        }
-        body.hc-light .table-container table {
-            font-size: 1.05rem !important;
-            color: #000000 !important;
-        }
-        body.hc-light .table-container thead th {
-            background: #003399 !important;
-            color: #ffffff !important;
-            font-size: 1.05rem !important;
-            font-weight: 800 !important;
-            border-bottom: 3px solid #000000 !important;
-            padding: 0.85rem 0.7rem !important;
-        }
-        body.hc-light .table-container tbody tr,
-        body.hc-light .table-container tbody tr:nth-child(even) {
-            background: #ffffff !important;
-            border-bottom: 2px solid #000000 !important;
-        }
-        body.hc-light .table-container tbody tr:hover {
-            background: #fef9c3 !important;
-        }
-        body.hc-light .table-container tbody td {
-            color: #000000 !important;
-            font-size: 1.05rem !important;
-            font-weight: 600 !important;
-            padding: 0.85rem 0.7rem !important;
-            border-bottom: 2px solid #000000 !important;
-        }
-
-        /* Notebook Tab (higher specificity to beat #tab-notebook rules) */
-        body.hc-light #tab-notebook,
-        body.hc-light #tab-notebook .nb-card,
-        body.hc-light #tab-notebook .nb-card pre,
-        body.hc-light #tab-notebook .nb-answer,
-        body.hc-light #tab-notebook .nb-meta,
-        body.hc-light #tab-notebook .nb-journal-body {
-            color: #000000 !important;
-            font-size: 1.05rem !important;
-        }
-        body.hc-light #tab-notebook .nb-sidebar,
-        body.hc-light #tab-notebook .nb-card,
-        body.hc-light #tab-notebook .nb-journal-form {
-            background: #ffffff !important;
-            border: 2.5px solid #000000 !important;
-            box-shadow: none !important;
-        }
-        body.hc-light #tab-notebook .nb-day-item,
-        body.hc-light #tab-notebook .nb-subtab-btn,
-        body.hc-light #tab-notebook .nb-filter-btn {
-            min-height: 46px !important;
-            background: #ffffff !important;
-            color: #000000 !important;
-            border: 2px solid #000000 !important;
-            font-size: 1rem !important;
-            font-weight: 700 !important;
-        }
-        body.hc-light #tab-notebook .nb-day-item.active,
-        body.hc-light #tab-notebook .nb-subtab-btn.active,
-        body.hc-light #tab-notebook .nb-filter-btn.active {
-            background: #003399 !important;
-            color: #ffffff !important;
-        }
-
-        /* Data Sources Footer */
-        body.hc-light .data-sources-footer {
-            background: #ffffff !important;
-            color: #000000 !important;
-            border: 2.5px solid #000000 !important;
-            font-size: 0.98rem !important;
-        }
-        body.hc-light .data-sources-footer strong {
-            color: #000000 !important;
-        }
-
-        /* Tablet & Phone Grid Tuning */
-        @media (max-width: 900px) {
-            body.hc-light .cards,
-            body.hc-light .cards-five {
-                grid-template-columns: repeat(2, 1fr) !important;
-                gap: 0.75rem !important;
-            }
-            body.hc-light .tabs-nav {
-                display: grid !important;
-                grid-template-columns: repeat(2, 1fr) !important;
-            }
-        }
-        @media (max-width: 480px) {
-            body.hc-light .cards,
-            body.hc-light .cards-five {
-                grid-template-columns: 1fr !important;
-            }
-        }
+       
         
     </style>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='high-contrast.css') }}">
+
 </head>
 <body>
     <div id="loadingOverlay" class="loading-overlay">
@@ -3008,15 +2672,14 @@
         {% endfor %}
     {% endwith %}
 
-    <div class="a11y-bar" role="region" aria-label="Display and readability settings">
-        <button id="hcLightToggle" type="button" class="a11y-btn" onclick="toggleHighContrastLight()" aria-pressed="false">
-            High Contrast: Off
-        </button>
+    <div class="a11y-bar" role="region" aria-label="Text size settings">
         <div class="a11y-scale-group" role="group" aria-label="Text size">
+            <span class="a11y-label">Text Size:</span>
             <button type="button" class="a11y-btn" data-scale="100" onclick="setTextScale(100)">A</button>
             <button type="button" class="a11y-btn" data-scale="120" onclick="setTextScale(120)">A+</button>
             <button type="button" class="a11y-btn" data-scale="140" onclick="setTextScale(140)">A++</button>
         </div>
+    </div>
     </div>
 
 <!-- STRATUS AI COMMAND HUB -->
@@ -3630,7 +3293,8 @@
 
             marker = new maplibregl.Marker({
                 element: wxPinEl,
-                anchor: "bottom"
+                anchor: "bottom",
+                offset: [0, -10]
             })
                 .setLngLat([currentLon, currentLat])
                 .addTo(map);
@@ -3638,8 +3302,10 @@
             mapPopup = new maplibregl.Popup({
                 closeButton: true,
                 closeOnClick: true,
-                offset: 38
+                anchor: "left",
+                offset: [16, -26]
             });
+
             wxPinEl.addEventListener("click", (ev) => {
                 ev.stopPropagation();
                 if (!lastCurrentWx) return;
@@ -4052,7 +3718,7 @@
                     const pt = map.project([currentLon, currentLat]);
                     const sx = off.width / (srcCanvas.clientWidth || srcCanvas.width);
                     const sy = off.height / (srcCanvas.clientHeight || srcCanvas.height);
-                    drawPinAndHudOnCanvas(ctx, pt.x * sx, pt.y * sy, lastCurrentWx);
+                    drawPinAndHudOnCanvas(ctx, pt.x * sx, (pt.y - 10) * sy, lastCurrentWx);
                 }
 
                 const frame = (typeof RADAR_FRAMES !== "undefined" && RADAR_FRAMES[radarFrameIdx])
@@ -6721,26 +6387,9 @@
             chart.update("none");
         }
 
-        function refreshAllChartThemes() {
-            const enabled = document.body.classList.contains("hc-light");
-            Chart.defaults.color = enabled ? "#000000" : "#475569";
-            getAllDashboardCharts().forEach((c) => applyChartContrastTheme(c, enabled));
-        }
-
-        
-        function applyHighContrastLight(enabled) {
-            document.body.classList.toggle("hc-light", enabled);
-            const btn = document.getElementById("hcLightToggle");
-            if (btn) {
-                btn.setAttribute("aria-pressed", String(enabled));
-                btn.textContent = enabled ? "High Contrast: On" : "High Contrast: Off";
-            }
-            localStorage.setItem("stratus_hc_light", enabled ? "1" : "0");
-            refreshAllChartThemes();
-        }
-
-        function toggleHighContrastLight() {
-            applyHighContrastLight(!document.body.classList.contains("hc-light"));
+       function refreshAllChartThemes() {
+            Chart.defaults.color = "#000000";
+            getAllDashboardCharts().forEach((c) => applyChartContrastTheme(c, true));
         }
 
         function setTextScale(pct) {
@@ -6755,13 +6404,10 @@
             refreshAllChartThemes();
         }
 
-        // Restore saved readability settings on load
         (function initReadabilitySettings() {
-            const savedHc = localStorage.getItem("stratus_hc_light") === "1";
             const savedScale = Number(localStorage.getItem("stratus_text_scale") || "100");
-            applyHighContrastLight(savedHc);
             setTextScale([100, 120, 140].includes(savedScale) ? savedScale : 100);
-        })();        
+        })();
         
         loadFavorites();
         loadStats();
