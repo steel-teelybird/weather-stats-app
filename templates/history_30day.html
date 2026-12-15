@@ -217,12 +217,12 @@
         </div>
     </header>
 
-    <div class="hist-controls">
+    <!-- <div class="hist-controls">
         <div class="hist-city-pills" id="histFavPills">
             <span class="favorites-label">Cities:</span>
             <span>Loading favorites...</span>
         </div>
-    </div>
+    </div> -->
 
     <p class="hist-station-meta" id="histStationMeta">
         Loading NOAA GSOD 30-day observations and 10-year normals...
@@ -313,9 +313,9 @@
             try { return JSON.parse(localStorage.getItem("stratus_active_location") || "null"); }
             catch { return null; }
         })();
-        let histCityName = {{ initial_city|tojson }} || savedLoc?.city || "Monroe, NC";
-        let histLat = parseFloat({{ initial_lat|tojson }} || savedLoc?.lat || 34.9854);
-        let histLon = parseFloat({{ initial_lon|tojson }} || savedLoc?.lon || -80.5495);
+        // let histCityName = {{ initial_city|tojson }} || savedLoc?.city || "Monroe, NC";
+        // let histLat = parseFloat({{ initial_lat|tojson }} || savedLoc?.lat || 34.9854);
+        // let histLon = parseFloat({{ initial_lon|tojson }} || savedLoc?.lon || -80.5495);
 
         let favorites = [];
         let histTempChartInstance = null;
@@ -335,23 +335,23 @@
                 .replace(/"/g, "&quot;");
         }
 
-        function renderHistoricalFavorites() {
-            const container = document.getElementById("histFavPills");
-            if (!container) return;
+        // function renderHistoricalFavorites() {
+        //     const container = document.getElementById("histFavPills");
+        //     if (!container) return;
 
-            const list = [...favorites];
-            const hasCurrent = list.some(f => Math.abs(f.lat - histLat) < 0.01 && Math.abs(f.lon - histLon) < 0.01);
-            if (!hasCurrent) {
-                list.unshift({ name: histCityName, lat: histLat, lon: histLon });
-            }
+        //     const list = [...favorites];
+        //     const hasCurrent = list.some(f => Math.abs(f.lat - histLat) < 0.01 && Math.abs(f.lon - histLon) < 0.01);
+        //     if (!hasCurrent) {
+        //         list.unshift({ name: histCityName, lat: histLat, lon: histLon });
+        //     }
 
-            container.innerHTML = `<span class="favorites-label">Cities:</span>` + list.map((c, idx) => {
-                const isActive = Math.abs(c.lat - histLat) < 0.01 && Math.abs(c.lon - histLon) < 0.01;
-                return `<button type="button" class="fav-chip ${isActive ? "active" : ""}" onclick="selectHistCity(${idx})">${escapeHtml(c.name)}</button>`;
-            }).join("");
+        //     container.innerHTML = `<span class="favorites-label">Cities:</span>` + list.map((c, idx) => {
+        //         const isActive = Math.abs(c.lat - histLat) < 0.01 && Math.abs(c.lon - histLon) < 0.01;
+        //         return `<button type="button" class="fav-chip ${isActive ? "active" : ""}" onclick="selectHistCity(${idx})">${escapeHtml(c.name)}</button>`;
+        //     }).join("");
 
-            window._histCityChoices = list;
-        }
+        //     window._histCityChoices = list;
+        // }
 
         function selectHistCity(idx) {
             const c = (window._histCityChoices || [])[idx];
