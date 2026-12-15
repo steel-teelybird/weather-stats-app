@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stratus Weather — Hub</title>
-    <link href="https://unpkg.com/maplibre-gl/dist/maplibre-gl.css" rel="stylesheet" />
-    <script src="https://unpkg.com/maplibre-gl/dist/maplibre-gl.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='high-contrast.css') }}">
     <style>
         * { box-sizing: border-box; }
@@ -961,14 +961,29 @@
         }
 
         function initMap() {
-            if (typeof maplibregl === "undefined") return;
-            map = new maplibregl.Map({
-                container: "map",
-                style: "https://tiles.openfreemap.org/styles/positron",
-                center: [currentLon, currentLat],
-                zoom: 8.5,
-                preserveDrawingBuffer: true
-            });
+            const mapEl = document.getElementById("map");
+            if (typeof maplibregl === "undefined") {
+                if (mapEl) {
+                    mapEl.innerHTML = `<p style="padding:1rem; font-weight:700; color:#991b1b;">Map library failed to load. Check network/CDN access and refresh.</p>`;
+                }
+                return;
+            }
+            try {
+                map = new maplibregl.Map({
+                    container: "map",
+                    style: "https://tiles.openfreemap.org/styles/positron",
+                    center: [currentLon, currentLat],
+                    zoom: 8.5,
+                    preserveDrawingBuffer: true
+                });
+            } catch (err) {
+                console.error("MapLibre init failed:", err);
+                if (mapEl) {
+                    mapEl.innerHTML = `<p style="padding:1rem; font-weight:700; color:#991b1b;">Map could not start: ${escapeHtml(err.message)}</p>`;
+                }
+                return;
+            }
+
             map.addControl(new maplibregl.NavigationControl(), "top-right");
 
             map.on("load", () => {
@@ -1019,7 +1034,7 @@
 
         function setRadarFrame(idx) {
             radarFrameIdx = idx;
-            if (map && map.isStyleLoaded()) {
+            if (map) {
                 RADAR_FRAMES.forEach((_, i) => {
                     const lid = `radar-layer-${i}`;
                     if (map.getLayer(lid)) {
@@ -1030,18 +1045,7 @@
             const ts = document.getElementById("radarTimestamp");
             if (ts) ts.textContent = radarEnabled ? RADAR_FRAMES[idx].label : "Off";
         }
-
-        function toggleRadar() {
-            radarEnabled = !radarEnabled;
-            const btn = document.getElementById("radarToggleBtn");
-            if (btn) {
-                btn.classList.toggle("active", radarEnabled);
-                btn.textContent = radarEnabled ? "Radar: On" : "Radar: Off";
-            }
-            if (!radarEnabled && radarPlaying) toggleRadarPlay();
-            setRadarFrame(radarFrameIdx);
-        }
-
+        
         function toggleRadarPlay() {
             const btn = document.getElementById("radarPlayBtn");
             if (radarPlaying) {
