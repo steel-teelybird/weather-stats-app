@@ -288,13 +288,14 @@
     </div>
 
     <script>
+        const urlParams = new URLSearchParams(window.location.search);
         const savedLoc = (() => {
             try { return JSON.parse(localStorage.getItem("stratus_active_location") || "null"); }
             catch { return null; }
         })();
-        const currentCityName = {{ initial_city|tojson }} || savedLoc?.city || "Monroe, NC";
-        const currentLat = parseFloat({{ initial_lat|tojson }} || savedLoc?.lat || 34.9854);
-        const currentLon = parseFloat({{ initial_lon|tojson }} || savedLoc?.lon || -80.5495);
+        let currentCityName = urlParams.get("city") || savedLoc?.city || "Monroe, NC";
+        let currentLat = parseFloat(urlParams.get("lat") || savedLoc?.lat || 34.9854);
+        let currentLon = parseFloat(urlParams.get("lon") || savedLoc?.lon || -80.5495);
 
         document.getElementById("pageTitle").textContent = `Surface Observations — ${currentCityName}`;
         document.getElementById("backToHubLink").href =

@@ -215,14 +215,7 @@
             <button type="button" class="btn-refresh" onclick="loadHistoricalStats(histLat, histLon, histCityName)">↻ Refresh</button>
             <a id="backToHubLink" class="btn-back" href="{{ url_for('index') }}">← Back to Hub</a>
         </div>
-    </header>
-
-    <!-- <div class="hist-controls">
-        <div class="hist-city-pills" id="histFavPills">
-            <span class="favorites-label">Cities:</span>
-            <span>Loading favorites...</span>
-        </div>
-    </div> -->
+    </header> 
 
     <p class="hist-station-meta" id="histStationMeta">
         Loading NOAA GSOD 30-day observations and 10-year normals...
@@ -308,16 +301,20 @@
         </table>
     </div>
 
-    <script>
+    <script>       
+
+        const urlParams = new URLSearchParams(window.location.search);
         const savedLoc = (() => {
             try { return JSON.parse(localStorage.getItem("stratus_active_location") || "null"); }
             catch { return null; }
         })();
-        // let histCityName = {{ initial_city|tojson }} || savedLoc?.city || "Monroe, NC";
-        // let histLat = parseFloat({{ initial_lat|tojson }} || savedLoc?.lat || 34.9854);
-        // let histLon = parseFloat({{ initial_lon|tojson }} || savedLoc?.lon || -80.5495);
 
-        let favorites = [];
+        let histCityName = urlParams.get("city") || savedLoc?.city || "Monroe, NC";
+        let histLat = parseFloat(urlParams.get("lat") || savedLoc?.lat || 34.9854);
+        let histLon = parseFloat(urlParams.get("lon") || savedLoc?.lon || -80.5495);
+        if (isNaN(histLat)) histLat = 34.9854;
+        if (isNaN(histLon)) histLon = -80.5495;
+
         let histTempChartInstance = null;
         let histPrecipWindChartInstance = null;
 
@@ -335,34 +332,7 @@
                 .replace(/"/g, "&quot;");
         }
 
-        // function renderHistoricalFavorites() {
-        //     const container = document.getElementById("histFavPills");
-        //     if (!container) return;
-
-        //     const list = [...favorites];
-        //     const hasCurrent = list.some(f => Math.abs(f.lat - histLat) < 0.01 && Math.abs(f.lon - histLon) < 0.01);
-        //     if (!hasCurrent) {
-        //         list.unshift({ name: histCityName, lat: histLat, lon: histLon });
-        //     }
-
-        //     container.innerHTML = `<span class="favorites-label">Cities:</span>` + list.map((c, idx) => {
-        //         const isActive = Math.abs(c.lat - histLat) < 0.01 && Math.abs(c.lon - histLon) < 0.01;
-        //         return `<button type="button" class="fav-chip ${isActive ? "active" : ""}" onclick="selectHistCity(${idx})">${escapeHtml(c.name)}</button>`;
-        //     }).join("");
-
-        //     window._histCityChoices = list;
-        // }
-
-        function selectHistCity(idx) {
-            const c = (window._histCityChoices || [])[idx];
-            if (!c) return;
-            histLat = c.lat;
-            histLon = c.lon;
-            histCityName = c.name;
-            updateHeaderAndBackLink();
-            renderHistoricalFavorites();
-            loadHistoricalStats(histLat, histLon, histCityName);
-        }
+ 
 
         function formatDelta(val, unit, posLabel, negLabel) {
             if (val === null || val === undefined) return { text: "N/A", cls: "delta-neutral" };
@@ -505,20 +475,13 @@
             }
         }
 
-        async function initPage() {
+        function initPage() {
             updateHeaderAndBackLink();
-            try {
-                const res = await fetch("/api/favorites");
-                if (res.ok) {
-                    const data = await res.json();
-                    favorites = data.favorites || [];
-                }
-            } catch {}
-            renderHistoricalFavorites();
             loadHistoricalStats(histLat, histLon, histCityName);
         }
 
         initPage();
+
     </script>
 </body>
 </html>
