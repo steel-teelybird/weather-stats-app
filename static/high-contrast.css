@@ -1294,3 +1294,19 @@ tbody td {
         border-radius: 999px !important;
     }
 }
+
+/* ==========================================================================
+   FAVORITE CITIES TITLE & SPACING BELOW SEARCH BAR
+   ========================================================================== */
+.stratus-hub .hub-ai-hint {
+    margin: 0.4rem 0 0 !important;
+}
+.stratus-hub .hub-fav-title {
+    margin: 1.25rem 0 0.5rem !important;
+    padding-top: 0.75rem !important;
+    border-top: 1.5px solid rgba(255, 255, 255, 0.3) !important;
+    color: #ffffff !important;
+    font-size: 0.96rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.02em !important;
+}
