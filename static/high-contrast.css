@@ -1355,3 +1355,15 @@ tbody td {
         height: 27px !important;
     }
 }
+
+.stratus-hub .stratus-logo {
+    width: 48px !important;
+    height: 48px !important;
+}
+
+@media (max-width: 640px) {
+    .stratus-hub .stratus-logo {
+        width: 38px !important;
+        height: 38px !important;
+    }
+}
