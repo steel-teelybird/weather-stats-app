@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stratus Weather — Hub</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ccircle cx='44' cy='21' r='7.5' fill='%23fbbf24'/%3E%3Cg stroke='%23fbbf24' stroke-width='2.6' stroke-linecap='round'%3E%3Cline x1='44' y1='8' x2='44' y2='11'/%3E%3Cline x1='34.5' y1='11.5' x2='36.6' y2='13.6'/%3E%3Cline x1='53.5' y1='11.5' x2='51.4' y2='13.6'/%3E%3Cline x1='54' y1='21' x2='57' y2='21'/%3E%3Cline x1='51.4' y1='28.4' x2='53.5' y2='30.5'/%3E%3C/g%3E%3Cpath d='M18 9.5 Q18 17 25.5 17 Q18 17 18 24.5 Q18 17 10.5 17 Q18 17 18 9.5 Z' fill='%2338bdf8'/%3E%3Cpath d='M12 39 C7 39 7 31 13 31 C15.5 26 23 25.5 27.5 28.5 C31.5 25 40 25 44.5 29.5 C50 29.5 53 32.5 53 35.5 C53 37.8 50.8 39 48 39 Z' fill='%23ffffff' stroke='%230f172a' stroke-width='2.5' paint-order='stroke'/%3E%3Cpath d='M16 49.5 H52 C55 49.5 56.5 47.8 56.5 46 C56.5 44 54.5 42.8 51.5 42.8 C48.5 41 42 41 38 42.8 H18 C14.5 42.8 13 44.3 13 46.2 C13 48.2 14.3 49.5 16 49.5 Z' fill='%237dd3fc'/%3E%3Crect x='9' y='53' width='28' height='3.2' rx='1.6' fill='%2338bdf8'/%3E%3C/svg%3E">
     <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='high-contrast.css') }}">
@@ -576,14 +577,30 @@
     <section class="stratus-hub" aria-label="Stratus Weather AI Command Hub">
         <div class="hub-top">
             <div class="hub-brand">
-                <svg class="stratus-logo" viewBox="0 0 40 28" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stratus Weather AI logo">
-                    <rect x="9" y="6.5" width="16" height="4.2" rx="2.1" fill="#ffffff"/>
-                    <rect x="13" y="4.5" width="8.5" height="3.5" rx="1.75" fill="#ffffff"/>
-                    <rect x="5" y="13.5" width="24" height="4.5" rx="2.25" fill="#7dd3fc"/>
-                    <rect x="10" y="11.8" width="13" height="3.2" rx="1.6" fill="#7dd3fc"/>
-                    <rect x="2" y="20.8" width="30" height="4.8" rx="2.4" fill="#38bdf8"/>
-                    <rect x="8" y="19" width="17" height="3.4" rx="1.7" fill="#38bdf8"/>
-                    <path d="M32.5 2.5 Q32.5 7.5 37.5 7.5 Q32.5 7.5 32.5 12.5 Q32.5 7.5 27.5 7.5 Q32.5 7.5 32.5 2.5 Z" fill="#fbbf24"/>
+                <svg class="stratus-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stratus Weather AI logo">
+                    <!-- Sun peeking above the upper-right stratus deck -->
+                    <circle cx="44" cy="21" r="7.5" fill="#fbbf24"/>
+                    <g stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round">
+                        <line x1="44" y1="8" x2="44" y2="11"/>
+                        <line x1="34.5" y1="11.5" x2="36.6" y2="13.6"/>
+                        <line x1="53.5" y1="11.5" x2="51.4" y2="13.6"/>
+                        <line x1="54" y1="21" x2="57" y2="21"/>
+                        <line x1="51.4" y1="28.4" x2="53.5" y2="30.5"/>
+                    </g>
+
+                    <!-- Sky-blue 4-point AI sparkle -->
+                    <path d="M18 9.5 Q18 17 25.5 17 Q18 17 18 24.5 Q18 17 10.5 17 Q18 17 18 9.5 Z" fill="#38bdf8"/>
+
+                    <!-- Upper stratus cloud deck (wide, low-profile, flat base) -->
+                    <path d="M12 39 C7 39 7 31 13 31 C15.5 26 23 25.5 27.5 28.5 C31.5 25 40 25 44.5 29.5 C50 29.5 53 32.5 53 35.5 C53 37.8 50.8 39 48 39 Z"
+                          fill="#ffffff" stroke="#0f172a" stroke-width="2.5" paint-order="stroke"/>
+
+                    <!-- Middle horizontal stratus sheet -->
+                    <path d="M16 49.5 H52 C55 49.5 56.5 47.8 56.5 46 C56.5 44 54.5 42.8 51.5 42.8 C48.5 41 42 41 38 42.8 H18 C14.5 42.8 13 44.3 13 46.2 C13 48.2 14.3 49.5 16 49.5 Z"
+                          fill="#7dd3fc"/>
+
+                    <!-- Lower stratus mist band -->
+                    <rect x="9" y="53" width="28" height="3.2" rx="1.6" fill="#38bdf8"/>
                 </svg>
                 <h1>Stratus Weather AI</h1>
             </div>
