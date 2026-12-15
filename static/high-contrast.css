@@ -1243,3 +1243,12 @@ tbody td {
         grid-template-columns: 1fr;
     }
 }
+/* ==========================================================================
+   SUB-PAGE BANNERS (DARK NAVY & FOREST GREEN) — PURE WHITE HEADINGS
+   ========================================================================== */
+.subpage-header,
+.subpage-header h1,
+.subpage-header h2,
+.subpage-header h3 {
+    color: #ffffff !important;
+}

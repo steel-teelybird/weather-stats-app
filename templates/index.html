@@ -1050,6 +1050,17 @@
             if (ts) ts.textContent = radarEnabled ? RADAR_FRAMES[idx].label : "Off";
         }
 
+        function toggleRadar() {
+            radarEnabled = !radarEnabled;
+            const btn = document.getElementById("radarToggleBtn");
+            if (btn) {
+                btn.classList.toggle("active", radarEnabled);
+                btn.textContent = radarEnabled ? "Radar: On" : "Radar: Off";
+            }
+            if (!radarEnabled && radarPlaying) toggleRadarPlay();
+            setRadarFrame(radarFrameIdx);
+        }
+
         function toggleRadarPlay() {
             const btn = document.getElementById("radarPlayBtn");
             if (radarPlaying) {
@@ -1366,6 +1377,55 @@
             }
         }
 
+        function drawTempPinOnCanvas(ctx, px, py, tempF) {
+            const label = (tempF != null && !isNaN(tempF)) ? `${Math.round(tempF)}°F` : "--°F";
+            const fill = tempPinColor(tempF);
+
+            ctx.save();
+            ctx.font = "900 13px system-ui, -apple-system, sans-serif";
+            const textW = ctx.measureText(label).width;
+            const pillW = Math.max(46, Math.ceil(textW + 18));
+            const pillH = 26;
+            const triH = 8;
+            const triHalfW = 6;
+
+            // Lift the pin tip 12px above the coordinate so the city name stays uncovered
+            const tipY = py - 12;
+            const pillBottomY = tipY - triH;
+            const pillX = px - pillW / 2;
+            const pillY = pillBottomY - pillH;
+
+            // 1. Downward black pointer triangle
+            ctx.fillStyle = "#000000";
+            ctx.beginPath();
+            ctx.moveTo(px - triHalfW, pillBottomY - 1);
+            ctx.lineTo(px + triHalfW, pillBottomY - 1);
+            ctx.lineTo(px, tipY);
+            ctx.closePath();
+            ctx.fill();
+
+            // 2. Rounded temperature pill with shadow & black border
+            ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetY = 2;
+            ctx.fillStyle = fill;
+            ctx.beginPath();
+            ctx.roundRect(pillX, pillY, pillW, pillH, pillH / 2);
+            ctx.fill();
+
+            ctx.shadowColor = "transparent";
+            ctx.strokeStyle = "#000000";
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // 3. Pure white temperature label
+            ctx.fillStyle = "#ffffff";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(label, px, pillY + pillH / 2 + 0.5);
+            ctx.restore();
+        }
+
         function captureRadarSnapshot() {
             if (!map || !map.getCanvas) return { image: "", meta: {} };
             try {
@@ -1379,6 +1439,19 @@
                 ctx.fillStyle = "#f8fafc";
                 ctx.fillRect(0, 0, off.width, off.height);
                 ctx.drawImage(srcCanvas, 0, 0, off.width, off.height);
+
+                // Overlay the temperature pin onto the snapshot image
+                if (typeof currentLat === "number" && typeof currentLon === "number") {
+                    const pt = map.project([currentLon, currentLat]);
+                    const sx = off.width / (srcCanvas.clientWidth || srcCanvas.width);
+                    const sy = off.height / (srcCanvas.clientHeight || srcCanvas.height);
+                    const px = pt.x * sx;
+                    const py = pt.y * sy;
+                    if (px >= -20 && px <= off.width + 20 && py >= -20 && py <= off.height + 20) {
+                        drawTempPinOnCanvas(ctx, px, py, lastCurrentWx?.temperature_2m);
+                    }
+                }
+
                 return {
                     image: off.toDataURL("image/jpeg", 0.78),
                     meta: {
