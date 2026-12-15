@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Notebook — Stratus Weather</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='high-contrast.css') }}">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            max-width: 1080px;
+            margin: 1.25rem auto 2.5rem;
+            padding: 0 1rem;
+            color: #0f172a;
+            background: #f8fafc;
+        }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.9rem;
+            font-size: 0.9rem;
+        }
+        .top-bar a { margin-left: 1rem; color: #003399; text-decoration: none; font-weight: 700; }
+        .top-bar a:hover { text-decoration: underline; }
+
+        .subpage-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            background: #0b5328;
+            color: #ffffff;
+            border: 2.5px solid #000000;
+            border-radius: 12px;
+            padding: 0.9rem 1.15rem;
+            margin-bottom: 1.1rem;
+        }
+        .subpage-header h1 { margin: 0; font-size: 1.28rem; font-weight: 900; color: #ffffff; }
+        .btn-back {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.45rem 0.9rem;
+            border-radius: 8px;
+            border: 2px solid #000000;
+            background: #ffffff;
+            color: #002654;
+            font-size: 0.9rem;
+            font-weight: 800;
+            text-decoration: none;
+        }
+        .btn-back:hover { background: #fef9c3; color: #000000; }
+
+        .nb-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+            background: #ffffff;
+            border: 2.5px solid #000000;
+            border-radius: 10px;
+            padding: 0.75rem 0.9rem;
+            margin-bottom: 1rem;
+        }
+        .nb-search {
+            flex: 1 1 220px;
+            padding: 0.48rem 0.7rem;
+            border: 2px solid #000000;
+            border-radius: 8px;
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+        .nb-workspace {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            gap: 1rem;
+            align-items: start;
+        }
+        .nb-sidebar {
+            background: #ffffff;
+            border: 2.5px solid #000000;
+            border-radius: 10px;
+            padding: 0.85rem;
+        }
+        .nb-sidebar-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .nb-sidebar-controls input,
+        .nb-sidebar-controls select {
+            width: 100%;
+            padding: 0.45rem 0.55rem;
+            border: 2px solid #000000;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .nb-day-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            max-height: 540px;
+            overflow-y: auto;
+        }
+        .nb-day-item {
+            width: 100%;
+            text-align: left;
+            background: #f8fafc;
+            border: 2px solid #000000;
+            border-radius: 8px;
+            padding: 0.55rem 0.65rem;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        .nb-day-item.active { background: #002654; color: #ffffff; }
+        .nb-day-date { font-weight: 800; font-size: 0.9rem; }
+        .nb-day-counts { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+        .nb-count-pill {
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 0.12rem 0.45rem;
+            border-radius: 999px;
+            border: 1.5px solid #000000;
+            color: #ffffff;
+        }
+        .nb-count-pill.journal { background: #334155; }
+        .nb-count-pill.snap { background: #0b5328; }
+        .nb-count-pill.prompt { background: #003399; }
+
+        .nb-main {
+            background: #ffffff;
+            border: 2.5px solid #000000;
+            border-radius: 10px;
+            padding: 1rem 1.1rem;
+        }
+        .nb-day-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.85rem;
+        }
+        .nb-day-header h2 { margin: 0; font-size: 1.2rem; color: #002654; }
+        .nb-subtabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin-bottom: 1rem;
+            align-items: center;
+        }
+        .nb-subtab-btn {
+            background: #ffffff;
+            color: #000000;
+            border: 2px solid #000000;
+            border-radius: 8px;
+            padding: 0.4rem 0.78rem;
+            font-size: 0.86rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .nb-subtab-btn.active { background: #002654; color: #ffffff; }
+        .btn-primary {
+            background: #0b5328;
+            color: #ffffff;
+            border: 2px solid #000000;
+            border-radius: 8px;
+            padding: 0.42rem 0.88rem;
+            font-size: 0.88rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .btn-primary:hover { background: #073b1c; }
+
+        .nb-journal-form {
+            display: none;
+            flex-direction: column;
+            gap: 0.65rem;
+            background: #f8fafc;
+            border: 2px solid #002654;
+            border-radius: 10px;
+            padding: 0.9rem;
+            margin-bottom: 1rem;
+        }
+        .nb-journal-row { display: grid; grid-template-columns: 2fr 1fr; gap: 0.6rem; }
+        .nb-journal-form input,
+        .nb-journal-form textarea {
+            width: 100%;
+            padding: 0.5rem 0.65rem;
+            border: 2px solid #000000;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+        .nb-journal-form textarea { min-height: 110px; resize: vertical; }
+
+        .nb-list { display: flex; flex-direction: column; gap: 0.9rem; }
+        .nb-card {
+            background: #ffffff;
+            border: 2px solid #000000;
+            border-radius: 10px;
+            padding: 0.9rem 1rem;
+        }
+        .nb-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .nb-card-title { margin: 0; font-size: 1.02rem; color: #000000; }
+        .nb-meta { font-size: 0.8rem; font-weight: 600; color: #475569; margin-top: 0.15rem; }
+        .nb-card-actions { display: flex; gap: 0.4rem; }
+        .nb-type-badge {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 0.14rem 0.5rem;
+            border-radius: 999px;
+            margin-right: 0.35rem;
+            border: 1.5px solid #000000;
+        }
+        .nb-type-badge.journal { background: #fef9c3; color: #000000; }
+        .nb-type-badge.day_snapshot { background: #dcfce7; color: #0b5328; }
+        .nb-type-badge.ai_prompt { background: #dbeafe; color: #003399; }
+        .nb-btn-rerun {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            background: #eff6ff;
+            color: #003399;
+            border: 1.5px solid #003399;
+            border-radius: 6px;
+            padding: 0.25rem 0.6rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .nb-btn-del {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1.5px solid #991b1b;
+            border-radius: 6px;
+            padding: 0.25rem 0.6rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .nb-journal-body { white-space: pre-wrap; line-height: 1.55; margin-top: 0.4rem; }
+        .nb-answer { white-space: pre-wrap; line-height: 1.55; margin-top: 0.5rem; }
+        .nb-stats-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.55rem; }
+        .nb-stat-chip {
+            background: #f1f5f9;
+            border: 1.5px solid #000000;
+            border-radius: 6px;
+            padding: 0.18rem 0.5rem;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .nb-radar-wrap {
+            margin: 0.65rem 0;
+            border: 2px solid #000000;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .nb-radar-wrap img { display: block; width: 100%; max-height: 320px; object-fit: cover; cursor: zoom-in; }
+        .nb-notes-box { display: flex; gap: 0.45rem; margin-top: 0.65rem; align-items: flex-start; }
+        .nb-notes-box textarea {
+            flex: 1;
+            min-height: 46px;
+            padding: 0.45rem 0.6rem;
+            border: 1.5px solid #000000;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.86rem;
+        }
+
+        @media (max-width: 820px) {
+            .nb-workspace { grid-template-columns: 1fr; }
+            .nb-journal-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <span>Signed in as <strong>{{ username }}</strong></span>
+        <div>
+            <a href="{{ url_for('index') }}">Hub</a>
+            <a href="{{ url_for('reset_password') }}">Reset Password</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+    </div>
+
+    <header class="subpage-header">
+        <h1 id="pageTitle">Weather Notebook — Monroe, NC</h1>
+        <a id="backToHubLink" class="btn-back" href="{{ url_for('index') }}">← Back to Hub</a>
+    </header>
+
+    <div class="nb-toolbar">
+        <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; flex:1;">
+            <input
+                type="text"
+                id="nbSearchInput"
+                class="nb-search"
+                placeholder="Search all dates (storm, city, prompt, tag)..."
+                onkeydown="if (event.key === 'Enter') searchAllNotebook();"
+            >
+            <button type="button" class="nb-subtab-btn" onclick="searchAllNotebook()">Search</button>
+            <button type="button" id="nbClearSearchBtn" class="nb-subtab-btn" onclick="clearNotebookSearch()" style="display:none;">✕ Clear</button>
+        </div>
+    </div>
+
+    <div class="nb-workspace">
+        <aside class="nb-sidebar">
+            <div class="nb-sidebar-controls">
+                <input type="date" id="nbDatePicker" onchange="selectNotebookDate(this.value)">
+                <select id="nbMonthSelect" onchange="loadNotebookIndex(this.value)">
+                    <option value="">All Months</option>
+                </select>
+            </div>
+            <div id="nbDayList" class="nb-day-list">
+                <span style="font-size:0.85rem; color:#475569;">Loading days...</span>
+            </div>
+        </aside>
+
+        <section class="nb-main">
+            <div class="nb-day-header">
+                <h2 id="nbSelectedDayHeading">Today</h2>
+                <button type="button" class="nb-subtab-btn" onclick="selectNotebookDate(getLocalTodayIso())">Jump to Today</button>
+            </div>
+
+            <div class="nb-subtabs" id="nbSubtabs">
+                <button type="button" class="nb-subtab-btn active" data-subtab="journal" onclick="setNotebookSubtab('journal', this)">
+                    Daily Journal (<span id="nbCountJournal">0</span>)
+                </button>
+                <button type="button" class="nb-subtab-btn" data-subtab="day_snapshot" onclick="setNotebookSubtab('day_snapshot', this)">
+                    Weather Snapshots (<span id="nbCountSnap">0</span>)
+                </button>
+                <button type="button" class="nb-subtab-btn" data-subtab="ai_prompt" onclick="setNotebookSubtab('ai_prompt', this)">
+                    Saved Prompts (<span id="nbCountPrompt">0</span>)
+                </button>
+                <button type="button" id="nbNewJournalBtn" class="btn-primary" onclick="openJournalComposer()" style="margin-left:auto;">
+                    + New Journal Entry
+                </button>
+            </div>
+
+            <!-- Journal Composer (hidden until '+ New Journal Entry' or 'Edit' is clicked) -->
+            <div id="nbJournalComposer" class="nb-journal-form">
+                <div class="nb-journal-row">
+                    <input type="text" id="nbJournalTitle" placeholder="Headline for the day (e.g., Afternoon cold front & gusty showers)">
+                    <input type="text" id="nbJournalTags" placeholder="Tags (e.g., front, wind, rain)">
+                </div>
+                <textarea id="nbJournalBody" placeholder="Discuss what happened with the weather today—sky conditions, frontal passage timing, how it compared to the forecast..."></textarea>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                    <span id="nbJournalMeta" style="font-size:0.82rem; font-weight:700; color:#334155;"></span>
+                    <div style="display:flex; gap:0.5rem;">
+                        <button type="button" id="nbJournalCancelBtn" class="nb-subtab-btn" onclick="resetJournalForm()">Cancel</button>
+                        <button type="button" id="nbJournalSaveBtn" class="btn-primary" onclick="saveJournalEntry()">Save Journal Entry</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="notebookList" class="nb-list">
+                <p style="color:#475569;">Loading entries...</p>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const savedLoc = (() => {
+            try { return JSON.parse(localStorage.getItem("stratus_active_location") || "null"); }
+            catch { return null; }
+        })();
+        const currentCityName = {{ initial_city|tojson }} || savedLoc?.city || "Monroe, NC";
+        const currentLat = parseFloat({{ initial_lat|tojson }} || savedLoc?.lat || 34.9854);
+        const currentLon = parseFloat({{ initial_lon|tojson }} || savedLoc?.lon || -80.5495);
+
+        document.getElementById("pageTitle").textContent = `Weather Notebook — ${currentCityName}`;
+        document.getElementById("backToHubLink").href =
+            `/?${new URLSearchParams({ city: currentCityName, lat: currentLat, lon: currentLon }).toString()}`;
+
+        let notebookEntries = [];
+        let notebookSelectedDate = "";
+        let notebookSubtab = "journal";
+        let notebookSearchMode = false;
+        let editingJournalId = null;
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function getLocalTodayIso() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        }
+
+        function formatDisplayDate(isoDate) {
+            const parts = isoDate.split("-").map(Number);
+            if (parts.length !== 3) return isoDate;
+            return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString("en-US", {
+                weekday: "long", month: "short", day: "numeric", year: "numeric"
+            });
+        }
+
+        async function loadNotebookIndex(month = "") {
+            const listEl = document.getElementById("nbDayList");
+            const monthSel = document.getElementById("nbMonthSelect");
+            try {
+                const url = month ? `/api/notebook/index?month=${encodeURIComponent(month)}` : "/api/notebook/index";
+                const res = await fetch(url);
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "Failed to load index");
+
+                if (monthSel && (!month || monthSel.options.length <= 1)) {
+                    const prev = monthSel.value;
+                    monthSel.innerHTML = `<option value="">All Months</option>` +
+                        (data.months || []).map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+                    monthSel.value = prev;
+                }
+
+                const days = data.days || [];
+                if (!days.length) {
+                    listEl.innerHTML = `<span style="font-size:0.84rem; color:#475569;">No saved days yet. Pick any date above to start a journal.</span>`;
+                    return;
+                }
+
+                listEl.innerHTML = days.map(d => {
+                    const active = d.date === notebookSelectedDate && !notebookSearchMode ? "active" : "";
+                    const pills = [
+                        d.journal ? `<span class="nb-count-pill journal">${d.journal} Journal</span>` : "",
+                        d.day_snapshot ? `<span class="nb-count-pill snap">${d.day_snapshot} Snap</span>` : "",
+                        d.ai_prompt ? `<span class="nb-count-pill prompt">${d.ai_prompt} Prompt</span>` : ""
+                    ].filter(Boolean).join("");
+                    return `
+                        <button type="button" class="nb-day-item ${active}" onclick="selectNotebookDate('${escapeHtml(d.date)}')">
+                            <span class="nb-day-date">${escapeHtml(d.date)}</span>
+                            <div class="nb-day-counts">${pills}</div>
+                        </button>
+                    `;
+                }).join("");
+            } catch (err) {
+                listEl.innerHTML = `<span style="font-size:0.84rem; color:#991b1b;">${escapeHtml(err.message)}</span>`;
+            }
+        }
+
+        async function selectNotebookDate(dateStr) {
+            if (!dateStr) return;
+            notebookSelectedDate = dateStr;
+            notebookSearchMode = false;
+            resetJournalForm();
+
+            document.getElementById("nbDatePicker").value = dateStr;
+            document.getElementById("nbClearSearchBtn").style.display = "none";
+            document.getElementById("nbSelectedDayHeading").textContent = formatDisplayDate(dateStr);
+            document.getElementById("nbJournalMeta").textContent = `Logging for ${dateStr} · ${currentCityName}`;
+
+            document.querySelectorAll(".nb-day-item").forEach(btn => {
+                btn.classList.toggle("active", btn.querySelector(".nb-day-date")?.textContent === dateStr);
+            });
+
+            const res = await fetch(`/api/notebook?date=${encodeURIComponent(dateStr)}`);
+            const data = await res.json();
+            notebookEntries = data.entries || [];
+            updateNotebookSubtabCounts();
+            renderNotebook();
+        }
+
+        async function searchAllNotebook() {
+            const q = (document.getElementById("nbSearchInput").value || "").trim();
+            if (!q) { clearNotebookSearch(); return; }
+            notebookSearchMode = true;
+            resetJournalForm();
+            document.getElementById("nbClearSearchBtn").style.display = "inline-block";
+            document.getElementById("nbSelectedDayHeading").textContent = `Search results for "${q}"`;
+
+            const res = await fetch(`/api/notebook?q=${encodeURIComponent(q)}`);
+            const data = await res.json();
+            notebookEntries = data.entries || [];
+            updateNotebookSubtabCounts();
+            renderNotebook();
+        }
+
+        function clearNotebookSearch() {
+            document.getElementById("nbSearchInput").value = "";
+            selectNotebookDate(notebookSelectedDate || getLocalTodayIso());
+        }
+
+        function setNotebookSubtab(subtab, btnEl) {
+            notebookSubtab = subtab;
+            document.querySelectorAll("#nbSubtabs .nb-subtab-btn").forEach(b => b.classList.remove("active"));
+            if (btnEl) btnEl.classList.add("active");
+            if (subtab !== "journal") resetJournalForm();
+            const newBtn = document.getElementById("nbNewJournalBtn");
+            if (newBtn) newBtn.style.display = (subtab === "journal" && !notebookSearchMode) ? "inline-block" : "none";
+            renderNotebook();
+        }
+
+        function updateNotebookSubtabCounts() {
+            document.getElementById("nbCountJournal").textContent = notebookEntries.filter(e => e.entry_type === "journal").length;
+            document.getElementById("nbCountSnap").textContent = notebookEntries.filter(e => e.entry_type === "day_snapshot").length;
+            document.getElementById("nbCountPrompt").textContent = notebookEntries.filter(e => e.entry_type === "ai_prompt").length;
+        }
+
+        function openJournalComposer() {
+            resetJournalForm();
+            const journalBtn = document.querySelector('#nbSubtabs .nb-subtab-btn[data-subtab="journal"]');
+            if (notebookSubtab !== "journal" && journalBtn) setNotebookSubtab("journal", journalBtn);
+            document.getElementById("nbJournalComposer").style.display = "flex";
+            document.getElementById("nbJournalTitle").focus();
+        }
+
+        function startEditJournal(entryId) {
+            const entry = notebookEntries.find(e => e.id === entryId);
+            if (!entry) return;
+            editingJournalId = entryId;
+            document.getElementById("nbJournalTitle").value = entry.title || "";
+            document.getElementById("nbJournalBody").value = entry.body || "";
+            document.getElementById("nbJournalTags").value = (entry.tags || []).join(", ");
+            document.getElementById("nbJournalSaveBtn").textContent = "Update Journal";
+            document.getElementById("nbJournalComposer").style.display = "flex";
+            document.getElementById("nbJournalBody").focus();
+        }
+
+        function resetJournalForm() {
+            editingJournalId = null;
+            document.getElementById("nbJournalTitle").value = "";
+            document.getElementById("nbJournalBody").value = "";
+            document.getElementById("nbJournalTags").value = "";
+            document.getElementById("nbJournalSaveBtn").textContent = "Save Journal Entry";
+            document.getElementById("nbJournalComposer").style.display = "none";
+        }
+
+        async function saveJournalEntry() {
+            const title = document.getElementById("nbJournalTitle").value.trim();
+            const body = document.getElementById("nbJournalBody").value.trim();
+            const tagsRaw = document.getElementById("nbJournalTags").value.trim();
+            const tags = tagsRaw ? tagsRaw.split(",").map(t => t.trim()).filter(Boolean) : [];
+            if (!title && !body) { alert("Write a headline or journal note before saving."); return; }
+
+            const btn = document.getElementById("nbJournalSaveBtn");
+            btn.disabled = true;
+            try {
+                const url = editingJournalId ? `/api/notebook/${encodeURIComponent(editingJournalId)}` : "/api/notebook";
+                const method = editingJournalId ? "PATCH" : "POST";
+                const res = await fetch(url, {
+                    method,
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        entry_type: "journal",
+                        entry_date: notebookSelectedDate || getLocalTodayIso(),
+                        title: title || `Weather Journal — ${notebookSelectedDate}`,
+                        body,
+                        tags,
+                        city: currentCityName,
+                        lat: currentLat,
+                        lon: currentLon
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "Could not save journal entry.");
+                resetJournalForm();
+                await loadNotebookIndex(document.getElementById("nbMonthSelect").value || "");
+                await selectNotebookDate(notebookSelectedDate);
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function saveNotebookNote(entryId, btnEl) {
+            const area = document.getElementById(`nb-note-${entryId}`);
+            if (!area) return;
+            const prevText = btnEl ? btnEl.textContent : "";
+            if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Saving..."; }
+            try {
+                const res = await fetch(`/api/notebook/${encodeURIComponent(entryId)}`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ notes: area.value })
+                });
+                if (!res.ok) {
+                    alert("Could not save note.");
+                } else if (btnEl) {
+                    btnEl.textContent = "Saved";
+                    setTimeout(() => { btnEl.textContent = prevText || "Save Note"; }, 1200);
+                }
+            } finally {
+                if (btnEl) btnEl.disabled = false;
+            }
+        }
+
+        async function deleteNotebookEntry(entryId) {
+            if (!confirm("Delete this notebook entry?")) return;
+            const res = await fetch(`/api/notebook/${encodeURIComponent(entryId)}`, { method: "DELETE" });
+            if (!res.ok) { alert("Failed to delete entry."); return; }
+            await loadNotebookIndex(document.getElementById("nbMonthSelect").value || "");
+            if (notebookSearchMode) {
+                await searchAllNotebook();
+            } else {
+                await selectNotebookDate(notebookSelectedDate);
+            }
+        }
+
+        function rerunNotebookPrompt(entryId) {
+            const entry = notebookEntries.find(e => e.id === entryId);
+            if (!entry || !entry.prompt) return;
+            const params = new URLSearchParams({
+                city: entry.city || currentCityName,
+                lat: entry.lat ?? currentLat,
+                lon: entry.lon ?? currentLon,
+                rerun: entry.prompt
+            });
+            window.location.href = `/?${params.toString()}`;
+        }
+
+        function renderSnapshotStats(ws) {
+            if (!ws || typeof ws !== "object") return "";
+            const chips = [];
+            const cur = ws.current || {};
+            if (cur.temperature_2m != null) chips.push(`Temp: ${Math.round(cur.temperature_2m)}°F`);
+            if (cur.wind_speed_10m != null) chips.push(`Wind: ${Math.round(cur.wind_speed_10m)} mph`);
+            if (cur.relative_humidity_2m != null) chips.push(`RH: ${Math.round(cur.relative_humidity_2m)}%`);
+            if (cur.pressure_msl != null) chips.push(`Press: ${Number(cur.pressure_msl).toFixed(0)} mb`);
+            if (Array.isArray(ws.alerts) && ws.alerts.length) chips.push(`Alerts: ${ws.alerts.length}`);
+            if (!chips.length) return "";
+            return `<div class="nb-stats-row">${chips.map(c => `<span class="nb-stat-chip">${escapeHtml(c)}</span>`).join("")}</div>`;
+        }
+
+        function renderNotebook() {
+            const listEl = document.getElementById("notebookList");
+            const newBtn = document.getElementById("nbNewJournalBtn");
+            if (newBtn) newBtn.style.display = (notebookSubtab === "journal" && !notebookSearchMode) ? "inline-block" : "none";
+
+            const filtered = notebookEntries.filter(e => e.entry_type === notebookSubtab);
+            if (!filtered.length) {
+                const emptyMsg = notebookSubtab === "journal"
+                    ? "No journal entries for this day yet — click + New Journal Entry to record what happened."
+                    : notebookSubtab === "day_snapshot"
+                        ? "No weather snapshots saved for this day."
+                        : "No AI prompts saved for this day.";
+                listEl.innerHTML = `<p style="color:#475569;">${emptyMsg}</p>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(e => {
+                const dt = e.created_at ? new Date(e.created_at).toLocaleString() : "";
+                const safeTitle = escapeHtml(e.title || "Untitled Entry");
+
+                if (e.entry_type === "journal") {
+                    const tagsHtml = (e.tags || []).map(t => `<span class="nb-stat-chip">#${escapeHtml(t)}</span>`).join("");
+                    return `
+                        <article class="nb-card">
+                            <div class="nb-card-head">
+                                <div>
+                                    <h3 class="nb-card-title">
+                                        <span class="nb-type-badge journal">Journal</span>
+                                        ${safeTitle}
+                                    </h3>
+                                    <div class="nb-meta">${escapeHtml(e.entry_date)} · ${escapeHtml(e.city || "")} · ${escapeHtml(dt)}</div>
+                                </div>
+                                <div class="nb-card-actions">
+                                    <button type="button" class="nb-btn-rerun" onclick="startEditJournal('${escapeHtml(e.id)}')">Edit</button>
+                                    <button type="button" class="nb-btn-del" onclick="deleteNotebookEntry('${escapeHtml(e.id)}')">✕ Delete</button>
+                                </div>
+                            </div>
+                            <div class="nb-journal-body">${escapeHtml(e.body || "")}</div>
+                            ${tagsHtml ? `<div class="nb-stats-row">${tagsHtml}</div>` : ""}
+                        </article>
+                    `;
+                }
+
+                const typeLabel = e.entry_type === "ai_prompt" ? "AI Prompt" : "Weather Snapshot";
+                const rerunBtnHtml = (e.entry_type === "ai_prompt" && e.prompt) ? `
+                    <button type="button" class="nb-btn-rerun" onclick="rerunNotebookPrompt('${escapeHtml(e.id)}')">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="23 4 23 10 17 10"/>
+                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                        </svg>
+                        Rerun
+                    </button>
+                ` : "";
+
+                const radarHtml = e.radar_image ? `
+                    <div class="nb-radar-wrap">
+                        <img src="${e.radar_image}" alt="Saved radar snapshot" onclick="window.open(this.src, '_blank')">
+                    </div>
+                ` : "";
+
+                const statsHtml = e.entry_type === "day_snapshot" ? renderSnapshotStats(e.weather_snapshot) : "";
+                const answerHtml = e.answer ? `<div class="nb-answer">${escapeHtml(e.answer)}</div>` : "";
+
+                return `
+                    <article class="nb-card">
+                        <div class="nb-card-head">
+                            <div>
+                                <h3 class="nb-card-title">
+                                    <span class="nb-type-badge ${escapeHtml(e.entry_type)}">${typeLabel}</span>
+                                    ${safeTitle}
+                                </h3>
+                                <div class="nb-meta">${escapeHtml(e.entry_date)} · ${escapeHtml(e.city || "Unknown location")} · ${escapeHtml(dt)}</div>
+                            </div>
+                            <div class="nb-card-actions">
+                                ${rerunBtnHtml}
+                                <button type="button" class="nb-btn-del" onclick="deleteNotebookEntry('${escapeHtml(e.id)}')">✕ Delete</button>
+                            </div>
+                        </div>
+                        ${statsHtml}
+                        ${radarHtml}
+                        ${answerHtml}
+                        <div class="nb-notes-box">
+                            <textarea id="nb-note-${escapeHtml(e.id)}" placeholder="Add personal weather notes (e.g., storm damage, travel impact)...">${escapeHtml(e.notes || "")}</textarea>
+                            <button type="button" class="nb-btn-rerun" onclick="saveNotebookNote('${escapeHtml(e.id)}', this)">Save Note</button>
+                        </div>
+                    </article>
+                `;
+            }).join("");
+        }
+
+        async function initNotebook() {
+            notebookSelectedDate = getLocalTodayIso();
+            document.getElementById("nbDatePicker").value = notebookSelectedDate;
+            await loadNotebookIndex("");
+            await selectNotebookDate(notebookSelectedDate);
+        }
+
+        initNotebook();
+    </script>
+</body>
+</html>

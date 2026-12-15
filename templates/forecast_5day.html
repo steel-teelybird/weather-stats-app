@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5-Day Forecast — Stratus Weather</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='high-contrast.css') }}">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            max-width: 1020px;
+            margin: 1.25rem auto 2.5rem;
+            padding: 0 1rem;
+            color: #0f172a;
+            background: #f8fafc;
+        }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.9rem;
+            font-size: 0.9rem;
+        }
+        .top-bar a { margin-left: 1rem; color: #003399; text-decoration: none; font-weight: 700; }
+        .top-bar a:hover { text-decoration: underline; }
+
+        .subpage-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            background: #002654;
+            color: #ffffff;
+            border: 2.5px solid #000000;
+            border-radius: 12px;
+            padding: 0.9rem 1.15rem;
+            margin-bottom: 1.25rem;
+        }
+        .subpage-header h1 { margin: 0; font-size: 1.28rem; font-weight: 900; color: #ffffff; }
+        .subpage-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .btn-back, .btn-refresh {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.45rem 0.9rem;
+            border-radius: 8px;
+            border: 2px solid #ffffff;
+            font-size: 0.9rem;
+            font-weight: 800;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .btn-back { background: #ffffff; color: #002654; }
+        .btn-back:hover { background: #fef9c3; color: #000000; }
+        .btn-refresh { background: #0b5328; color: #ffffff; }
+        .btn-refresh:hover { background: #073b1c; }
+
+        .panel-box {
+            background: #ffffff;
+            border: 2.5px solid #000000;
+            border-radius: 12px;
+            padding: 1.1rem 1.2rem;
+            margin-bottom: 1.25rem;
+        }
+        .section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.85rem;
+        }
+        .section-head h2 { margin: 0; font-size: 1.15rem; color: #002654; }
+        .section-window { font-size: 0.9rem; font-weight: 700; color: #334155; }
+
+        .daily-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.7rem;
+        }
+        .strip-tile {
+            background: #f8fafc;
+            border: 2px solid #000000;
+            border-radius: 10px;
+            padding: 0.75rem 0.5rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .strip-time { font-size: 0.9rem; font-weight: 800; color: #002654; }
+        .strip-icon { height: 32px; display: flex; align-items: center; justify-content: center; }
+        .strip-temp { font-size: 1.15rem; font-weight: 900; color: #000000; }
+        .strip-range { font-size: 0.8rem; font-weight: 700; color: #334155; }
+        .strip-meta {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+        .card {
+            background: #ffffff;
+            border: 2.5px solid #000000;
+            border-radius: 10px;
+            padding: 0.85rem 0.7rem;
+            text-align: center;
+        }
+        .card h3 { margin: 0 0 0.4rem; font-size: 0.86rem; font-weight: 800; color: #002654; }
+        .card p { margin: 0; font-size: 1.45rem; font-weight: 900; color: #000000; }
+        .card-sub { font-size: 0.8rem; font-weight: 600; color: #334155; margin-top: 0.3rem; }
+
+        .severe-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.2rem;
+            padding: 0.14rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            border: 1.5px solid #000000;
+            margin-top: 0.2rem;
+        }
+        .severe-low { background: #ffffff; color: #000000; }
+        .severe-mod { background: #ffd60a; color: #000000; }
+        .severe-high { background: #991b1b; color: #ffffff; }
+
+        .chart-heading { color: #002654; margin: 0 0 0.6rem; font-size: 1.15rem; }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 340px;
+            background: #ffffff;
+            border: 2.5px solid #000000;
+            border-radius: 12px;
+            padding: 0.9rem;
+            margin-bottom: 1.35rem;
+        }
+
+        .table-container {
+            max-height: 460px;
+            overflow: auto;
+            border: 2.5px solid #000000;
+            border-radius: 10px;
+            background: #ffffff;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 780px; }
+        thead th {
+            position: sticky;
+            top: 0;
+            background: #002654;
+            color: #ffffff;
+            text-align: left;
+            padding: 0.7rem 0.65rem;
+            border-bottom: 2px solid #000000;
+            font-weight: 800;
+        }
+        tbody td { padding: 0.58rem 0.65rem; border-bottom: 1px solid #cbd5e1; font-weight: 600; }
+        tbody tr:hover { background: #fef9c3; }
+        .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.82);
+            z-index: 1000;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .loading-overlay.active { display: flex; }
+        .loading-spinner {
+            width: 44px;
+            height: 44px;
+            border: 4px solid #cbd5e1;
+            border-top-color: #002654;
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @media (max-width: 900px) { .daily-grid { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 640px) { .daily-grid { grid-template-columns: repeat(2, 1fr); } }
+    </style>
+</head>
+<body>
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <div style="font-weight:700; color:#002654;">Fetching 5-day ensemble forecast...</div>
+    </div>
+
+    <div class="top-bar">
+        <span>Signed in as <strong>{{ username }}</strong></span>
+        <div>
+            <a href="{{ url_for('index') }}">Hub</a>
+            <a href="{{ url_for('reset_password') }}">Reset Password</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+    </div>
+
+    <header class="subpage-header">
+        <h1 id="pageTitle">5-Day Forecast — Monroe, NC</h1>
+        <div class="subpage-actions">
+            <button type="button" class="btn-refresh" onclick="loadFiveDayForecast()">↻ Refresh</button>
+            <a id="backToHubLink" class="btn-back" href="{{ url_for('index') }}">← Back to Hub</a>
+        </div>
+    </header>
+
+    <section class="panel-box">
+        <div class="section-head">
+            <h2>5-Day Daily Forecast</h2>
+            <span class="section-window" id="fiveDayWindow">--</span>
+        </div>
+        <div class="daily-grid" id="fiveDayStrip">
+            <div class="strip-tile">Loading...</div>
+        </div>
+    </section>
+
+    <div class="section-head">
+        <h2>5-Day Forecast Summary</h2>
+        <span class="section-window" id="summaryWindow">--</span>
+    </div>
+    <div class="cards">
+        <div class="card"><h3>Max Temp (Mean)</h3><p id="maxTemp">--</p></div>
+        <div class="card"><h3>Min Temp (Mean)</h3><p id="minTemp">--</p></div>
+        <div class="card">
+            <h3>Total Precip</h3>
+            <p id="totalPrecip">--</p>
+            <div class="card-sub" id="summaryPrecipPct">Peak Chance: --</div>
+        </div>
+        <div class="card"><h3>Peak Wind</h3><p id="peakWind">--</p></div>
+        <div class="card">
+            <h3>Severe Weather</h3>
+            <p id="severeRiskPct">--</p>
+            <span class="severe-pill severe-low" id="severeRiskBadge">--</span>
+        </div>
+        <div class="card"><h3>Avg Humidity</h3><p id="avgRh">--</p></div>
+        <div class="card"><h3>Avg Pressure</h3><p id="avgPressure">--</p></div>
+    </div>
+
+    <h2 class="chart-heading">Temperature Forecast (5 Days)</h2>
+    <div class="chart-container">
+        <canvas id="tempChart"></canvas>
+    </div>
+
+    <h2 class="chart-heading">Precipitation &amp; Wind Forecast (5 Days)</h2>
+    <div class="chart-container">
+        <canvas id="precipWindChart"></canvas>
+    </div>
+
+    <h2 class="chart-heading">Hourly Forecast Data</h2>
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th id="timeHeader">Forecast Time</th>
+                    <th class="num">Mean (°F)</th>
+                    <th class="num">10th Pct (°F)</th>
+                    <th class="num">90th Pct (°F)</th>
+                    <th class="num">Precip (in)</th>
+                    <th class="num">Precip 90th</th>
+                    <th class="num">Wind (mph)</th>
+                    <th class="num">Wind 90th</th>
+                    <th class="num">RH (%)</th>
+                    <th class="num">Press (mb)</th>
+                </tr>
+            </thead>
+            <tbody id="weatherTableBody">
+                <tr><td colspan="10">Loading forecast...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const savedLoc = (() => {
+            try { return JSON.parse(localStorage.getItem("stratus_active_location") || "null"); }
+            catch { return null; }
+        })();
+        const currentCityName = {{ initial_city|tojson }} || savedLoc?.city || "Monroe, NC";
+        const currentLat = parseFloat({{ initial_lat|tojson }} || savedLoc?.lat || 34.9854);
+        const currentLon = parseFloat({{ initial_lon|tojson }} || savedLoc?.lon || -80.5495);
+
+        document.getElementById("pageTitle").textContent = `5-Day Forecast — ${currentCityName}`;
+        document.getElementById("backToHubLink").href =
+            `/?${new URLSearchParams({ city: currentCityName, lat: currentLat, lon: currentLon }).toString()}`;
+
+        let tempChartInstance = null;
+        let precipWindChartInstance = null;
+
+        const boltSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`;
+        const dropSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#003399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`;
+
+        function getSevereMeta(pct) {
+            const val = pct ?? 0;
+            if (val >= 50) return { label: "High", cls: "severe-high" };
+            if (val >= 20) return { label: "Moderate", cls: "severe-mod" };
+            return { label: "Low", cls: "severe-low" };
+        }
+
+        function getWeatherSvg(slot) {
+            if ((slot.severe_prob_pct || 0) >= 50) {
+                return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/></svg>`;
+            }
+            if ((slot.precip_prob_pct || 0) >= 50) {
+                return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/><line x1="8" y1="19" x2="8" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="16" y1="19" x2="16" y2="21"/></svg>`;
+            }
+            if ((slot.precip_prob_pct || 0) >= 20) {
+                return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><line x1="12" y1="14" x2="12" y2="17"/></svg>`;
+            }
+            if ((slot.wind_speed_mph || 0) >= 20) {
+                return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>`;
+            }
+            return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>`;
+        }
+
+        function getWindArrowSvg(deg) {
+            return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${deg || 0}deg);"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>`;
+        }
+
+        async function loadFiveDayForecast() {
+            const overlay = document.getElementById("loadingOverlay");
+            if (overlay) overlay.classList.add("active");
+
+            try {
+                const res = await fetch(`/api/weather-stats?lat=${currentLat}&lon=${currentLon}`);
+                const payload = await res.json();
+                if (!res.ok) { alert(`Error: ${payload.error || "Failed to load forecast"}`); return; }
+
+                const { summary, series } = payload;
+                const cityTz = payload.timezone || "America/New_York";
+
+                // 1. Summary Cards
+                document.getElementById("maxTemp").textContent = `${summary.max_temp_f} °F`;
+                document.getElementById("minTemp").textContent = `${summary.min_temp_f} °F`;
+                document.getElementById("totalPrecip").textContent = `${summary.total_precip_in} in`;
+                document.getElementById("summaryPrecipPct").textContent = `Peak Chance: ${summary.max_precip_prob_pct ?? 0}%`;
+                document.getElementById("peakWind").textContent = `${summary.peak_wind_mph} mph`;
+                document.getElementById("avgRh").textContent = summary.avg_rh_pct != null ? `${summary.avg_rh_pct}%` : "--";
+                document.getElementById("avgPressure").textContent = summary.avg_pressure_mb != null ? `${Number(summary.avg_pressure_mb).toFixed(1)} mb` : "--";
+
+                const sevSummaryPct = summary.severe_weather_pct ?? 0;
+                const sevSummary = getSevereMeta(sevSummaryPct);
+                document.getElementById("severeRiskPct").textContent = `${sevSummaryPct}%`;
+                const sevBadge = document.getElementById("severeRiskBadge");
+                sevBadge.className = `severe-pill ${sevSummary.cls}`;
+                sevBadge.textContent = `${sevSummary.label} Risk`;
+
+                if (series.length) {
+                    const summaryDateFmt = new Intl.DateTimeFormat("en-US", { timeZone: cityTz, month: "short", day: "numeric" });
+                    document.getElementById("summaryWindow").textContent =
+                        `${summaryDateFmt.format(new Date(series[0].forecast_time))} – ${summaryDateFmt.format(new Date(series[series.length - 1].forecast_time))} (${series.length} hrs)`;
+                }
+
+                // 2. 5-Day Daily Strip
+                const dayKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: cityTz, year: "numeric", month: "2-digit", day: "2-digit" });
+                const dayLabelFmt = new Intl.DateTimeFormat("en-US", { timeZone: cityTz, weekday: "short", month: "short", day: "numeric" });
+                const daysMap = new Map();
+
+                series.forEach(slot => {
+                    const dt = new Date(slot.forecast_time);
+                    const key = dayKeyFmt.format(dt);
+                    if (!daysMap.has(key)) daysMap.set(key, { label: dayLabelFmt.format(dt), slots: [] });
+                    daysMap.get(key).slots.push(slot);
+                });
+
+                const dailySummaries = Array.from(daysMap.values()).slice(0, 5).map(day => {
+                    const slots = day.slots;
+                    const highMean = Math.max(...slots.map(s => s.temp_mean_f));
+                    const lowMean = Math.min(...slots.map(s => s.temp_mean_f));
+                    const lowP10 = Math.min(...slots.map(s => s.temp_p10_f));
+                    const highP90 = Math.max(...slots.map(s => s.temp_p90_f));
+                    const avgTemp = slots.reduce((sum, s) => sum + s.temp_mean_f, 0) / slots.length;
+                    const maxPrecipProb = Math.max(...slots.map(s => s.precip_prob_pct || 0));
+                    const maxSevereProb = Math.max(...slots.map(s => s.severe_prob_pct || 0));
+                    const totalPrecip = slots.reduce((sum, s) => sum + (s.precip_1hr_in || 0), 0);
+                    const rhSlots = slots.map(s => s.rh_pct).filter(v => v != null);
+                    const pressSlots = slots.map(s => s.pressure_mb).filter(v => v != null);
+                    const avgRh = rhSlots.length ? Math.round(rhSlots.reduce((a, b) => a + b, 0) / rhSlots.length) : null;
+                    const avgPressure = pressSlots.length ? pressSlots.reduce((a, b) => a + b, 0) / pressSlots.length : null;
+                    const peakWindSlot = slots.reduce((max, s) => (s.wind_speed_mph > max.wind_speed_mph ? s : max), slots[0]);
+
+                    return {
+                        label: day.label, highMean, lowMean, lowP10, highP90, maxPrecipProb, maxSevereProb,
+                        totalPrecip, avgRh, avgPressure,
+                        peakWindMph: peakWindSlot.wind_speed_mph,
+                        windDirDeg: peakWindSlot.wind_dir_deg,
+                        windDirCardinal: peakWindSlot.wind_dir_cardinal,
+                        iconSlot: { precip_prob_pct: maxPrecipProb, severe_prob_pct: maxSevereProb, temp_mean_f: avgTemp, wind_speed_mph: peakWindSlot.wind_speed_mph }
+                    };
+                });
+
+                const fiveDayEl = document.getElementById("fiveDayStrip");
+                if (dailySummaries.length) {
+                    document.getElementById("fiveDayWindow").textContent =
+                        `${dailySummaries[0].label} – ${dailySummaries[dailySummaries.length - 1].label}`;
+                    fiveDayEl.innerHTML = dailySummaries.map(d => {
+                        const sev = getSevereMeta(d.maxSevereProb);
+                        return `
+                            <div class="strip-tile">
+                                <div class="strip-time">${d.label}</div>
+                                <div class="strip-icon">${getWeatherSvg(d.iconSlot)}</div>
+                                <div class="strip-temp">${d.highMean.toFixed(0)}° / ${d.lowMean.toFixed(0)}°F</div>
+                                <div class="strip-range">
+                                    <span style="color:#003399;">▼</span>${d.lowP10.toFixed(0)}°
+                                    <span style="color:#991b1b;">▲</span>${d.highP90.toFixed(0)}°
+                                </div>
+                                <div class="strip-meta">${dropSvg} ${d.maxPrecipProb}% (${d.totalPrecip.toFixed(2)}")</div>
+                                <div class="severe-pill ${sev.cls}">${boltSvg} Severe ${d.maxSevereProb}%</div>
+                                <div class="strip-meta">${getWindArrowSvg(d.windDirDeg)} ${d.peakWindMph.toFixed(0)} mph ${d.windDirCardinal || ""}</div>
+                                <div class="strip-meta">RH ${d.avgRh ?? "--"}% · ${d.avgPressure != null ? d.avgPressure.toFixed(0) : "--"} mb</div>
+                            </div>
+                        `;
+                    }).join("");
+                }
+
+                // 3. Charts
+                const tableTimeFmt = new Intl.DateTimeFormat("en-US", {
+                    timeZone: cityTz, month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true
+                });
+                const chartLabels = series.map(d => tableTimeFmt.format(new Date(d.forecast_time)));
+
+                if (tempChartInstance) tempChartInstance.destroy();
+                tempChartInstance = new Chart(document.getElementById("tempChart"), {
+                    type: "line",
+                    data: {
+                        labels: chartLabels,
+                        datasets: [
+                            { label: "90th Percentile (°F)", data: series.map(d => d.temp_p90_f), borderColor: "rgba(153, 27, 27, 0.55)", borderDash: [4, 4], fill: false, pointRadius: 0 },
+                            { label: "Mean Temp (°F)", data: series.map(d => d.temp_mean_f), borderColor: "#003399", borderWidth: 2.5, fill: false, pointRadius: 0 },
+                            { label: "10th Percentile (°F)", data: series.map(d => d.temp_p10_f), borderColor: "rgba(11, 83, 40, 0.55)", borderDash: [4, 4], fill: "-2", backgroundColor: "rgba(0, 51, 153, 0.1)", pointRadius: 0 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: "index", intersect: false },
+                        scales: {
+                            x: { ticks: { maxTicksLimit: 10, maxRotation: 35 } },
+                            y: { title: { display: true, text: "Temperature (°F)" } }
+                        }
+                    }
+                });
+
+                if (precipWindChartInstance) precipWindChartInstance.destroy();
+                precipWindChartInstance = new Chart(document.getElementById("precipWindChart"), {
+                    data: {
+                        labels: chartLabels,
+                        datasets: [
+                            { type: "bar", label: "Mean Precip (in/hr)", data: series.map(d => d.precip_1hr_in ?? 0), backgroundColor: "rgba(0, 51, 153, 0.72)", yAxisID: "yPrecip", order: 3 },
+                            { type: "line", label: "Precip 90th Pct (in/hr)", data: series.map(d => d.precip_p90_in ?? 0), borderColor: "#0284c7", borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, fill: false, yAxisID: "yPrecip", order: 2 },
+                            { type: "line", label: "Mean Wind (mph)", data: series.map(d => d.wind_speed_mph ?? 0), borderColor: "#0b5328", borderWidth: 2.2, pointRadius: 0, fill: false, yAxisID: "yWind", order: 1 },
+                            { type: "line", label: "Wind 90th Pct (mph)", data: series.map(d => d.wind_p90_mph ?? 0), borderColor: "#b45309", borderDash: [5, 4], borderWidth: 1.6, pointRadius: 0, fill: false, yAxisID: "yWind", order: 1 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: "index", intersect: false },
+                        scales: {
+                            x: { ticks: { maxTicksLimit: 10, maxRotation: 35 } },
+                            yPrecip: { type: "linear", position: "left", beginAtZero: true, title: { display: true, text: "Precip (in/hr)" } },
+                            yWind: { type: "linear", position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: "Wind Speed (mph)" } }
+                        }
+                    }
+                });
+
+                // 4. Hourly Forecast Table
+                document.getElementById("timeHeader").textContent = `Forecast Time (${cityTz})`;
+                document.getElementById("weatherTableBody").innerHTML = series.map(d => `
+                    <tr>
+                        <td>${tableTimeFmt.format(new Date(d.forecast_time))}</td>
+                        <td class="num">${d.temp_mean_f.toFixed(1)}</td>
+                        <td class="num">${d.temp_p10_f.toFixed(1)}</td>
+                        <td class="num">${d.temp_p90_f.toFixed(1)}</td>
+                        <td class="num">${(d.precip_1hr_in ?? 0).toFixed(3)}</td>
+                        <td class="num">${(d.precip_p90_in ?? 0).toFixed(3)}</td>
+                        <td class="num">${d.wind_speed_mph.toFixed(1)}</td>
+                        <td class="num">${d.wind_p90_mph != null ? d.wind_p90_mph.toFixed(1) : "--"}</td>
+                        <td class="num">${d.rh_pct != null ? d.rh_pct : "--"}</td>
+                        <td class="num">${d.pressure_mb != null ? d.pressure_mb.toFixed(1) : "--"}</td>
+                    </tr>
+                `).join("");
+            } catch (err) {
+                alert(`Request failed: ${err.message}`);
+            } finally {
+                if (overlay) overlay.classList.remove("active");
+            }
+        }
+
+        loadFiveDayForecast();
+    </script>
+</body>
+</html>

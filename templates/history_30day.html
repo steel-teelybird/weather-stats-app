@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>30-Day Historical Summary — Stratus Weather</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='high-contrast.css') }}">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            max-width: 1020px;
+            margin: 1.25rem auto 2.5rem;
+            padding: 0 1rem;
+            color: #0f172a;
+            background: #f8fafc;
+        }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.9rem;
+            font-size: 0.9rem;
+        }
+        .top-bar a { margin-left: 1rem; color: #003399; text-decoration: none; font-weight: 700; }
+        .top-bar a:hover { text-decoration: underline; }
+
+        .subpage-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            background: #002654;
+            color: #ffffff;
+            border: 2.5px solid #000000;
+            border-radius: 12px;
+            padding: 0.9rem 1.15rem;
+            margin-bottom: 1rem;
+        }
+        .subpage-header h1 { margin: 0; font-size: 1.28rem; font-weight: 900; color: #ffffff; }
+        .subpage-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .btn-back, .btn-refresh {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.45rem 0.9rem;
+            border-radius: 8px;
+            border: 2px solid #ffffff;
+            font-size: 0.9rem;
+            font-weight: 800;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .btn-back { background: #ffffff; color: #002654; }
+        .btn-back:hover { background: #fef9c3; color: #000000; }
+        .btn-refresh { background: #0b5328; color: #ffffff; }
+        .btn-refresh:hover { background: #073b1c; }
+
+        .hist-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem;
+            background: #ffffff;
+            border: 2.5px solid #000000;
+            border-radius: 10px;
+            padding: 0.75rem 0.95rem;
+            margin-bottom: 1rem;
+        }
+        .hist-city-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+        .favorites-label { font-size: 0.85rem; font-weight: 800; color: #002654; }
+        .fav-chip {
+            padding: 0.32rem 0.72rem;
+            border-radius: 999px;
+            border: 2px solid #000000;
+            background: #ffffff;
+            color: #000000;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .fav-chip.active { background: #002654; color: #ffffff; }
+
+        .hist-station-meta {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #0f172a;
+            background: #ffffff;
+            border: 2px solid #002654;
+            border-radius: 10px;
+            padding: 0.65rem 0.9rem;
+            margin: 0 0 1.1rem;
+        }
+        .section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .section-head h2 { margin: 0; font-size: 1.15rem; color: #002654; }
+        .section-window { font-size: 0.9rem; font-weight: 700; color: #334155; }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1.35rem;
+        }
+        .card {
+            background: #ffffff;
+            border: 2.5px solid #000000;
+            border-radius: 10px;
+            padding: 0.85rem 0.75rem;
+            text-align: center;
+        }
+        .card h3 { margin: 0 0 0.35rem; font-size: 0.86rem; font-weight: 800; color: #002654; }
+        .card p { margin: 0; font-size: 1.45rem; font-weight: 900; color: #000000; }
+        .card-sub { font-size: 0.8rem; font-weight: 600; color: #334155; margin-top: 0.3rem; }
+
+        .delta-badge {
+            display: inline-block;
+            margin-top: 0.35rem;
+            padding: 0.16rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 800;
+            border: 1.5px solid #000000;
+        }
+        .delta-warm { background: #fee2e2; color: #991b1b; }
+        .delta-cool { background: #dbeafe; color: #003399; }
+        .delta-neutral { background: #f1f5f9; color: #0f172a; }
+        .diff-pos { color: #991b1b; font-weight: 800; }
+        .diff-neg { color: #003399; font-weight: 800; }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 340px;
+            background: #ffffff;
+            border: 2.5px solid #000000;
+            border-radius: 12px;
+            padding: 0.9rem;
+            margin-bottom: 1.35rem;
+        }
+
+        .table-container {
+            max-height: 460px;
+            overflow: auto;
+            border: 2.5px solid #000000;
+            border-radius: 10px;
+            background: #ffffff;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 0.88rem; min-width: 880px; }
+        thead th {
+            position: sticky;
+            top: 0;
+            background: #002654;
+            color: #ffffff;
+            text-align: left;
+            padding: 0.68rem 0.6rem;
+            border-bottom: 2px solid #000000;
+            font-weight: 800;
+        }
+        tbody td { padding: 0.55rem 0.6rem; border-bottom: 1px solid #cbd5e1; font-weight: 600; }
+        tbody tr:hover { background: #fef9c3; }
+        .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.82);
+            z-index: 1000;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .loading-overlay.active { display: flex; }
+        .loading-spinner {
+            width: 44px;
+            height: 44px;
+            border: 4px solid #cbd5e1;
+            border-top-color: #002654;
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <div id="loadingText" style="font-weight:700; color:#002654;">Fetching 30-day NOAA GSOD history...</div>
+    </div>
+
+    <div class="top-bar">
+        <span>Signed in as <strong>{{ username }}</strong></span>
+        <div>
+            <a href="{{ url_for('index') }}">Hub</a>
+            <a href="{{ url_for('reset_password') }}">Reset Password</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+    </div>
+
+    <header class="subpage-header">
+        <h1 id="pageTitle">30-Day Historical Summary — Monroe, NC</h1>
+        <div class="subpage-actions">
+            <button type="button" class="btn-refresh" onclick="loadHistoricalStats(histLat, histLon, histCityName)">↻ Refresh</button>
+            <a id="backToHubLink" class="btn-back" href="{{ url_for('index') }}">← Back to Hub</a>
+        </div>
+    </header>
+
+    <div class="hist-controls">
+        <div class="hist-city-pills" id="histFavPills">
+            <span class="favorites-label">Cities:</span>
+            <span>Loading favorites...</span>
+        </div>
+    </div>
+
+    <p class="hist-station-meta" id="histStationMeta">
+        Loading NOAA GSOD 30-day observations and 10-year normals...
+    </p>
+
+    <div class="section-head">
+        <h2>30-Day Actual vs. Expected Comparison</h2>
+        <span class="section-window" id="histWindow">--</span>
+    </div>
+
+    <div class="cards">
+        <div class="card">
+            <h3>Avg Temp (Act vs. Exp)</h3>
+            <p id="histAvgTemp">--</p>
+            <div class="card-sub" id="histExpTemp">Expected: --</div>
+            <span class="delta-badge delta-neutral" id="histTempDelta">--</span>
+        </div>
+        <div class="card">
+            <h3>Total Precip (Act vs. Exp)</h3>
+            <p id="histTotalPrecip">--</p>
+            <div class="card-sub" id="histExpPrecip">Expected: --</div>
+            <span class="delta-badge delta-neutral" id="histPrecipDelta">--</span>
+        </div>
+        <div class="card">
+            <h3>Avg Wind (Act vs. Exp)</h3>
+            <p id="histAvgWind">--</p>
+            <div class="card-sub" id="histExpWind">Expected: --</div>
+            <span class="delta-badge delta-neutral" id="histWindDelta">--</span>
+        </div>
+        <div class="card">
+            <h3>Avg Humidity (Act vs. Exp)</h3>
+            <p id="histAvgRh">--</p>
+            <div class="card-sub" id="histExpRh">Expected: --</div>
+            <span class="delta-badge delta-neutral" id="histRhDelta">--</span>
+        </div>
+        <div class="card">
+            <h3>Avg Pressure (Act vs. Exp)</h3>
+            <p id="histAvgPress">--</p>
+            <div class="card-sub" id="histExpPress">Expected: --</div>
+            <span class="delta-badge delta-neutral" id="histPressDelta">--</span>
+        </div>
+        <div class="card">
+            <h3>NOAA Station</h3>
+            <p id="histStationDays" style="font-size:1.25rem;">--</p>
+            <div class="card-sub" id="histStationDist">Distance: --</div>
+            <span class="delta-badge delta-neutral">10-Yr Baseline</span>
+        </div>
+    </div>
+
+    <h2 style="color:#002654; margin:0 0 0.6rem;">Temperature: Actual vs. Expected (Past 30 Days)</h2>
+    <div class="chart-container">
+        <canvas id="histTempChart"></canvas>
+    </div>
+
+    <h2 style="color:#002654; margin:0 0 0.6rem;">Precipitation &amp; Wind: Actual vs. Expected (Past 30 Days)</h2>
+    <div class="chart-container">
+        <canvas id="histPrecipWindChart"></canvas>
+    </div>
+
+    <h2 style="color:#002654; margin:0 0 0.6rem;">Daily Historical Comparison Table</h2>
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th class="num">Actual Temp (°F)</th>
+                    <th class="num">High / Low (°F)</th>
+                    <th class="num">Expected Temp (°F)</th>
+                    <th class="num">Temp Δ</th>
+                    <th class="num">Actual Precip (in)</th>
+                    <th class="num">Exp Precip (in)</th>
+                    <th class="num">Actual Wind (mph)</th>
+                    <th class="num">Exp Wind (mph)</th>
+                    <th class="num">Actual RH (%)</th>
+                    <th class="num">Exp RH (%)</th>
+                    <th class="num">Actual Press (mb)</th>
+                    <th class="num">Exp Press (mb)</th>
+                </tr>
+            </thead>
+            <tbody id="histTableBody">
+                <tr><td colspan="13">Loading historical data...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const savedLoc = (() => {
+            try { return JSON.parse(localStorage.getItem("stratus_active_location") || "null"); }
+            catch { return null; }
+        })();
+        let histCityName = {{ initial_city|tojson }} || savedLoc?.city || "Monroe, NC";
+        let histLat = parseFloat({{ initial_lat|tojson }} || savedLoc?.lat || 34.9854);
+        let histLon = parseFloat({{ initial_lon|tojson }} || savedLoc?.lon || -80.5495);
+
+        let favorites = [];
+        let histTempChartInstance = null;
+        let histPrecipWindChartInstance = null;
+
+        function updateHeaderAndBackLink() {
+            document.getElementById("pageTitle").textContent = `30-Day Historical Summary — ${histCityName}`;
+            document.getElementById("backToHubLink").href =
+                `/?${new URLSearchParams({ city: histCityName, lat: histLat, lon: histLon }).toString()}`;
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function renderHistoricalFavorites() {
+            const container = document.getElementById("histFavPills");
+            if (!container) return;
+
+            const list = [...favorites];
+            const hasCurrent = list.some(f => Math.abs(f.lat - histLat) < 0.01 && Math.abs(f.lon - histLon) < 0.01);
+            if (!hasCurrent) {
+                list.unshift({ name: histCityName, lat: histLat, lon: histLon });
+            }
+
+            container.innerHTML = `<span class="favorites-label">Cities:</span>` + list.map((c, idx) => {
+                const isActive = Math.abs(c.lat - histLat) < 0.01 && Math.abs(c.lon - histLon) < 0.01;
+                return `<button type="button" class="fav-chip ${isActive ? "active" : ""}" onclick="selectHistCity(${idx})">${escapeHtml(c.name)}</button>`;
+            }).join("");
+
+            window._histCityChoices = list;
+        }
+
+        function selectHistCity(idx) {
+            const c = (window._histCityChoices || [])[idx];
+            if (!c) return;
+            histLat = c.lat;
+            histLon = c.lon;
+            histCityName = c.name;
+            updateHeaderAndBackLink();
+            renderHistoricalFavorites();
+            loadHistoricalStats(histLat, histLon, histCityName);
+        }
+
+        function formatDelta(val, unit, posLabel, negLabel) {
+            if (val === null || val === undefined) return { text: "N/A", cls: "delta-neutral" };
+            if (val > 0) return { text: `+${val} ${unit} (${posLabel})`, cls: "delta-warm" };
+            if (val < 0) return { text: `${val} ${unit} (${negLabel})`, cls: "delta-cool" };
+            return { text: `0 ${unit} (On normal)`, cls: "delta-neutral" };
+        }
+
+        async function loadHistoricalStats(lat, lon, cityName) {
+            const overlay = document.getElementById("loadingOverlay");
+            const loadingText = document.getElementById("loadingText");
+            if (loadingText) loadingText.textContent = `Fetching 30-day NOAA GSOD history for ${cityName}...`;
+            if (overlay) overlay.classList.add("active");
+
+            try {
+                const res = await fetch(`/api/historical-weather?lat=${lat}&lon=${lon}`);
+                const payload = await res.json();
+                if (!res.ok) { alert(`Historical Error: ${payload.error || "Unknown error"}`); return; }
+
+                const { station, comparison, series } = payload;
+                const stationLoc = [station.state, station.country].filter(Boolean).join(", ");
+                document.getElementById("histStationMeta").textContent =
+                    `Showing ${cityName} via NOAA station ${station.name}${stationLoc ? ` (${stationLoc})` : ""} — ${station.distance_miles} mi away.`;
+                document.getElementById("histWindow").textContent =
+                    series.length ? `${series[0].obs_date} – ${series[series.length - 1].obs_date} (${station.days_count} days)` : "--";
+
+                document.getElementById("histAvgTemp").textContent =
+                    comparison.actual_avg_temp_f != null ? `${comparison.actual_avg_temp_f} °F` : "--";
+                document.getElementById("histExpTemp").textContent = `Expected: ${comparison.expected_avg_temp_f ?? "--"} °F`;
+                const tDelta = formatDelta(comparison.temp_diff_f, "°F", "warmer", "cooler");
+                const tBadge = document.getElementById("histTempDelta");
+                tBadge.textContent = tDelta.text;
+                tBadge.className = `delta-badge ${tDelta.cls}`;
+
+                document.getElementById("histTotalPrecip").textContent = `${comparison.actual_total_precip_in ?? "--"} in`;
+                document.getElementById("histExpPrecip").textContent = `Expected: ${comparison.expected_total_precip_in ?? "--"} in`;
+                const pDelta = formatDelta(comparison.precip_diff_in, "in", "wetter", "drier");
+                const pBadge = document.getElementById("histPrecipDelta");
+                pBadge.textContent = pDelta.text;
+                pBadge.className = `delta-badge ${pDelta.cls}`;
+
+                document.getElementById("histAvgWind").textContent =
+                    comparison.actual_avg_wind_mph != null ? `${comparison.actual_avg_wind_mph} mph` : "--";
+                document.getElementById("histExpWind").textContent = `Expected: ${comparison.expected_avg_wind_mph ?? "--"} mph`;
+                const wDelta = formatDelta(comparison.wind_diff_mph, "mph", "windier", "calmer");
+                const wBadge = document.getElementById("histWindDelta");
+                wBadge.textContent = wDelta.text;
+                wBadge.className = `delta-badge ${wDelta.cls}`;
+
+                document.getElementById("histAvgRh").textContent =
+                    comparison.actual_avg_rh_pct != null ? `${comparison.actual_avg_rh_pct}%` : "--";
+                document.getElementById("histExpRh").textContent =
+                    comparison.expected_avg_rh_pct != null ? `Expected: ${comparison.expected_avg_rh_pct}%` : "Expected: --";
+                document.getElementById("histRhDelta").textContent =
+                    comparison.rh_diff_pct != null ? `${comparison.rh_diff_pct > 0 ? "+" : ""}${comparison.rh_diff_pct}% vs. Normal` : "--";
+
+                document.getElementById("histAvgPress").textContent =
+                    comparison.actual_avg_pressure_mb != null ? `${Number(comparison.actual_avg_pressure_mb).toFixed(1)} mb` : "--";
+                document.getElementById("histExpPress").textContent =
+                    comparison.expected_avg_pressure_mb != null ? `Expected: ${Number(comparison.expected_avg_pressure_mb).toFixed(1)} mb` : "Expected: --";
+                document.getElementById("histPressDelta").textContent =
+                    comparison.pressure_diff_mb != null ? `${comparison.pressure_diff_mb > 0 ? "+" : ""}${Number(comparison.pressure_diff_mb).toFixed(1)} mb vs. Normal` : "--";
+
+                document.getElementById("histStationDays").textContent = `${station.days_count} Days`;
+                document.getElementById("histStationDist").textContent = `${station.distance_miles} mi from city`;
+
+                const labels = series.map(d => d.obs_date.slice(5));
+
+                if (histTempChartInstance) histTempChartInstance.destroy();
+                histTempChartInstance = new Chart(document.getElementById("histTempChart"), {
+                    type: "line",
+                    data: {
+                        labels,
+                        datasets: [
+                            { label: "Actual High (°F)", data: series.map(d => d.actual_max_f), borderColor: "rgba(153, 27, 27, 0.35)", borderWidth: 1, fill: false, pointRadius: 0 },
+                            { label: "Actual Low (°F)", data: series.map(d => d.actual_min_f), borderColor: "rgba(0, 51, 153, 0.35)", borderWidth: 1, fill: "-1", backgroundColor: "rgba(0, 51, 153, 0.1)", pointRadius: 0 },
+                            { label: "Actual Mean (°F)", data: series.map(d => d.actual_temp_f), borderColor: "#003399", borderWidth: 2.5, fill: false, pointRadius: 2 },
+                            { label: "Expected 10-Yr Normal (°F)", data: series.map(d => d.expected_temp_f), borderColor: "#b45309", borderWidth: 2, borderDash: [6, 4], fill: false, pointRadius: 0 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: "index", intersect: false },
+                        scales: { y: { title: { display: true, text: "Temperature (°F)" } } }
+                    }
+                });
+
+                if (histPrecipWindChartInstance) histPrecipWindChartInstance.destroy();
+                histPrecipWindChartInstance = new Chart(document.getElementById("histPrecipWindChart"), {
+                    data: {
+                        labels,
+                        datasets: [
+                            { type: "bar", label: "Actual Precip (in)", data: series.map(d => d.actual_precip_in), backgroundColor: "rgba(0, 51, 153, 0.6)", yAxisID: "yPrecip", order: 3 },
+                            { type: "line", label: "Expected Precip (in)", data: series.map(d => d.expected_precip_in), borderColor: "#0284c7", borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, yAxisID: "yPrecip", order: 2 },
+                            { type: "line", label: "Actual Wind (mph)", data: series.map(d => d.actual_wind_mph), borderColor: "#0b5328", borderWidth: 2, pointRadius: 2, yAxisID: "yWind", order: 1 },
+                            { type: "line", label: "Expected Wind (mph)", data: series.map(d => d.expected_wind_mph), borderColor: "#64748b", borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, yAxisID: "yWind", order: 1 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: "index", intersect: false },
+                        scales: {
+                            yPrecip: { type: "linear", position: "left", beginAtZero: true, title: { display: true, text: "Precipitation (in)" } },
+                            yWind: { type: "linear", position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: "Wind Speed (mph)" } }
+                        }
+                    }
+                });
+
+                document.getElementById("histTableBody").innerHTML = [...series].reverse().map(d => {
+                    const diff = (d.actual_temp_f != null && d.expected_temp_f != null)
+                        ? +(d.actual_temp_f - d.expected_temp_f).toFixed(1)
+                        : null;
+                    const diffClass = diff > 0 ? "diff-pos" : (diff < 0 ? "diff-neg" : "");
+                    const diffStr = diff === null ? "--" : (diff > 0 ? `+${diff.toFixed(1)}°` : `${diff.toFixed(1)}°`);
+
+                    return `
+                        <tr>
+                            <td>${d.obs_date}</td>
+                            <td class="num">${d.actual_temp_f != null ? d.actual_temp_f.toFixed(1) : "--"}</td>
+                            <td class="num">${d.actual_max_f != null ? d.actual_max_f.toFixed(0) : "--"}° / ${d.actual_min_f != null ? d.actual_min_f.toFixed(0) : "--"}°</td>
+                            <td class="num">${d.expected_temp_f != null ? d.expected_temp_f.toFixed(1) : "--"}</td>
+                            <td class="num ${diffClass}">${diffStr}</td>
+                            <td class="num">${d.actual_precip_in != null ? d.actual_precip_in.toFixed(2) : "--"}</td>
+                            <td class="num">${d.expected_precip_in != null ? d.expected_precip_in.toFixed(2) : "--"}</td>
+                            <td class="num">${d.actual_wind_mph != null ? d.actual_wind_mph.toFixed(1) : "--"}</td>
+                            <td class="num">${d.expected_wind_mph != null ? d.expected_wind_mph.toFixed(1) : "--"}</td>
+                            <td class="num">${d.actual_rh_pct != null ? d.actual_rh_pct : "--"}</td>
+                            <td class="num">${d.expected_rh_pct != null ? d.expected_rh_pct : "--"}</td>
+                            <td class="num">${d.actual_pressure_mb != null ? d.actual_pressure_mb.toFixed(1) : "--"}</td>
+                            <td class="num">${d.expected_pressure_mb != null ? d.expected_pressure_mb.toFixed(1) : "--"}</td>
+                        </tr>
+                    `;
+                }).join("");
+            } catch (err) {
+                alert(`Historical request failed: ${err.message}`);
+            } finally {
+                if (overlay) overlay.classList.remove("active");
+            }
+        }
+
+        async function initPage() {
+            updateHeaderAndBackLink();
+            try {
+                const res = await fetch("/api/favorites");
+                if (res.ok) {
+                    const data = await res.json();
+                    favorites = data.favorites || [];
+                }
+            } catch {}
+            renderHistoricalFavorites();
+            loadHistoricalStats(histLat, histLon, histCityName);
+        }
+
+        initPage();
+    </script>
+</body>
+</html>

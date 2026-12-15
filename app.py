@@ -292,6 +292,41 @@ def index():
         user_role=user_data.get("role", "user") if user_data else "user",
     )
 
+def _active_location_context():
+    """Pass optional city/lat/lon query params cleanly to sub-pages."""
+    return {
+        "username": session.get("username"),
+        "role": session.get("role"),
+        "initial_city": request.args.get("city", ""),
+        "initial_lat": request.args.get("lat", ""),
+        "initial_lon": request.args.get("lon", ""),
+    }
+
+@app.route("/forecast/6-hour")
+@login_required
+def forecast_6hr_page():
+    return render_template("forecast_6hr.html", **_active_location_context())
+
+@app.route("/forecast/5-day")
+@login_required
+def forecast_5day_page():
+    return render_template("forecast_5day.html", **_active_location_context())
+
+@app.route("/history/30-day")
+@login_required
+def history_30day_page():
+    return render_template("history_30day.html", **_active_location_context())
+
+@app.route("/notebook")
+@login_required
+def notebook_page():
+    return render_template("notebook.html", **_active_location_context())
+
+@app.route("/observations")
+@login_required
+def observations_page():
+    return render_template("observations.html", **_active_location_context())
+
 @app.route("/admin", methods=["GET", "POST"])
 @login_required
 @admin_required
