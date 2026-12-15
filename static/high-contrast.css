@@ -1310,3 +1310,21 @@ tbody td {
     font-weight: 800 !important;
     letter-spacing: 0.02em !important;
 }
+
+/* ==========================================================================
+   ALIGN SEARCH BAR, TIP & FAVORITES FLUSH ON THE LEFT EDGE
+   ========================================================================== */
+.stratus-hub .hub-ai-box {
+    border: none !important;
+    border-radius: 8px !important;
+    padding: 0.35rem !important;
+    margin: 0 !important;
+}
+.stratus-hub .hub-ai-hint {
+    margin: 0.45rem 0 0 !important;
+    padding-left: 0 !important;
+}
+.stratus-hub .hub-fav-strip {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
