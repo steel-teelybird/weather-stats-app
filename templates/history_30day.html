@@ -192,6 +192,39 @@
             animation: spin 0.9s linear infinite;
         }
         @keyframes spin { to { transform: rotate(360deg); } }
+.table-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin: 1.25rem 0 0.6rem;
+        }
+        .table-header-row h2 {
+            margin: 0;
+        }
+        .btn-export {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.45rem 0.85rem;
+            font-size: 0.86rem;
+            font-weight: 600;
+            color: #1e3a8a;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .btn-export:hover:not(:disabled) {
+            background: #dbeafe;
+            border-color: #93c5fd;
+        }
+        .btn-export:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
     </style>
 </head>
 <body>
@@ -275,6 +308,13 @@
         <canvas id="histPrecipWindChart"></canvas>
     </div>
 
+    <div class="table-header-row">
+        <h2>Daily 30-Day Comparison</h2>
+        <button id="exportCsvBtn" class="btn-export" onclick="exportHistoricalCsv()" disabled>
+            ⬇ Export CSV
+        </button>
+    </div>
+
     <h2 style="color:#002654; margin:0 0 0.6rem;">Daily Historical Comparison Table</h2>
     <div class="table-container">
         <table>
@@ -301,7 +341,9 @@
         </table>
     </div>
 
-    <script>       
+    <script> 
+    
+        let lastHistPayload = null;
 
         const urlParams = new URLSearchParams(window.location.search);
         const savedLoc = (() => {
@@ -348,6 +390,10 @@
             if (overlay) overlay.classList.add("active");
 
             try {
+                lastHistPayload = null;
+                const exportBtn = document.getElementById("exportCsvBtn");
+                if (exportBtn) exportBtn.disabled = true;
+
                 const res = await fetch(`/api/historical-weather?lat=${lat}&lon=${lon}`);
                 const payload = await res.json();
                 if (!res.ok) { alert(`Historical Error: ${payload.error || "Unknown error"}`); return; }
@@ -468,11 +514,64 @@
                         </tr>
                     `;
                 }).join("");
+
+                lastHistPayload = payload;
+                if (exportBtn) exportBtn.disabled = !series || series.length === 0;
+
             } catch (err) {
                 alert(`Historical request failed: ${err.message}`);
             } finally {
                 if (overlay) overlay.classList.remove("active");
             }
+        }
+
+        function exportHistoricalCsv() {
+            const tbody = document.getElementById("histTableBody");
+            const table = tbody ? tbody.closest("table") : null;
+            if (!table || !lastHistPayload || !lastHistPayload.series?.length) return;
+
+            const escapeCsv = (val) => {
+                const str = String(val ?? "");
+                return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+            };
+
+            const cleanCell = (cell) => {
+                let text = cell.textContent.replace(/\s+/g, " ").trim();
+                if (text === "--" || text === "N/A") return "";
+                // Strip trailing degree symbol on single numbers (e.g., "+3.2°" -> "+3.2") for Excel math
+                if (/^[+-]?\d+(\.\d+)?°$/.test(text)) {
+                    text = text.slice(0, -1);
+                }
+                return text;
+            };
+
+            const headers = Array.from(table.querySelectorAll("thead th"))
+                .map(th => escapeCsv(th.textContent.replace(/\s+/g, " ").trim()));
+
+            const rows = Array.from(tbody.querySelectorAll("tr"))
+                .map(tr => Array.from(tr.querySelectorAll("td")).map(td => escapeCsv(cleanCell(td))).join(","));
+
+            // Prepend UTF-8 BOM so Excel renders "°F" cleanly
+            const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\r\n");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+
+            const series = lastHistPayload.series;
+            const citySlug = (histCityName || "weather")
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "_")
+                .replace(/^_|_$/g, "");
+            const startDate = series[0]?.obs_date || "start";
+            const endDate = series[series.length - 1]?.obs_date || "end";
+            const filename = `stratus_30day_${citySlug}_${startDate}_to_${endDate}.csv`;
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
         }
 
         function initPage() {
