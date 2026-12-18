@@ -574,7 +574,7 @@ def admin_delete_user_notebook(target_user, entry_id):
 def weather_stats():
     lat = float(request.args.get("lat", 34.9854))   # Default: Monroe, NC
     lon = float(request.args.get("lon", -80.5495))
-    hours = int(request.args.get("hours", 120))
+    hours = max(1, min(int(request.args.get("hours", 120)), 360))
 
     cutoff_time = (datetime.now(timezone.utc) - timedelta(days=1)).replace(
         hour=0, minute=0, second=0, microsecond=0

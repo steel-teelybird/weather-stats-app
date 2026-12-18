@@ -1367,3 +1367,94 @@ tbody td {
         height: 38px !important;
     }
 }
+
+/* ==========================================================================
+   5-DAY / 15-DAY FORECAST HORIZON TOGGLE & 15-DAY TILE GRID
+   ========================================================================== */
+
+.horizon-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0.75rem 0 1.15rem;
+}
+
+.horizon-toggle {
+    display: inline-flex;
+    border: 2.5px solid #000000;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+}
+
+.horizon-btn {
+    min-height: 46px;
+    padding: 0.55rem 1.15rem !important;
+    font-size: 0.98rem !important;
+    font-weight: 800 !important;
+    background: #ffffff !important;
+    color: #002654 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.horizon-btn + .horizon-btn {
+    border-left: 2.5px solid #000000 !important;
+}
+
+.horizon-btn:hover {
+    background: #fef9c3 !important;
+    color: #000000 !important;
+}
+
+.horizon-btn.active {
+    background: #0b5328 !important;
+    color: #ffffff !important;
+}
+
+.horizon-note {
+    display: none;
+    margin: 0 0 1rem;
+    padding: 0.65rem 0.9rem;
+    background: #fef9c3;
+    color: #000000;
+    border: 2px solid #000000;
+    border-radius: 8px;
+    font-size: 0.92rem;
+    font-weight: 700;
+}
+
+.horizon-note.visible {
+    display: block;
+}
+
+/* 5-column x 3-row layout when showing 15 daily tiles */
+.daily-grid.daily-grid-15 {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.7rem;
+}
+
+@media (max-width: 960px) {
+    .daily-grid.daily-grid-15 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .horizon-toggle {
+        width: 100%;
+    }
+    .horizon-btn {
+        flex: 1 1 50%;
+        padding: 0.55rem 0.5rem !important;
+        font-size: 0.92rem !important;
+    }
+    .daily-grid.daily-grid-15 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}

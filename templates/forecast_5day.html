@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,7 +8,10 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='high-contrast.css') }}">
     <style>
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             max-width: 1020px;
@@ -16,6 +20,7 @@
             color: #0f172a;
             background: #f8fafc;
         }
+
         .top-bar {
             display: flex;
             justify-content: space-between;
@@ -25,8 +30,17 @@
             margin-bottom: 0.9rem;
             font-size: 0.9rem;
         }
-        .top-bar a { margin-left: 1rem; color: #003399; text-decoration: none; font-weight: 700; }
-        .top-bar a:hover { text-decoration: underline; }
+
+        .top-bar a {
+            margin-left: 1rem;
+            color: #003399;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .top-bar a:hover {
+            text-decoration: underline;
+        }
 
         .subpage-header {
             display: flex;
@@ -41,9 +55,22 @@
             padding: 0.9rem 1.15rem;
             margin-bottom: 1.25rem;
         }
-        .subpage-header h1 { margin: 0; font-size: 1.28rem; font-weight: 900; color: #ffffff; }
-        .subpage-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-        .btn-back, .btn-refresh {
+
+        .subpage-header h1 {
+            margin: 0;
+            font-size: 1.28rem;
+            font-weight: 900;
+            color: #ffffff;
+        }
+
+        .subpage-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-back,
+        .btn-refresh {
             display: inline-flex;
             align-items: center;
             padding: 0.45rem 0.9rem;
@@ -54,10 +81,25 @@
             text-decoration: none;
             cursor: pointer;
         }
-        .btn-back { background: #ffffff; color: #002654; }
-        .btn-back:hover { background: #fef9c3; color: #000000; }
-        .btn-refresh { background: #0b5328; color: #ffffff; }
-        .btn-refresh:hover { background: #073b1c; }
+
+        .btn-back {
+            background: #ffffff;
+            color: #002654;
+        }
+
+        .btn-back:hover {
+            background: #fef9c3;
+            color: #000000;
+        }
+
+        .btn-refresh {
+            background: #0b5328;
+            color: #ffffff;
+        }
+
+        .btn-refresh:hover {
+            background: #073b1c;
+        }
 
         .panel-box {
             background: #ffffff;
@@ -66,6 +108,7 @@
             padding: 1.1rem 1.2rem;
             margin-bottom: 1.25rem;
         }
+
         .section-head {
             display: flex;
             justify-content: space-between;
@@ -74,14 +117,25 @@
             gap: 0.5rem;
             margin-bottom: 0.85rem;
         }
-        .section-head h2 { margin: 0; font-size: 1.15rem; color: #002654; }
-        .section-window { font-size: 0.9rem; font-weight: 700; color: #334155; }
+
+        .section-head h2 {
+            margin: 0;
+            font-size: 1.15rem;
+            color: #002654;
+        }
+
+        .section-window {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #334155;
+        }
 
         .daily-grid {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
             gap: 0.7rem;
         }
+
         .strip-tile {
             background: #f8fafc;
             border: 2px solid #000000;
@@ -93,10 +147,32 @@
             align-items: center;
             gap: 0.35rem;
         }
-        .strip-time { font-size: 0.9rem; font-weight: 800; color: #002654; }
-        .strip-icon { height: 32px; display: flex; align-items: center; justify-content: center; }
-        .strip-temp { font-size: 1.15rem; font-weight: 900; color: #000000; }
-        .strip-range { font-size: 0.8rem; font-weight: 700; color: #334155; }
+
+        .strip-time {
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: #002654;
+        }
+
+        .strip-icon {
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .strip-temp {
+            font-size: 1.15rem;
+            font-weight: 900;
+            color: #000000;
+        }
+
+        .strip-range {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #334155;
+        }
+
         .strip-meta {
             font-size: 0.8rem;
             font-weight: 600;
@@ -113,6 +189,7 @@
             gap: 0.75rem;
             margin-bottom: 1.25rem;
         }
+
         .card {
             background: #ffffff;
             border: 2.5px solid #000000;
@@ -120,9 +197,27 @@
             padding: 0.85rem 0.7rem;
             text-align: center;
         }
-        .card h3 { margin: 0 0 0.4rem; font-size: 0.86rem; font-weight: 800; color: #002654; }
-        .card p { margin: 0; font-size: 1.45rem; font-weight: 900; color: #000000; }
-        .card-sub { font-size: 0.8rem; font-weight: 600; color: #334155; margin-top: 0.3rem; }
+
+        .card h3 {
+            margin: 0 0 0.4rem;
+            font-size: 0.86rem;
+            font-weight: 800;
+            color: #002654;
+        }
+
+        .card p {
+            margin: 0;
+            font-size: 1.45rem;
+            font-weight: 900;
+            color: #000000;
+        }
+
+        .card-sub {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #334155;
+            margin-top: 0.3rem;
+        }
 
         .severe-pill {
             display: inline-flex;
@@ -135,11 +230,28 @@
             border: 1.5px solid #000000;
             margin-top: 0.2rem;
         }
-        .severe-low { background: #ffffff; color: #000000; }
-        .severe-mod { background: #ffd60a; color: #000000; }
-        .severe-high { background: #991b1b; color: #ffffff; }
 
-        .chart-heading { color: #002654; margin: 0 0 0.6rem; font-size: 1.15rem; }
+        .severe-low {
+            background: #ffffff;
+            color: #000000;
+        }
+
+        .severe-mod {
+            background: #ffd60a;
+            color: #000000;
+        }
+
+        .severe-high {
+            background: #991b1b;
+            color: #ffffff;
+        }
+
+        .chart-heading {
+            color: #002654;
+            margin: 0 0 0.6rem;
+            font-size: 1.15rem;
+        }
+
         .chart-container {
             position: relative;
             width: 100%;
@@ -158,7 +270,14 @@
             border-radius: 10px;
             background: #ffffff;
         }
-        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 780px; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            min-width: 780px;
+        }
+
         thead th {
             position: sticky;
             top: 0;
@@ -169,9 +288,21 @@
             border-bottom: 2px solid #000000;
             font-weight: 800;
         }
-        tbody td { padding: 0.58rem 0.65rem; border-bottom: 1px solid #cbd5e1; font-weight: 600; }
-        tbody tr:hover { background: #fef9c3; }
-        .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+        tbody td {
+            padding: 0.58rem 0.65rem;
+            border-bottom: 1px solid #cbd5e1;
+            font-weight: 600;
+        }
+
+        tbody tr:hover {
+            background: #fef9c3;
+        }
+
+        .num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
 
         .loading-overlay {
             display: none;
@@ -184,7 +315,11 @@
             align-items: center;
             gap: 0.75rem;
         }
-        .loading-overlay.active { display: flex; }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
         .loading-spinner {
             width: 44px;
             height: 44px;
@@ -193,12 +328,27 @@
             border-radius: 50%;
             animation: spin 0.9s linear infinite;
         }
-        @keyframes spin { to { transform: rotate(360deg); } }
 
-        @media (max-width: 900px) { .daily-grid { grid-template-columns: repeat(3, 1fr); } }
-        @media (max-width: 640px) { .daily-grid { grid-template-columns: repeat(2, 1fr); } }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 900px) {
+            .daily-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 640px) {
+            .daily-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
     </style>
 </head>
+
 <body>
     <div id="loadingOverlay" class="loading-overlay">
         <div class="loading-spinner"></div>
@@ -222,9 +372,28 @@
         </div>
     </header>
 
+    <div class="horizon-bar">
+        <div class="horizon-toggle" role="group" aria-label="Forecast horizon">
+            <button type="button" id="btnHorizon5" class="horizon-btn active" onclick="setForecastHorizon(5)"
+                aria-pressed="true">
+                5-Day (Hourly)
+            </button>
+            <button type="button" id="btnHorizon15" class="horizon-btn" onclick="setForecastHorizon(15)"
+                aria-pressed="false">
+                15-Day (Daily)
+            </button>
+        </div>
+        <span class="strip-window" id="fiveDayWindow">--</span>
+    </div>
+
+    <p id="horizonNote" class="horizon-note">
+        Showing 15-day daily summaries. Ensemble uncertainty widens significantly past Day 5—use the p10–p90 band to
+        gauge forecast confidence.
+    </p>
+
     <section class="panel-box">
         <div class="section-head">
-            <h2>5-Day Daily Forecast</h2>
+            <h2 id="dailyStripTitle">5-Day Daily Forecast</h2>
             <span class="section-window" id="fiveDayWindow">--</span>
         </div>
         <div class="daily-grid" id="fiveDayStrip">
@@ -233,41 +402,56 @@
     </section>
 
     <div class="section-head">
-        <h2>5-Day Forecast Summary</h2>
+        <h2 id="summaryTitle">5-Day Forecast Summary</h2>
         <span class="section-window" id="summaryWindow">--</span>
     </div>
     <div class="cards">
-        <div class="card"><h3>Max Temp (Mean)</h3><p id="maxTemp">--</p></div>
-        <div class="card"><h3>Min Temp (Mean)</h3><p id="minTemp">--</p></div>
+        <div class="card">
+            <h3>Max Temp (Mean)</h3>
+            <p id="maxTemp">--</p>
+        </div>
+        <div class="card">
+            <h3>Min Temp (Mean)</h3>
+            <p id="minTemp">--</p>
+        </div>
         <div class="card">
             <h3>Total Precip</h3>
             <p id="totalPrecip">--</p>
             <div class="card-sub" id="summaryPrecipPct">Peak Chance: --</div>
         </div>
-        <div class="card"><h3>Peak Wind</h3><p id="peakWind">--</p></div>
+        <div class="card">
+            <h3>Peak Wind</h3>
+            <p id="peakWind">--</p>
+        </div>
         <div class="card">
             <h3>Severe Weather</h3>
             <p id="severeRiskPct">--</p>
             <span class="severe-pill severe-low" id="severeRiskBadge">--</span>
         </div>
-        <div class="card"><h3>Avg Humidity</h3><p id="avgRh">--</p></div>
-        <div class="card"><h3>Avg Pressure</h3><p id="avgPressure">--</p></div>
+        <div class="card">
+            <h3>Avg Humidity</h3>
+            <p id="avgRh">--</p>
+        </div>
+        <div class="card">
+            <h3>Avg Pressure</h3>
+            <p id="avgPressure">--</p>
+        </div>
     </div>
 
-    <h2 class="chart-heading">Temperature Forecast (5 Days)</h2>
+    <h2 id="tempChartTitle">Temperature Forecast (5-Day Hourly)</h2>
     <div class="chart-container">
         <canvas id="tempChart"></canvas>
     </div>
 
-    <h2 class="chart-heading">Precipitation &amp; Wind Forecast (5 Days)</h2>
+    <h2 id="precipChartTitle">Precipitation &amp; Wind Forecast (5-Day Hourly)</h2>
     <div class="chart-container">
         <canvas id="precipWindChart"></canvas>
     </div>
 
-    <h2 class="chart-heading">Hourly Forecast Data</h2>
+    <h2 id="tableTitle">Hourly Forecast Data (5 Days)</h2>
     <div class="table-container">
         <table>
-            <thead>
+            <thead id="weatherTableHead">
                 <tr>
                     <th id="timeHeader">Forecast Time</th>
                     <th class="num">Mean (°F)</th>
@@ -282,7 +466,9 @@
                 </tr>
             </thead>
             <tbody id="weatherTableBody">
-                <tr><td colspan="10">Loading forecast...</td></tr>
+                <tr>
+                    <td colspan="10">Loading forecast...</td>
+                </tr>
             </tbody>
         </table>
     </div>
@@ -334,117 +520,209 @@
             return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${deg || 0}deg);"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>`;
         }
 
-        async function loadFiveDayForecast() {
-            const overlay = document.getElementById("loadingOverlay");
-            if (overlay) overlay.classList.add("active");
+        let fullForecastSeries = [];
+        let activeHorizonDays = 5;
+        let activeCityTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
 
-            try {
-                const res = await fetch(`/api/weather-stats?lat=${currentLat}&lon=${currentLon}`);
-                const payload = await res.json();
-                if (!res.ok) { alert(`Error: ${payload.error || "Failed to load forecast"}`); return; }
+        function setTextSafe(id, text) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+        }
 
-                const { summary, series } = payload;
-                const cityTz = payload.timezone || "America/New_York";
+        function groupSeriesByLocalDay(slots, tz) {
+            const keyFmt = new Intl.DateTimeFormat("en-CA", {
+                timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit"
+            });
+            const labelFmt = new Intl.DateTimeFormat("en-US", {
+                timeZone: tz, weekday: "short", month: "short", day: "numeric"
+            });
 
-                // 1. Summary Cards
-                document.getElementById("maxTemp").textContent = `${summary.max_temp_f} °F`;
-                document.getElementById("minTemp").textContent = `${summary.min_temp_f} °F`;
-                document.getElementById("totalPrecip").textContent = `${summary.total_precip_in} in`;
-                document.getElementById("summaryPrecipPct").textContent = `Peak Chance: ${summary.max_precip_prob_pct ?? 0}%`;
-                document.getElementById("peakWind").textContent = `${summary.peak_wind_mph} mph`;
-                document.getElementById("avgRh").textContent = summary.avg_rh_pct != null ? `${summary.avg_rh_pct}%` : "--";
-                document.getElementById("avgPressure").textContent = summary.avg_pressure_mb != null ? `${Number(summary.avg_pressure_mb).toFixed(1)} mb` : "--";
-
-                const sevSummaryPct = summary.severe_weather_pct ?? 0;
-                const sevSummary = getSevereMeta(sevSummaryPct);
-                document.getElementById("severeRiskPct").textContent = `${sevSummaryPct}%`;
-                const sevBadge = document.getElementById("severeRiskBadge");
-                sevBadge.className = `severe-pill ${sevSummary.cls}`;
-                sevBadge.textContent = `${sevSummary.label} Risk`;
-
-                if (series.length) {
-                    const summaryDateFmt = new Intl.DateTimeFormat("en-US", { timeZone: cityTz, month: "short", day: "numeric" });
-                    document.getElementById("summaryWindow").textContent =
-                        `${summaryDateFmt.format(new Date(series[0].forecast_time))} – ${summaryDateFmt.format(new Date(series[series.length - 1].forecast_time))} (${series.length} hrs)`;
+            const map = new Map();
+            for (const s of slots) {
+                const dt = new Date(s.forecast_time);
+                const key = keyFmt.format(dt);
+                if (!map.has(key)) {
+                    map.set(key, { key, label: labelFmt.format(dt), slots: [] });
                 }
+                map.get(key).slots.push(s);
+            }
 
-                // 2. 5-Day Daily Strip
-                const dayKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: cityTz, year: "numeric", month: "2-digit", day: "2-digit" });
-                const dayLabelFmt = new Intl.DateTimeFormat("en-US", { timeZone: cityTz, weekday: "short", month: "short", day: "numeric" });
-                const daysMap = new Map();
+            return Array.from(map.values()).map((day) => {
+                const list = day.slots;
+                const meanTemps = list.map(s => s.temp_mean_f);
+                const highMean = Math.max(...meanTemps);
+                const lowMean = Math.min(...meanTemps);
+                const lowP10 = Math.min(...list.map(s => s.temp_p10_f));
+                const highP90 = Math.max(...list.map(s => s.temp_p90_f));
+                const avgTemp = meanTemps.reduce((a, b) => a + b, 0) / meanTemps.length;
 
-                series.forEach(slot => {
-                    const dt = new Date(slot.forecast_time);
-                    const key = dayKeyFmt.format(dt);
-                    if (!daysMap.has(key)) daysMap.set(key, { label: dayLabelFmt.format(dt), slots: [] });
-                    daysMap.get(key).slots.push(slot);
+                const maxPrecipProb = Math.max(...list.map(s => s.precip_prob_pct || 0));
+                const maxSevereProb = Math.max(...list.map(s => s.severe_prob_pct || 0));
+                const totalPrecip = list.reduce((sum, s) => sum + (s.precip_1hr_in || 0), 0);
+
+                const peakWindSlot = list.reduce(
+                    (best, s) => ((s.wind_speed_mph || 0) > (best.wind_speed_mph || 0) ? s : best),
+                    list[0]
+                );
+                const peakWindP90 = Math.max(...list.map(s => s.wind_p90_mph || s.wind_speed_mph || 0));
+
+                const rhVals = list.map(s => s.rh_pct).filter(v => v != null);
+                const pressVals = list.map(s => s.pressure_mb).filter(v => v != null);
+
+                return {
+                    key: day.key,
+                    label: day.label,
+                    highMean,
+                    lowMean,
+                    lowP10,
+                    highP90,
+                    maxPrecipProb,
+                    maxSevereProb,
+                    totalPrecip,
+                    peakWindMph: peakWindSlot.wind_speed_mph || 0,
+                    peakWindP90,
+                    windDirDeg: peakWindSlot.wind_dir_deg || 0,
+                    windDirCardinal: peakWindSlot.wind_dir_cardinal || "",
+                    avgRh: rhVals.length ? Math.round(rhVals.reduce((a, b) => a + b, 0) / rhVals.length) : null,
+                    avgPressure: pressVals.length ? +(pressVals.reduce((a, b) => a + b, 0) / pressVals.length).toFixed(1) : null,
+                    iconSlot: {
+                        precip_prob_pct: maxPrecipProb,
+                        severe_prob_pct: maxSevereProb,
+                        temp_mean_f: avgTemp,
+                        wind_speed_mph: peakWindSlot.wind_speed_mph || 0
+                    }
+                };
+            });
+        }
+
+        function updateSummaryCardsFromSlice(slots) {
+            if (!slots.length) return;
+            const temps = slots.map(s => s.temp_mean_f);
+            const totalPrecip = slots.reduce((sum, s) => sum + (s.precip_1hr_in || 0), 0);
+            const maxPrecipProb = Math.max(...slots.map(s => s.precip_prob_pct || 0));
+            const peakWind = Math.max(...slots.map(s => s.wind_speed_mph || 0));
+            const maxSevere = Math.max(...slots.map(s => s.severe_prob_pct || 0));
+            const rhVals = slots.map(s => s.rh_pct).filter(v => v != null);
+            const pressVals = slots.map(s => s.pressure_mb).filter(v => v != null);
+
+            setTextSafe("maxTemp", `${Math.max(...temps).toFixed(1)} °F`);
+            setTextSafe("minTemp", `${Math.min(...temps).toFixed(1)} °F`);
+            setTextSafe("totalPrecip", `${totalPrecip.toFixed(2)} in`);
+            setTextSafe("summaryPrecipPct", `Peak Chance: ${maxPrecipProb}%`);
+            setTextSafe("peakWind", `${peakWind.toFixed(1)} mph`);
+            setTextSafe("severeRiskPct", `${maxSevere}%`);
+
+            if (rhVals.length) {
+                setTextSafe("avgRh", `${Math.round(rhVals.reduce((a, b) => a + b, 0) / rhVals.length)}%`);
+            }
+            if (pressVals.length) {
+                setTextSafe("avgPressure", `${(pressVals.reduce((a, b) => a + b, 0) / pressVals.length).toFixed(1)} mb`);
+            }
+
+            const sevBadge = document.getElementById("severeRiskBadge");
+            if (sevBadge && typeof getSevereMeta === "function") {
+                const meta = getSevereMeta(maxSevere);
+                sevBadge.className = `severe-pill ${meta.cls}`;
+                sevBadge.textContent = `${meta.label} Risk`;
+            }
+        }
+
+        function setForecastHorizon(days) {
+            activeHorizonDays = days === 15 ? 15 : 5;
+
+            const btn5 = document.getElementById("btnHorizon5");
+            const btn15 = document.getElementById("btnHorizon15");
+            if (btn5) {
+                btn5.classList.toggle("active", activeHorizonDays === 5);
+                btn5.setAttribute("aria-pressed", String(activeHorizonDays === 5));
+            }
+            if (btn15) {
+                btn15.classList.toggle("active", activeHorizonDays === 15);
+                btn15.setAttribute("aria-pressed", String(activeHorizonDays === 15));
+            }
+
+            const note = document.getElementById("horizonNote");
+            if (note) note.classList.toggle("visible", activeHorizonDays === 15);
+
+            if (fullForecastSeries.length > 0) {
+                renderForecastView(activeHorizonDays);
+            }
+        }
+
+        function renderForecastView(days) {
+            const is15 = days === 15;
+            const activeSlots = is15 ? fullForecastSeries : fullForecastSeries.slice(0, 120);
+            const dailySummaries = groupSeriesByLocalDay(activeSlots, activeCityTz).slice(0, is15 ? 15 : 5);
+
+            setTextSafe("dailyStripTitle", is15 ? "15-Day Daily Forecast" : "5-Day Daily Forecast");
+            setTextSafe("summaryTitle", is15 ? "15-Day Forecast Summary" : "5-Day Forecast Summary");
+            setTextSafe("tempChartTitle", is15 ? "Daily High / Low Temperature Forecast (15 Days)" : "Temperature Forecast (5-Day Hourly)");
+            setTextSafe("precipChartTitle", is15 ? "Daily Precipitation & Peak Wind Forecast (15 Days)" : "Precipitation & Wind Forecast (5-Day Hourly)");
+            setTextSafe("tableTitle", is15 ? "Daily Forecast Data (15 Days)" : "Hourly Forecast Data (5 Days)");
+
+            if (dailySummaries.length) {
+                const winText = `${dailySummaries[0].label} – ${dailySummaries[dailySummaries.length - 1].label}`;
+                setTextSafe("fiveDayWindow", winText);
+                setTextSafe("summaryWindow", winText);
+            }
+
+            // Daily tiles (5 tiles or 15 tiles in 5x3 grid)
+            const stripEl = document.getElementById("fiveDayStrip");
+            if (stripEl) {
+                stripEl.classList.toggle("daily-grid-15", is15);
+                const dropSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`;
+                const boltSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`;
+
+                stripEl.innerHTML = dailySummaries.map((d) => {
+                    const sev = typeof getSevereMeta === "function" ? getSevereMeta(d.maxSevereProb) : { cls: "", label: "" };
+                    const rhText = d.avgRh != null ? `${d.avgRh}%` : "--";
+                    const pressText = d.avgPressure != null ? `${d.avgPressure.toFixed(0)} mb` : "--";
+                    return `
+                <div class="strip-tile">
+                    <div class="strip-time">${d.label}</div>
+                    <div class="strip-icon">${typeof getWeatherSvg === "function" ? getWeatherSvg(d.iconSlot) : ""}</div>
+                    <div class="strip-temp">${d.highMean.toFixed(0)}° / ${d.lowMean.toFixed(0)}°F</div>
+                    <div class="strip-range">
+                        <span style="color:#2563eb;">▼</span>${d.lowP10.toFixed(0)}°
+                        <span style="color:#dc2626;">▲</span>${d.highP90.toFixed(0)}°
+                    </div>
+                    <div class="strip-meta">${dropSvg} ${d.maxPrecipProb}% (${d.totalPrecip.toFixed(2)}")</div>
+                    <div class="severe-pill ${sev.cls}">${boltSvg} Severe ${d.maxSevereProb}%</div>
+                    <div class="strip-meta">${typeof getWindArrowSvg === "function" ? getWindArrowSvg(d.windDirDeg) : ""} ${d.peakWindMph.toFixed(0)} mph ${d.windDirCardinal}</div>
+                    <div class="strip-meta">RH ${rhText} · ${pressText}</div>
+                </div>
+            `;
+                }).join("");
+            }
+
+            updateSummaryCardsFromSlice(activeSlots);
+
+            if (chartInstance) chartInstance.destroy();
+            if (precipWindChartInstance) precipWindChartInstance.destroy();
+
+            const thead = document.getElementById("weatherTableHead");
+            const tbody = document.getElementById("weatherTableBody");
+
+            if (!is15) {
+                const chartTimeFmt = new Intl.DateTimeFormat("en-US", {
+                    timeZone: activeCityTz, weekday: "short", hour: "numeric", hour12: true
                 });
-
-                const dailySummaries = Array.from(daysMap.values()).slice(0, 5).map(day => {
-                    const slots = day.slots;
-                    const highMean = Math.max(...slots.map(s => s.temp_mean_f));
-                    const lowMean = Math.min(...slots.map(s => s.temp_mean_f));
-                    const lowP10 = Math.min(...slots.map(s => s.temp_p10_f));
-                    const highP90 = Math.max(...slots.map(s => s.temp_p90_f));
-                    const avgTemp = slots.reduce((sum, s) => sum + s.temp_mean_f, 0) / slots.length;
-                    const maxPrecipProb = Math.max(...slots.map(s => s.precip_prob_pct || 0));
-                    const maxSevereProb = Math.max(...slots.map(s => s.severe_prob_pct || 0));
-                    const totalPrecip = slots.reduce((sum, s) => sum + (s.precip_1hr_in || 0), 0);
-                    const rhSlots = slots.map(s => s.rh_pct).filter(v => v != null);
-                    const pressSlots = slots.map(s => s.pressure_mb).filter(v => v != null);
-                    const avgRh = rhSlots.length ? Math.round(rhSlots.reduce((a, b) => a + b, 0) / rhSlots.length) : null;
-                    const avgPressure = pressSlots.length ? pressSlots.reduce((a, b) => a + b, 0) / pressSlots.length : null;
-                    const peakWindSlot = slots.reduce((max, s) => (s.wind_speed_mph > max.wind_speed_mph ? s : max), slots[0]);
-
-                    return {
-                        label: day.label, highMean, lowMean, lowP10, highP90, maxPrecipProb, maxSevereProb,
-                        totalPrecip, avgRh, avgPressure,
-                        peakWindMph: peakWindSlot.wind_speed_mph,
-                        windDirDeg: peakWindSlot.wind_dir_deg,
-                        windDirCardinal: peakWindSlot.wind_dir_cardinal,
-                        iconSlot: { precip_prob_pct: maxPrecipProb, severe_prob_pct: maxSevereProb, temp_mean_f: avgTemp, wind_speed_mph: peakWindSlot.wind_speed_mph }
-                    };
-                });
-
-                const fiveDayEl = document.getElementById("fiveDayStrip");
-                if (dailySummaries.length) {
-                    document.getElementById("fiveDayWindow").textContent =
-                        `${dailySummaries[0].label} – ${dailySummaries[dailySummaries.length - 1].label}`;
-                    fiveDayEl.innerHTML = dailySummaries.map(d => {
-                        const sev = getSevereMeta(d.maxSevereProb);
-                        return `
-                            <div class="strip-tile">
-                                <div class="strip-time">${d.label}</div>
-                                <div class="strip-icon">${getWeatherSvg(d.iconSlot)}</div>
-                                <div class="strip-temp">${d.highMean.toFixed(0)}° / ${d.lowMean.toFixed(0)}°F</div>
-                                <div class="strip-range">
-                                    <span style="color:#003399;">▼</span>${d.lowP10.toFixed(0)}°
-                                    <span style="color:#991b1b;">▲</span>${d.highP90.toFixed(0)}°
-                                </div>
-                                <div class="strip-meta">${dropSvg} ${d.maxPrecipProb}% (${d.totalPrecip.toFixed(2)}")</div>
-                                <div class="severe-pill ${sev.cls}">${boltSvg} Severe ${d.maxSevereProb}%</div>
-                                <div class="strip-meta">${getWindArrowSvg(d.windDirDeg)} ${d.peakWindMph.toFixed(0)} mph ${d.windDirCardinal || ""}</div>
-                                <div class="strip-meta">RH ${d.avgRh ?? "--"}% · ${d.avgPressure != null ? d.avgPressure.toFixed(0) : "--"} mb</div>
-                            </div>
-                        `;
-                    }).join("");
-                }
-
-                // 3. Charts
                 const tableTimeFmt = new Intl.DateTimeFormat("en-US", {
-                    timeZone: cityTz, month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true
+                    timeZone: activeCityTz, weekday: "short", month: "short", day: "numeric",
+                    hour: "numeric", minute: "2-digit", hour12: true, timeZoneName: "short"
                 });
-                const chartLabels = series.map(d => tableTimeFmt.format(new Date(d.forecast_time)));
+                const labels = activeSlots.map(d => chartTimeFmt.format(new Date(d.forecast_time)));
 
-                if (tempChartInstance) tempChartInstance.destroy();
-                tempChartInstance = new Chart(document.getElementById("tempChart"), {
+                chartInstance = new Chart(document.getElementById("tempChart"), {
                     type: "line",
                     data: {
-                        labels: chartLabels,
+                        labels,
                         datasets: [
-                            { label: "90th Percentile (°F)", data: series.map(d => d.temp_p90_f), borderColor: "rgba(153, 27, 27, 0.55)", borderDash: [4, 4], fill: false, pointRadius: 0 },
-                            { label: "Mean Temp (°F)", data: series.map(d => d.temp_mean_f), borderColor: "#003399", borderWidth: 2.5, fill: false, pointRadius: 0 },
-                            { label: "10th Percentile (°F)", data: series.map(d => d.temp_p10_f), borderColor: "rgba(11, 83, 40, 0.55)", borderDash: [4, 4], fill: "-2", backgroundColor: "rgba(0, 51, 153, 0.1)", pointRadius: 0 }
+                            { label: "90th Pct (°F)", data: activeSlots.map(d => d.temp_p90_f), borderColor: "rgba(255, 99, 132, 0.5)", borderWidth: 1, borderDash: [4, 4], fill: false, pointRadius: 0, order: 3 },
+                            { label: "75th Pct (°F)", data: activeSlots.map(d => d.temp_p75_f), borderColor: "rgba(54, 162, 235, 0.35)", borderWidth: 1, fill: false, pointRadius: 0, order: 2 },
+                            { label: "Mean Temp (°F)", data: activeSlots.map(d => d.temp_mean_f), borderColor: "rgb(37, 99, 235)", borderWidth: 2.5, fill: false, pointRadius: 0, order: 1 },
+                            { label: "25th Pct (°F)", data: activeSlots.map(d => d.temp_p25_f), borderColor: "rgba(54, 162, 235, 0.35)", borderWidth: 1, fill: 1, backgroundColor: "rgba(54, 162, 235, 0.25)", pointRadius: 0, order: 2 },
+                            { label: "10th Pct (°F)", data: activeSlots.map(d => d.temp_p10_f), borderColor: "rgba(75, 192, 192, 0.5)", borderWidth: 1, borderDash: [4, 4], fill: 0, backgroundColor: "rgba(54, 162, 235, 0.10)", pointRadius: 0, order: 3 }
                         ]
                     },
                     options: {
@@ -452,21 +730,21 @@
                         maintainAspectRatio: false,
                         interaction: { mode: "index", intersect: false },
                         scales: {
-                            x: { ticks: { maxTicksLimit: 10, maxRotation: 35 } },
+                            x: { ticks: { maxTicksLimit: 12, maxRotation: 45 } },
                             y: { title: { display: true, text: "Temperature (°F)" } }
                         }
                     }
                 });
 
-                if (precipWindChartInstance) precipWindChartInstance.destroy();
                 precipWindChartInstance = new Chart(document.getElementById("precipWindChart"), {
+                    type: "bar",
                     data: {
-                        labels: chartLabels,
+                        labels,
                         datasets: [
-                            { type: "bar", label: "Mean Precip (in/hr)", data: series.map(d => d.precip_1hr_in ?? 0), backgroundColor: "rgba(0, 51, 153, 0.72)", yAxisID: "yPrecip", order: 3 },
-                            { type: "line", label: "Precip 90th Pct (in/hr)", data: series.map(d => d.precip_p90_in ?? 0), borderColor: "#0284c7", borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, fill: false, yAxisID: "yPrecip", order: 2 },
-                            { type: "line", label: "Mean Wind (mph)", data: series.map(d => d.wind_speed_mph ?? 0), borderColor: "#0b5328", borderWidth: 2.2, pointRadius: 0, fill: false, yAxisID: "yWind", order: 1 },
-                            { type: "line", label: "Wind 90th Pct (mph)", data: series.map(d => d.wind_p90_mph ?? 0), borderColor: "#b45309", borderDash: [5, 4], borderWidth: 1.6, pointRadius: 0, fill: false, yAxisID: "yWind", order: 1 }
+                            { type: "bar", label: "Mean Precip (in/hr)", data: activeSlots.map(d => d.precip_1hr_in ?? 0), backgroundColor: "rgba(37, 99, 235, 0.75)", borderColor: "rgb(37, 99, 235)", borderWidth: 1, yAxisID: "yPrecip", grouped: false, order: 3 },
+                            { type: "bar", label: "Precip 90th Pct (in/hr)", data: activeSlots.map(d => d.precip_p90_in ?? 0), backgroundColor: "rgba(147, 197, 253, 0.45)", borderColor: "rgba(59, 130, 246, 0.5)", borderWidth: 1, yAxisID: "yPrecip", grouped: false, order: 4 },
+                            { type: "line", label: "Mean Wind (mph)", data: activeSlots.map(d => d.wind_speed_mph ?? 0), borderColor: "rgb(234, 88, 12)", borderWidth: 2, tension: 0.25, pointRadius: 0, fill: false, yAxisID: "yWind", order: 1 },
+                            { type: "line", label: "Wind 90th Pct (mph)", data: activeSlots.map(d => d.wind_p90_mph ?? 0), borderColor: "rgba(234, 88, 12, 0.55)", borderWidth: 1.5, borderDash: [4, 4], tension: 0.25, pointRadius: 0, fill: false, yAxisID: "yWind", order: 2 }
                         ]
                     },
                     options: {
@@ -474,37 +752,148 @@
                         maintainAspectRatio: false,
                         interaction: { mode: "index", intersect: false },
                         scales: {
-                            x: { ticks: { maxTicksLimit: 10, maxRotation: 35 } },
-                            yPrecip: { type: "linear", position: "left", beginAtZero: true, title: { display: true, text: "Precip (in/hr)" } },
-                            yWind: { type: "linear", position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: "Wind Speed (mph)" } }
+                            x: { ticks: { maxTicksLimit: 12, maxRotation: 45 } },
+                            yPrecip: { type: "linear", position: "left", beginAtZero: true, suggestedMax: 0.1, title: { display: true, text: "Precipitation (in/hr)" } },
+                            yWind: { type: "linear", position: "right", beginAtZero: true, suggestedMax: 20, grid: { drawOnChartArea: false }, title: { display: true, text: "Wind Speed (mph)" } }
                         }
                     }
                 });
 
-                // 4. Hourly Forecast Table
-                document.getElementById("timeHeader").textContent = `Forecast Time (${cityTz})`;
-                document.getElementById("weatherTableBody").innerHTML = series.map(d => `
-                    <tr>
-                        <td>${tableTimeFmt.format(new Date(d.forecast_time))}</td>
-                        <td class="num">${d.temp_mean_f.toFixed(1)}</td>
-                        <td class="num">${d.temp_p10_f.toFixed(1)}</td>
-                        <td class="num">${d.temp_p90_f.toFixed(1)}</td>
-                        <td class="num">${(d.precip_1hr_in ?? 0).toFixed(3)}</td>
-                        <td class="num">${(d.precip_p90_in ?? 0).toFixed(3)}</td>
-                        <td class="num">${d.wind_speed_mph.toFixed(1)}</td>
-                        <td class="num">${d.wind_p90_mph != null ? d.wind_p90_mph.toFixed(1) : "--"}</td>
-                        <td class="num">${d.rh_pct != null ? d.rh_pct : "--"}</td>
-                        <td class="num">${d.pressure_mb != null ? d.pressure_mb.toFixed(1) : "--"}</td>
-                    </tr>
-                `).join("");
+                if (thead) {
+                    thead.innerHTML = `
+                <tr>
+                    <th>Forecast Time (${activeCityTz})</th>
+                    <th class="num">Mean Temp (°F)</th>
+                    <th class="num">10th Pct (°F)</th>
+                    <th class="num">90th Pct (°F)</th>
+                    <th class="num">Precip (in)</th>
+                    <th class="num">Precip 90th (in)</th>
+                    <th class="num">Wind (mph)</th>
+                    <th class="num">Wind 90th (mph)</th>
+                </tr>`;
+                }
+                if (tbody) {
+                    tbody.innerHTML = activeSlots.map(d => `
+                <tr>
+                    <td>${tableTimeFmt.format(new Date(d.forecast_time))}</td>
+                    <td class="num">${d.temp_mean_f.toFixed(1)}</td>
+                    <td class="num">${d.temp_p10_f.toFixed(1)}</td>
+                    <td class="num">${d.temp_p90_f.toFixed(1)}</td>
+                    <td class="num">${d.precip_1hr_in.toFixed(3)}</td>
+                    <td class="num">${d.precip_p90_in.toFixed(3)}</td>
+                    <td class="num">${d.wind_speed_mph.toFixed(1)}</td>
+                    <td class="num">${d.wind_p90_mph.toFixed(1)}</td>
+                </tr>
+            `).join("");
+                }
+            } else {
+                const dayLabels = dailySummaries.map(d => d.label);
+
+                chartInstance = new Chart(document.getElementById("tempChart"), {
+                    type: "line",
+                    data: {
+                        labels: dayLabels,
+                        datasets: [
+                            { label: "Daily High 90th (°F)", data: dailySummaries.map(d => +d.highP90.toFixed(1)), borderColor: "rgba(220, 38, 38, 0.55)", borderWidth: 1.5, borderDash: [5, 4], fill: false, pointRadius: 2, order: 3 },
+                            { label: "Mean Temp High (°F)", data: dailySummaries.map(d => +d.highMean.toFixed(1)), borderColor: "#dc2626", borderWidth: 2.5, fill: false, pointRadius: 3, order: 1 },
+                            { label: "Mean Temp Low (°F)", data: dailySummaries.map(d => +d.lowMean.toFixed(1)), borderColor: "#2563eb", borderWidth: 2.5, fill: false, pointRadius: 3, order: 1 },
+                            { label: "Daily Low 10th (°F)", data: dailySummaries.map(d => +d.lowP10.toFixed(1)), borderColor: "rgba(37, 99, 235, 0.55)", borderWidth: 1.5, borderDash: [5, 4], fill: 0, backgroundColor: "rgba(37, 99, 235, 0.12)", pointRadius: 2, order: 3 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: "index", intersect: false },
+                        scales: {
+                            x: { ticks: { maxRotation: 45 } },
+                            y: { title: { display: true, text: "Daily Temperature (°F)" } }
+                        }
+                    }
+                });
+
+                precipWindChartInstance = new Chart(document.getElementById("precipWindChart"), {
+                    type: "bar",
+                    data: {
+                        labels: dayLabels,
+                        datasets: [
+                            { type: "bar", label: "Daily Total Precip (in)", data: dailySummaries.map(d => +d.totalPrecip.toFixed(2)), backgroundColor: "rgba(37, 99, 235, 0.78)", borderColor: "rgb(37, 99, 235)", borderWidth: 1.5, yAxisID: "yPrecip", order: 3 },
+                            { type: "line", label: "Peak Wind Mean (mph)", data: dailySummaries.map(d => +d.peakWindMph.toFixed(1)), borderColor: "rgb(234, 88, 12)", borderWidth: 2.5, tension: 0.2, pointRadius: 3, fill: false, yAxisID: "yWind", order: 1 },
+                            { type: "line", label: "Peak Wind 90th (mph)", data: dailySummaries.map(d => +d.peakWindP90.toFixed(1)), borderColor: "rgba(234, 88, 12, 0.65)", borderWidth: 1.5, borderDash: [5, 4], tension: 0.2, pointRadius: 2, fill: false, yAxisID: "yWind", order: 2 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: "index", intersect: false },
+                        scales: {
+                            x: { ticks: { maxRotation: 45 } },
+                            yPrecip: { type: "linear", position: "left", beginAtZero: true, suggestedMax: 0.5, title: { display: true, text: "Daily Precip Total (in)" } },
+                            yWind: { type: "linear", position: "right", beginAtZero: true, suggestedMax: 20, grid: { drawOnChartArea: false }, title: { display: true, text: "Peak Wind Speed (mph)" } }
+                        }
+                    }
+                });
+
+                if (thead) {
+                    thead.innerHTML = `
+                <tr>
+                    <th>Date</th>
+                    <th class="num">High / Low (°F)</th>
+                    <th class="num">10th–90th Range (°F)</th>
+                    <th class="num">Precip Chance</th>
+                    <th class="num">Total Precip (in)</th>
+                    <th class="num">Peak Wind / 90th (mph)</th>
+                    <th class="num">Severe Risk</th>
+                </tr>`;
+                }
+                if (tbody) {
+                    tbody.innerHTML = dailySummaries.map(d => `
+                <tr>
+                    <td>${d.label}</td>
+                    <td class="num">${d.highMean.toFixed(0)}° / ${d.lowMean.toFixed(0)}°</td>
+                    <td class="num">${d.lowP10.toFixed(0)}° – ${d.highP90.toFixed(0)}°</td>
+                    <td class="num">${d.maxPrecipProb}%</td>
+                    <td class="num">${d.totalPrecip.toFixed(2)}</td>
+                    <td class="num">${d.peakWindMph.toFixed(0)} / ${d.peakWindP90.toFixed(0)} ${d.windDirCardinal}</td>
+                    <td class="num">${d.maxSevereProb}%</td>
+                </tr>
+            `).join("");
+                }
+            }
+
+            if (typeof refreshAllChartThemes === "function") {
+                refreshAllChartThemes();
+            }
+        }
+
+        async function loadExtendedForecast(lat, lon) {
+            const overlay = document.getElementById("loadingOverlay");
+            if (overlay) overlay.classList.add("active");
+            try {
+                const res = await fetch(`/api/weather-stats?lat=${lat}&lon=${lon}&hours=360`);
+                const payload = await res.json();
+                if (!res.ok) {
+                    alert(`Forecast error (${res.status}): ${payload.error || "Unknown error"}`);
+                    return;
+                }
+
+                if (payload.timezone) activeCityTz = payload.timezone;
+
+                const nowFloorMs = Date.now() - 3600000;
+                const raw = payload.series || [];
+                const upcoming = raw.filter(d => new Date(d.forecast_time).getTime() >= nowFloorMs);
+                fullForecastSeries = upcoming.length ? upcoming : raw;
+
+                renderForecastView(activeHorizonDays);
             } catch (err) {
-                alert(`Request failed: ${err.message}`);
+                alert(`Forecast request failed: ${err.message}`);
             } finally {
                 if (overlay) overlay.classList.remove("active");
             }
         }
 
-        loadFiveDayForecast();
+        loadExtendedForecast(currentLat, currentLon);
+
     </script>
 </body>
+
 </html>
