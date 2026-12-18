@@ -1458,3 +1458,37 @@ tbody td {
         grid-template-columns: repeat(2, 1fr);
     }
 }
+
+.table-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1.25rem 0 0.6rem;
+}
+.table-header-row h2 {
+    margin: 0;
+}
+.btn-export {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 40px;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #002654;
+    background: #eff6ff;
+    border: 2px solid #002654;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.btn-export:hover:not(:disabled) {
+    background: #fef9c3;
+    color: #000000;
+}
+.btn-export:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}

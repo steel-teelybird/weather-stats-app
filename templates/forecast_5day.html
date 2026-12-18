@@ -367,7 +367,7 @@
     <header class="subpage-header">
         <h1 id="pageTitle">5-Day Forecast — Monroe, NC</h1>
         <div class="subpage-actions">
-            <button type="button" class="btn-refresh" onclick="loadFiveDayForecast()">↻ Refresh</button>
+            <button type="button" class="btn-refresh" onclick="loadExtendedForecast(currentLat, currentLon)">↻ Refresh</button>
             <a id="backToHubLink" class="btn-back" href="{{ url_for('index') }}">← Back to Hub</a>
         </div>
     </header>
@@ -448,7 +448,12 @@
         <canvas id="precipWindChart"></canvas>
     </div>
 
-    <h2 id="tableTitle">Hourly Forecast Data (5 Days)</h2>
+    <div class="table-header-row">
+        <h2 id="tableTitle">Hourly Forecast Data (5 Days)</h2>
+        <button type="button" id="exportForecastCsvBtn" class="btn-export" onclick="exportForecastCsv()" disabled>
+            ⬇ Export 5-Day CSV
+        </button>
+    </div>
     <div class="table-container">
         <table>
             <thead id="weatherTableHead">
@@ -487,7 +492,6 @@
         document.getElementById("backToHubLink").href =
             `/?${new URLSearchParams({ city: currentCityName, lat: currentLat, lon: currentLon }).toString()}`;
 
-        let tempChartInstance = null;
         let precipWindChartInstance = null;
 
         const boltSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`;
@@ -520,6 +524,8 @@
             return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${deg || 0}deg);"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>`;
         }
 
+        
+        let chartInstance = null;
         let fullForecastSeries = [];
         let activeHorizonDays = 5;
         let activeCityTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
@@ -659,6 +665,12 @@
             setTextSafe("tempChartTitle", is15 ? "Daily High / Low Temperature Forecast (15 Days)" : "Temperature Forecast (5-Day Hourly)");
             setTextSafe("precipChartTitle", is15 ? "Daily Precipitation & Peak Wind Forecast (15 Days)" : "Precipitation & Wind Forecast (5-Day Hourly)");
             setTextSafe("tableTitle", is15 ? "Daily Forecast Data (15 Days)" : "Hourly Forecast Data (5 Days)");
+
+            const exportBtn = document.getElementById("exportForecastCsvBtn");
+            if (exportBtn) {
+                exportBtn.textContent = is15 ? "⬇ Export 15-Day CSV" : "⬇ Export 5-Day CSV";
+                exportBtn.disabled = activeSlots.length === 0;
+            }
 
             if (dailySummaries.length) {
                 const winText = `${dailySummaries[0].label} – ${dailySummaries[dailySummaries.length - 1].label}`;
@@ -868,6 +880,8 @@
         async function loadExtendedForecast(lat, lon) {
             const overlay = document.getElementById("loadingOverlay");
             if (overlay) overlay.classList.add("active");
+            const exportBtn = document.getElementById("exportForecastCsvBtn");
+            if (exportBtn) exportBtn.disabled = true;
             try {
                 const res = await fetch(`/api/weather-stats?lat=${lat}&lon=${lon}&hours=360`);
                 const payload = await res.json();
@@ -889,6 +903,138 @@
             } finally {
                 if (overlay) overlay.classList.remove("active");
             }
+        }
+
+        function exportForecastCsv() {
+            if (!fullForecastSeries || !fullForecastSeries.length) return;
+
+            const is15 = activeHorizonDays === 15;
+            const activeSlots = is15 ? fullForecastSeries : fullForecastSeries.slice(0, 120);
+
+            const escapeCsv = (val) => {
+                if (val === null || val === undefined || val === "") return "";
+                const str = String(val);
+                return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+            };
+
+            const dateKeyFmt = new Intl.DateTimeFormat("en-CA", {
+                timeZone: activeCityTz, year: "numeric", month: "2-digit", day: "2-digit"
+            });
+            const localTimeFmt = new Intl.DateTimeFormat("en-US", {
+                timeZone: activeCityTz,
+                year: "numeric", month: "2-digit", day: "2-digit",
+                hour: "numeric", minute: "2-digit", hour12: true, timeZoneName: "short"
+            });
+
+            let headers = [];
+            let rows = [];
+            let startDate = "start";
+            let endDate = "end";
+
+            if (!is15) {
+                headers = [
+                    `Forecast Time (${activeCityTz})`,
+                    "Mean Temp (°F)",
+                    "10th Pct Temp (°F)",
+                    "25th Pct Temp (°F)",
+                    "75th Pct Temp (°F)",
+                    "90th Pct Temp (°F)",
+                    "Precip (in)",
+                    "Precip 90th (in)",
+                    "Precip Chance (%)",
+                    "Wind (mph)",
+                    "Wind 90th (mph)",
+                    "Wind Dir",
+                    "Severe Risk (%)",
+                    "RH (%)",
+                    "Pressure (mb)"
+                ];
+
+                rows = activeSlots.map(d => [
+                    localTimeFmt.format(new Date(d.forecast_time)),
+                    d.temp_mean_f != null ? d.temp_mean_f.toFixed(1) : "",
+                    d.temp_p10_f != null ? d.temp_p10_f.toFixed(1) : "",
+                    d.temp_p25_f != null ? d.temp_p25_f.toFixed(1) : "",
+                    d.temp_p75_f != null ? d.temp_p75_f.toFixed(1) : "",
+                    d.temp_p90_f != null ? d.temp_p90_f.toFixed(1) : "",
+                    d.precip_1hr_in != null ? d.precip_1hr_in.toFixed(3) : "",
+                    d.precip_p90_in != null ? d.precip_p90_in.toFixed(3) : "",
+                    d.precip_prob_pct ?? "",
+                    d.wind_speed_mph != null ? d.wind_speed_mph.toFixed(1) : "",
+                    d.wind_p90_mph != null ? d.wind_p90_mph.toFixed(1) : "",
+                    d.wind_dir_cardinal || "",
+                    d.severe_prob_pct ?? "",
+                    d.rh_pct ?? "",
+                    d.pressure_mb != null ? d.pressure_mb.toFixed(1) : ""
+                ]);
+
+                startDate = dateKeyFmt.format(new Date(activeSlots[0].forecast_time));
+                endDate = dateKeyFmt.format(new Date(activeSlots[activeSlots.length - 1].forecast_time));
+            } else {
+                const dailySummaries = groupSeriesByLocalDay(activeSlots, activeCityTz).slice(0, 15);
+                headers = [
+                    "Date",
+                    "Day",
+                    "High Mean (°F)",
+                    "Low Mean (°F)",
+                    "Low 10th Pct (°F)",
+                    "High 90th Pct (°F)",
+                    "Precip Chance (%)",
+                    "Total Precip (in)",
+                    "Peak Wind (mph)",
+                    "Peak Wind 90th (mph)",
+                    "Wind Dir",
+                    "Severe Risk (%)",
+                    "Avg RH (%)",
+                    "Avg Pressure (mb)"
+                ];
+
+                rows = dailySummaries.map(d => [
+                    d.key,
+                    d.label,
+                    d.highMean.toFixed(1),
+                    d.lowMean.toFixed(1),
+                    d.lowP10.toFixed(1),
+                    d.highP90.toFixed(1),
+                    d.maxPrecipProb,
+                    d.totalPrecip.toFixed(2),
+                    d.peakWindMph.toFixed(1),
+                    d.peakWindP90.toFixed(1),
+                    d.windDirCardinal || "",
+                    d.maxSevereProb,
+                    d.avgRh ?? "",
+                    d.avgPressure != null ? d.avgPressure.toFixed(1) : ""
+                ]);
+
+                if (dailySummaries.length) {
+                    startDate = dailySummaries[0].key;
+                    endDate = dailySummaries[dailySummaries.length - 1].key;
+                }
+            }
+
+            const csvLines = [
+                headers.map(escapeCsv).join(","),
+                ...rows.map(r => r.map(escapeCsv).join(","))
+            ];
+            const csvContent = "\uFEFF" + csvLines.join("\r\n");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+
+            const cityLabel = (typeof currentCityName !== "undefined" && currentCityName) ? currentCityName : "weather";
+            const citySlug = cityLabel
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "_")
+                .replace(/^_|_$/g, "");
+            const modeSlug = is15 ? "15day_daily" : "5day_hourly";
+            const filename = `stratus_${modeSlug}_${citySlug}_${startDate}_to_${endDate}.csv`;
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
         }
 
         loadExtendedForecast(currentLat, currentLon);
