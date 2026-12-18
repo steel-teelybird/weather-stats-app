@@ -565,8 +565,8 @@
     <div class="top-bar">
         <span>Signed in as <strong>{{ username }}</strong></span>
         <div>
-            {% if role == 'admin' %}
-                <a href="{{ url_for('admin_users') }}">Admin</a>
+            {% if is_admin %}
+                <a href="{{ url_for('admin_panel') }}">Admin</a>
             {% endif %}
             <a href="{{ url_for('reset_password') }}">Reset Password</a>
             <a href="{{ url_for('logout') }}">Logout</a>

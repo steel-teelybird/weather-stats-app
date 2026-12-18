@@ -436,13 +436,16 @@ def _delete_user_notebook(username):
 def admin_delete_user():
     target_user = request.form.get("username", "").strip()
 
-    if not target_user or target_user in ("scott", session.get("user")):
+    if target_user in ("scott", session.get("user")):
         flash("You cannot delete 'scott' or your own active account.", "error")
         return redirect(url_for("admin_panel"))
 
-    _delete_user_notebook(target_user)
+    for col_ref in (_notebook_ref(target_user), _observations_ref(target_user)):
+        for doc in col_ref.stream():
+            doc.reference.delete()
+
     users_ref.document(target_user).delete()
-    flash(f"Deleted user '{target_user}' and their notebook entries.", "success")
+    flash(f"Deleted user '{target_user}' and their saved data.", "success")
     return redirect(url_for("admin_panel"))
 
 @app.route("/admin/users/<target_user>", methods=["GET"])
