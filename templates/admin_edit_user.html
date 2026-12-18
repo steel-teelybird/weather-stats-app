@@ -3,16 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit {{ target.username }} — User Admin</title>
+    <title>Edit {{ target.username }} — Stratus Weather AI</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ccircle cx='44' cy='21' r='7.5' fill='%23fbbf24'/%3E%3Cg stroke='%23fbbf24' stroke-width='2.6' stroke-linecap='round'%3E%3Cline x1='44' y1='8' x2='44' y2='11'/%3E%3Cline x1='34.5' y1='11.5' x2='36.6' y2='13.6'/%3E%3Cline x1='53.5' y1='11.5' x2='51.4' y2='13.6'/%3E%3Cline x1='54' y1='21' x2='57' y2='21'/%3E%3Cline x1='51.4' y1='28.4' x2='53.5' y2='30.5'/%3E%3C/g%3E%3Cpath d='M18 9.5 Q18 17 25.5 17 Q18 17 18 24.5 Q18 17 10.5 17 Q18 17 18 9.5 Z' fill='%2338bdf8'/%3E%3Cpath d='M12 39 C7 39 7 31 13 31 C15.5 26 23 25.5 27.5 28.5 C31.5 25 40 25 44.5 29.5 C50 29.5 53 32.5 53 35.5 C53 37.8 50.8 39 48 39 Z' fill='%23ffffff' stroke='%230f172a' stroke-width='2.5' paint-order='stroke'/%3E%3Cpath d='M16 49.5 H52 C55 49.5 56.5 47.8 56.5 46 C56.5 44 54.5 42.8 51.5 42.8 C48.5 41 42 41 38 42.8 H18 C14.5 42.8 13 44.3 13 46.2 C13 48.2 14.3 49.5 16 49.5 Z' fill='%237dd3fc'/%3E%3Crect x='9' y='53' width='28' height='3.2' rx='1.6' fill='%2338bdf8'/%3E%3C/svg%3E">
     <style>
-        * { box-sizing: border-box; }
         body {
             font-family: system-ui, sans-serif;
-            max-width: 960px;
-            margin: 2rem auto;
-            padding: 0 1rem;
-            color: #222;
-            background: #fff;
+            max-width: 1040px;
+            margin: 1.5rem auto;
+            padding: 0 1rem 2rem;
         }
         .top-bar {
             display: flex;
@@ -20,141 +18,85 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 0.5rem;
-            margin-bottom: 1.25rem;
-            font-size: 0.9rem;
+            margin-bottom: 1rem;
         }
-        .top-bar a { margin-left: 1rem; color: #1a73e8; text-decoration: none; font-weight: 500; }
-        .top-bar a:hover { text-decoration: underline; }
-
-        h1 { margin: 0 0 0.25rem; font-size: 1.6rem; }
-        .subtitle { margin: 0 0 1.5rem; color: #475569; font-size: 0.92rem; }
-        h2 { margin: 0 0 1rem; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: center; }
-
-        .msg { padding: 0.7rem 0.9rem; border-radius: 6px; margin-bottom: 1.25rem; font-size: 0.92rem; }
-        .error { background: #fdecea; color: #b71c1c; border: 1px solid #f5c2c7; }
-        .success { background: #e8f5e9; color: #1b5e20; border: 1px solid #badbcc; }
-
+        .top-bar a { margin-left: 1rem; }
+        .msg { padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1.1rem; }
         .grid-2 {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 1.25rem;
-            margin-bottom: 1.5rem;
-        }
-        .card {
-            background: #fff;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            padding: 1.25rem;
             margin-bottom: 1.25rem;
         }
-        .card-muted { background: #f8fafc; border-color: #d1d5db; }
-
-        label { display: block; margin-top: 0.75rem; font-size: 0.86rem; font-weight: 600; color: #334155; }
+        .card { border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem; }
+        label { display: block; margin-top: 0.75rem; }
         label:first-of-type { margin-top: 0; }
-        input, select, textarea {
-            width: 100%;
-            padding: 0.5rem 0.65rem;
-            margin-top: 0.25rem;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font-size: 0.92rem;
-            font-family: inherit;
-            background: #fff;
-        }
-        textarea { min-height: 64px; resize: vertical; }
-
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0.45rem 0.85rem;
-            font-size: 0.86rem;
-            font-weight: 600;
-            border-radius: 6px;
-            border: 1px solid #cbd5e1;
-            background: #f8fafc;
-            color: #1e293b;
-            cursor: pointer;
-            text-decoration: none;
-        }
-        .btn:hover { background: #e2e8f0; }
-        .btn-primary { background: #1a73e8; color: #fff; border-color: #1a73e8; }
-        .btn-primary:hover { background: #1557b0; }
-        .btn-danger { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
-        .btn-danger:hover { background: #fecaca; }
-        .btn-sm { padding: 0.3rem 0.65rem; font-size: 0.8rem; }
-
+        input, select, textarea { width: 100%; margin-top: 0.25rem; font-family: inherit; }
+        textarea { min-height: 76px; resize: vertical; }
         .fav-list { list-style: none; padding: 0; margin: 0; }
         .fav-item {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 0.5rem;
-            padding: 0.5rem 0;
-            border-bottom: 1px solid #f1f5f9;
-            font-size: 0.9rem;
+            gap: 0.75rem;
+            flex-wrap: wrap;
         }
-        .fav-item:last-child { border-bottom: none; }
-        .fav-coords { font-size: 0.78rem; color: #64748b; }
-
-        .nb-entry {
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 0.9rem 1rem;
-            margin-bottom: 0.85rem;
-            background: #f8fafc;
-        }
+        .nb-entry { border-radius: 10px; padding: 1rem 1.1rem; margin-bottom: 1rem; }
         .nb-head {
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
             gap: 0.5rem;
-            margin-bottom: 0.6rem;
-            font-size: 0.8rem;
-            color: #64748b;
+            margin-bottom: 0.75rem;
         }
-        .badge {
-            display: inline-block;
-            padding: 0.15rem 0.5rem;
-            border-radius: 999px;
-            font-size: 0.72rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            background: #dbeafe;
-            color: #1d4ed8;
-            margin-right: 0.4rem;
-        }
-        .badge.day_snapshot { background: #dcfce7; color: #15803d; }
         .nb-actions {
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-start;
             align-items: center;
-            margin-top: 0.7rem;
-            gap: 0.5rem;
+            margin-top: 0.85rem;
         }
-        .empty { color: #64748b; font-size: 0.9rem; margin: 0; }
-
-        @media (max-width: 760px) {
-            .grid-2 { grid-template-columns: 1fr; }
+        @media (max-width: 760px) { .grid-2 { grid-template-columns: 1fr; } }
+        @media (max-width: 640px) {
+            body { margin: 0.75rem auto; padding: 0 0.75rem 1.5rem; }
+            .top-bar a { margin-left: 0; margin-right: 0.85rem; }
         }
     </style>
-
     <link rel="stylesheet" href="{{ url_for('static', filename='high-contrast.css') }}">
-    
 </head>
 <body>
     <div class="top-bar">
         <span>Signed in as <strong>{{ username }}</strong> (Admin)</span>
         <div>
-            <a href="{{ url_for('admin_panel') }}">← Back to User Management</a>
-            <a href="{{ url_for('index') }}">Dashboard</a>
+            <a href="{{ url_for('admin_panel') }}">← User Management</a>
+            <a href="{{ url_for('index') }}">Hub</a>
             <a href="{{ url_for('logout') }}">Logout</a>
         </div>
     </div>
 
-    <h1>Edit User: {{ target.username }}</h1>
-    <p class="subtitle">Manage role, password, saved favorite cities, and Stratus Notebook entries.</p>
+    <header class="admin-banner">
+        <div class="admin-banner-brand">
+            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stratus Weather AI logo">
+                <circle cx="44" cy="21" r="7.5" fill="#fbbf24"/>
+                <g stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round">
+                    <line x1="44" y1="8" x2="44" y2="11"/>
+                    <line x1="34.5" y1="11.5" x2="36.6" y2="13.6"/>
+                    <line x1="53.5" y1="11.5" x2="51.4" y2="13.6"/>
+                    <line x1="54" y1="21" x2="57" y2="21"/>
+                    <line x1="51.4" y1="28.4" x2="53.5" y2="30.5"/>
+                </g>
+                <path d="M18 9.5 Q18 17 25.5 17 Q18 17 18 24.5 Q18 17 10.5 17 Q18 17 18 9.5 Z" fill="#38bdf8"/>
+                <path d="M12 39 C7 39 7 31 13 31 C15.5 26 23 25.5 27.5 28.5 C31.5 25 40 25 44.5 29.5 C50 29.5 53 32.5 53 35.5 C53 37.8 50.8 39 48 39 Z" fill="#ffffff" stroke="#0f172a" stroke-width="2.5" paint-order="stroke"/>
+                <path d="M16 49.5 H52 C55 49.5 56.5 47.8 56.5 46 C56.5 44 54.5 42.8 51.5 42.8 C48.5 41 42 41 38 42.8 H18 C14.5 42.8 13 44.3 13 46.2 C13 48.2 14.3 49.5 16 49.5 Z" fill="#7dd3fc"/>
+                <rect x="9" y="53" width="28" height="3.2" rx="1.6" fill="#38bdf8"/>
+            </svg>
+            <div>
+                <h1>Edit User: {{ target.username }}</h1>
+                <p class="subtitle">Manage role, password, saved favorite cities, and Stratus Notebook entries.</p>
+            </div>
+        </div>
+        <a href="{{ url_for('admin_panel') }}" class="btn-back-hub">← Back to Users</a>
+    </header>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
@@ -162,10 +104,9 @@
         {% endfor %}
     {% endwith %}
 
-    <!-- Top Row: Role & Password -->
     <div class="grid-2">
-        <div class="card card-muted" style="margin-bottom:0;">
-            <h2>Role &amp; Account</h2>
+        <section class="card card-muted" style="margin-bottom:0;">
+            <h2 class="admin-section-title">Role &amp; Account</h2>
             {% if target.username == 'scott' %}
                 <p class="empty"><strong>Primary Admin</strong> — role cannot be changed or deleted.</p>
             {% else %}
@@ -178,13 +119,13 @@
                             {% endfor %}
                         </select>
                     </label>
-                    <button type="submit" class="btn btn-primary" style="margin-top:0.85rem;">Update Role</button>
+                    <button type="submit" class="btn-primary" style="margin-top:0.9rem; width:100%;">Update Role</button>
                 </form>
             {% endif %}
-        </div>
+        </section>
 
-        <div class="card card-muted" style="margin-bottom:0;">
-            <h2>Reset Password</h2>
+        <section class="card card-muted" style="margin-bottom:0;">
+            <h2 class="admin-section-title">Reset Password</h2>
             <form method="POST" action="{{ url_for('admin_reset_user_password', target_user=target.username) }}">
                 <label>New Password
                     <input type="password" name="new_password" minlength="6" required placeholder="At least 6 characters">
@@ -192,20 +133,19 @@
                 <label>Confirm New Password
                     <input type="password" name="confirm_password" minlength="6" required>
                 </label>
-                <button type="submit" class="btn btn-primary" style="margin-top:0.85rem;">Set New Password</button>
+                <button type="submit" class="btn-primary" style="margin-top:0.9rem; width:100%;">Set New Password</button>
             </form>
-        </div>
+        </section>
     </div>
 
-    <!-- Favorites Card -->
-    <div class="card">
-        <h2>
+    <section class="card">
+        <h2 class="admin-section-title">
             <span>Favorite Cities ({{ favorites|length }}/10)</span>
             {% if favorites %}
                 <form method="POST" action="{{ url_for('admin_delete_user_favorite', target_user=target.username) }}"
                       onsubmit="return confirm('Clear all favorites for {{ target.username }}?');">
                     <input type="hidden" name="clear_all" value="1">
-                    <button type="submit" class="btn btn-danger btn-sm">Clear All</button>
+                    <button type="submit" class="btn-sm btn-danger">Clear All</button>
                 </form>
             {% endif %}
         </h2>
@@ -219,7 +159,7 @@
                         </div>
                         <form method="POST" action="{{ url_for('admin_delete_user_favorite', target_user=target.username) }}">
                             <input type="hidden" name="name" value="{{ fav.name }}">
-                            <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                            <button type="submit" class="btn-sm btn-danger">Remove</button>
                         </form>
                     </li>
                 {% endfor %}
@@ -227,11 +167,10 @@
         {% else %}
             <p class="empty">No favorite cities saved.</p>
         {% endif %}
-    </div>
+    </section>
 
-    <!-- Notebook Entries Card -->
-    <div class="card">
-        <h2>Stratus Notebook Entries ({{ notebook_entries|length }})</h2>
+    <section class="card">
+        <h2 class="admin-section-title">Stratus Notebook Entries ({{ notebook_entries|length }})</h2>
         {% if notebook_entries %}
             {% for e in notebook_entries %}
                 <div class="nb-entry">
@@ -243,7 +182,7 @@
                         <form method="POST"
                               action="{{ url_for('admin_delete_user_notebook', target_user=target.username, entry_id=e.id) }}"
                               onsubmit="return confirm('Delete this notebook entry?');">
-                            <button type="submit" class="btn btn-danger btn-sm">✕ Delete</button>
+                            <button type="submit" class="btn-sm btn-danger">✕ Delete</button>
                         </form>
                     </div>
 
@@ -256,7 +195,7 @@
                             <textarea name="notes" maxlength="2000" placeholder="Add or edit notes...">{{ e.notes or '' }}</textarea>
                         </label>
                         <div class="nb-actions">
-                            <button type="submit" class="btn btn-primary btn-sm">Save Entry</button>
+                            <button type="submit" class="btn-primary">Save Entry</button>
                         </div>
                     </form>
                 </div>
@@ -264,6 +203,14 @@
         {% else %}
             <p class="empty">No notebook entries saved for this user.</p>
         {% endif %}
-    </div>
+    </section>
+
+    <script>
+        (function restoreScale() {
+            const pct = Number(localStorage.getItem("stratus_text_scale") || "100");
+            if (pct === 120) document.documentElement.classList.add("scale-120");
+            if (pct === 140) document.documentElement.classList.add("scale-140");
+        })();
+    </script>
 </body>
 </html>
